@@ -130,7 +130,10 @@ def test_a_reader_that_closes_the_output_early_is_no_error(ollama: Engine) -> No
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")
-def test_ctrl_c_ends_the_wait_at_once(ollama: Engine) -> None:
+def test_ctrl_c_ends_the_wait_at_once(ollama: Engine, request: pytest.FixtureRequest) -> None:
+    # Tests that a shell started in the background ignore Ctrl+C, and the command would take that over.
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    request.addfinalizer(lambda: signal.signal(signal.SIGINT, before))
     ollama.silent = True
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     with subprocess.Popen([COMMAND, "models"], stderr=subprocess.PIPE) as process:
