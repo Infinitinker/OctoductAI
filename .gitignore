@@ -1,0 +1,23 @@
+# Local settings and secrets
+.env
+
+# Logs
+*.log
+
+# Editors
+.vscode/
+.idea/
+
+# Claude Code's personal files; the rest of .claude/ is shared
+.claude/settings.local.json
+.claude/launch.json
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
