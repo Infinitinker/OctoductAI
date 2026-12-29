@@ -1,0 +1,70 @@
+name: Checks
+
+# The checks of docs/development.md, for every push to the two long-lived branches and every pull request.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+# A newer push to the same branch or pull request cancels the run still going for the older one.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# What gives the same result on every system runs once, on Linux.
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+        with:
+          extras: dev
+      - name: Lint
+        run: ruff check
+      - name: Format
+        run: ruff format --check
+      - name: Imports
+        run: lint-imports
+
+  # Types and tests on each system: mypy reads only the code of the system it runs on, and several tests are
+  # for one system.
+  system:
+    name: ${{ matrix.name }} Python checks
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-2025
+          - name: Linux
+            os: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+        with:
+          extras: dev
+      - name: Types
+        run: mypy
+      - name: Tests
+        run: pytest
+
+  # On Windows, which installs every package that Linux does and some of its own.
+  licenses:
+    name: Licenses
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+        with:
+          extras: dev
+      - name: Licenses
+        run: python tools/licenses.py

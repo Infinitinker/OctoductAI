@@ -1,0 +1,38 @@
+name: Advisories
+
+# Checks every pinned package against the published security advisories and fails on any it finds. Every week
+# too, because an advisory can appear for a pin that has not changed.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC.
+  push:
+    branches: [main, dev]
+    paths:
+      - tools/constraints.txt
+      - .github/workflows/advisories.yml
+  pull_request:
+    paths:
+      - tools/constraints.txt
+      - .github/workflows/advisories.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python advisories
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+      - name: Install pip-audit
+        run: python -m pip install pip-audit -c tools/constraints.txt
+      # The pins as they stand, with nothing resolved or installed: the file is the whole set, and some of its
+      # packages install only on Windows.
+      #
+      # An advisory with no fix yet is let through with --ignore-vuln <ID>, under a comment that says why and
+      # when to look again; never in another way.
+      - name: Check the pins
+        run: pip-audit --no-deps --disable-pip -r tools/constraints.txt

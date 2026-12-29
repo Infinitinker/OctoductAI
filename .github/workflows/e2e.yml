@@ -1,0 +1,39 @@
+name: E2E tests
+
+# The whole command with stand-ins for the engines (tests/e2e): no engine, no account and no key. For every push
+# to the two long-lived branches and every pull request, and on request.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run still going for the older one.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # On both systems, since the folders and the installed command differ between them.
+  e2e:
+    name: ${{ matrix.name }} E2E tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-2025
+          - name: Linux
+            os: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+        with:
+          extras: dev
+      - name: Tests
+        run: pytest -m e2e
