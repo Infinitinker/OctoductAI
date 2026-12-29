@@ -14,7 +14,7 @@ Each module has one job, and imports run only down this list (the import-linter 
 | `providers.ollama`, `providers.unsloth`, `providers.comfyui`, `providers.openrouter` | One provider each: the only place that knows its routes and the form of its answers. None imports another. |
 | `providers.engine` | What the providers share: the request itself, its errors, and what the answers are made into. |
 | `settings`, `logs` | The `.env` file and the endpoints in it. The lines on standard error. |
-| `folders`, `texts` | Where the settings file is, by system and by instance. The texts of the interface, from the catalog of one language. |
+| `folders`, `texts` | Where the settings file is, by system and by instance, and whether others can read it: all that differs by system. The texts of the interface, from the catalog of one language. |
 
 Later, a layer for jobs comes between the ways in, which are then the command line, an MCP server and a local server, and the providers.
 

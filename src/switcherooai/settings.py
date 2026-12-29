@@ -8,7 +8,6 @@ that others can read is refused.
 """
 
 import io
-import sys
 from dataclasses import dataclass, field
 from ipaddress import ip_address
 from pathlib import Path
@@ -16,7 +15,7 @@ from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 
-from switcherooai.folders import env_file
+from switcherooai.folders import env_file, others_can_read
 from switcherooai.texts import text
 
 EXAMPLE = Path(__file__).with_name(".env.example")
@@ -107,11 +106,6 @@ def endpoints_of(provider: str, env: dict[str, str]) -> tuple[Endpoint, ...]:
         Endpoint(provider, number, address, key)
         for number, (address, key) in enumerate(zip(addresses, keys, strict=True), start=1)
     )
-
-
-def others_can_read(path: Path) -> bool:
-    """Whether the file's mode lets others in; on Windows the rights of the folder keep them out."""
-    return sys.platform != "win32" and bool(path.stat().st_mode & 0o077)
 
 
 def values(content: str) -> dict[str, str]:

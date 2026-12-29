@@ -1,4 +1,4 @@
-r"""Where the app's own files are on each system.
+r"""Where the app's own files are on each system, and who else can read them.
 
 The folder is named after the running instance (`app_name`), so that work from source and tests never touch
 the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, `~/.config/<name>` on Linux, or where
@@ -6,6 +6,7 @@ the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, `~/.config/<name>
 """
 
 import os
+import sys
 from pathlib import Path
 
 from platformdirs import user_config_path
@@ -44,3 +45,8 @@ def settings_dir() -> Path:
 
 def env_file() -> Path:
     return settings_dir() / ".env"
+
+
+def others_can_read(path: Path) -> bool:
+    """Whether the file's mode lets others in; on Windows the rights of the folder keep them out."""
+    return sys.platform != "win32" and bool(path.stat().st_mode & 0o077)
