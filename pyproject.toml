@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "switcherooai"
 version = "0.1.0"
-description = "One command for every AI service you use, on this computer and in the cloud."
+description = "One command for every AI service you use. Shows which engines answer, on this computer and in the cloud, and which models you can run now."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

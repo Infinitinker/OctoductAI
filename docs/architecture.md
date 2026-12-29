@@ -18,7 +18,7 @@ Each module has one job, and imports run only down this list (the import-linter 
 
 Later, a layer for jobs comes between the ways in, which are then the command line, an MCP server and a local server, and the providers.
 
-`tests/` holds one file for each module, with the end-to-end tests in `tests/e2e/`, and `tools/` the license check and the pins.
+`tests/` holds one file for each module, with the end-to-end tests in `tests/e2e/`, and `tools/` the license check, the drawing of the icon and the pins.
 
 ## The command line
 

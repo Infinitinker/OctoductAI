@@ -55,6 +55,8 @@ pytest tests/test_settings.py
 pytest -m e2e tests/e2e/test_package.py
 ```
 
+After a change to the icon’s drawing in `tools/draw_icon.py`, run `python tools/draw_icon.py`, which writes `docs/images/icon.png`, and look at the picture at 32 pixels too.
+
 ## Texts
 
 The texts of the interface are in `src/switcherooai/texts/en.json`, in one group for each command or module, and follow [interface-texts.md](interface-texts.md). To change one, edit it there. To add one, write it into its group and ask for it in the code by its key, with a value for each placeholder:
