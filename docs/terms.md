@@ -1,0 +1,45 @@
+<!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
+
+# Terms
+
+Each concept has one name, used in the interface, the code, file names, storage keys, the docs and commit messages, and never the words in its `Not` column, though one of them may still be the name of another concept.
+
+## Shared terms
+
+| Term | Meaning | Not |
+|---|---|---|
+| user | The human who uses the app. The interface may address the user as “you”. | person, customer |
+| app | The program itself. “Apps” still means programs in general where the system’s own words say so, as in Smart App Control. A project’s own table may give the word a meaning of its own. | |
+| instance | One of the app’s three forms, each with its own name and folders: the installed app; SwitcherooAI Dev, run from source; and SwitcherooAI E2E, which the end-to-end tests run. | copy, mode, variant |
+| the system | What the app runs on: Windows, macOS or Linux. “Platform” is only for the target of a release and for the code that differs by system: the platform module and the README’s platform badge. | OS, operating system |
+| quit | Ending the app: **Quit** in the interface. “Close” is for a window. | exit |
+| interface | The visible part of the app. In the code, `ui` may still name it. | UI, GUI |
+| folder | A folder on the disk. “Directory” only where an API or a tool names it so. | directory |
+| data folder | The folder where the app keeps the user’s settings and data, one name even where the system splits it into several folders. | app data, profile folder, config folder, per-user folders |
+| settings | What the user chooses, and the Settings window or tab where they choose it. `config` may name a tool’s files, and `options` the command line’s. | preferences, options, configuration |
+| cache | Files the app can fetch or make again: clearing it loses nothing. | |
+| log, logs folder | The log is what the app writes down as it runs, for the user to read; the logs folder holds its files. | |
+| enable, disable | Making a feature, a plugin or a part of the app work, or stopping it: **Enable** and **Disable** in the interface, “enabled” and “disabled” in the docs and the code. | turn on, turn off, activate, switch on |
+| command | Something the user or an agent runs, the same way from a menu, a shortcut or the local API. | action, operation |
+| shortcut | The keys that run a command. | hotkey, accelerator |
+| render | Working out the result’s pixels or sound from the project: on screen while the user works, or into a media file, such as a video, an image or a sound, that the user keeps. | export (for a media file) |
+| export, save, import | Export writes the project’s own data in another program’s format, such as OpenTimelineIO or OBJ; save keeps the user’s work in the app’s own file; import brings a file in. | render (for another program’s format) |
+| plugin | A part found through a manifest or an entry point, so adding one changes neither the core nor the interface. | extension, add-on |
+| built-in plugin | A plugin that ships with the app. | bundled plugin, core plugin |
+| third-party plugin | A plugin that does not ship with the app, such as one the user writes or adds. | own plugin, user plugin, external plugin |
+| module | A part of the code: a package, or a folder with its build target. Never a plugin. | |
+| source, stage, sink | The nodes of a pipeline: a source makes data, a stage changes it on the way, a sink takes the result. | producer, filter, output |
+| local API | The app’s versioned HTTP API on 127.0.0.1, with its stream of events. “API server” is only the part that serves it. | server, remote control |
+| agent | An AI program that drives the app through its local API. | bot, assistant |
+| end-to-end tests | Tests that drive the built app as the user does: `e2e` in identifiers, `E2E` in names. | |
+| release, release file, Windows zip | The published version, each file of it, and the zip of the Windows release. | portable |
+| checksum | The SHA-256 the user checks a downloaded release file with. | hash |
+
+## This project’s terms
+
+The concepts of this project alone. A shared term means something else here only where this table says so.
+
+<!-- shared-end -->
+
+| Term | Meaning | Not |
+|---|---|---|
