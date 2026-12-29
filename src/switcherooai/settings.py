@@ -46,7 +46,7 @@ class Endpoint:
         try:
             return ip_address(self.host).is_loopback
         except ValueError:
-            return self.host == "localhost" or self.host.endswith(".localhost")
+            return self.host == "localhost"
 
 
 @dataclass(frozen=True)
@@ -78,8 +78,7 @@ def is_address(value: str) -> bool:
         and bool(parts.hostname)
         and port != 0
         and "@" not in parts.netloc
-        and not parts.query
-        and not parts.fragment
+        and not {"?", "#"} & set(value)
         and not parts.path.endswith("/v1")
         and value.isascii()
         and value.isprintable()

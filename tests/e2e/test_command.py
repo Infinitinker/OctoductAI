@@ -1,9 +1,11 @@
 """End to end: the whole `switcherooai` command, in a process of its own, against stand-in engines."""
 
 import json
+import signal
 import subprocess
 import sys
 import sysconfig
+import time
 from pathlib import Path
 
 import pytest
@@ -112,3 +114,31 @@ def test_the_module_is_the_same_command() -> None:
         [sys.executable, "-P", "-m", "switcherooai", "--version"], capture_output=True, text=True, check=True
     )
     assert done.stdout == run("--version").stdout
+
+
+def test_a_reader_that_closes_the_output_early_is_no_error(ollama: Engine) -> None:
+    listed = [{"name": f"model-{number}", "capabilities": ["completion"]} for number in range(5000)]
+    ollama.answers["/api/tags"] = {"models": listed}
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    with subprocess.Popen([COMMAND, "models"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+        assert process.stdout
+        assert process.stderr
+        assert process.stdout.readline().startswith(b"ollama:model-0 ")
+        process.stdout.close()
+        assert process.stderr.read() == b""
+        assert process.wait(30) == 0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")
+def test_ctrl_c_ends_the_wait_at_once(ollama: Engine) -> None:
+    ollama.silent = True
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    with subprocess.Popen([COMMAND, "models"], stderr=subprocess.PIPE) as process:
+        while not ollama.asked:
+            time.sleep(0.05)
+        start = time.monotonic()
+        process.send_signal(signal.SIGINT)
+        assert process.stderr
+        assert process.stderr.read() == b"switcherooai: stopped with Ctrl+C\n"
+        assert process.wait(30) == 130
+    assert time.monotonic() - start < 3

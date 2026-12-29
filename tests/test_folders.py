@@ -13,10 +13,11 @@ def from_source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(folders.E2E_KEY)
 
 
-@pytest.mark.parametrize("place", ["Lib/site-packages", "src"])
+@pytest.mark.parametrize("place", ["Lib/site-packages", "src"])  # `src` of another project
 def test_the_installed_app_uses_the_plain_name_and_ignores_the_tests_variable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, place: str
 ) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "other"\n', encoding="utf-8")
     monkeypatch.setattr(folders, "__file__", str(tmp_path / place / "switcherooai" / "folders.py"))
     monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
     assert folders.app_name() == "SwitcherooAI"

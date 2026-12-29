@@ -5,7 +5,7 @@ It also serves as a proxy, which is how a test reaches an address that is not on
 
 import json
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Thread
@@ -84,6 +84,8 @@ class Engine:
     """A whole answer in place of the ones by path, from its status line on."""
     headers: dict[str, str] = field(default_factory=dict)
     silent: bool = False
+    dripping: bool = False
+    """Whether it sends a little all the time and never ends."""
     asked: list[tuple[str, str | None]] = field(default_factory=list)
     """Each request's address as the engine got it, and its Authorization header."""
     stopped: Event = field(default_factory=Event)
@@ -98,6 +100,13 @@ def running_engine(answers: dict[str, object]) -> Iterator[Engine]:
             engine.asked.append((self.path, self.headers.get("Authorization")))
             if engine.silent:
                 engine.stopped.wait()
+                return
+            if engine.dripping:
+                self.send_response(200)
+                self.end_headers()
+                with suppress(OSError):
+                    while not engine.stopped.wait(0.1):
+                        self.wfile.write(b" ")
                 return
             if engine.raw is not None:
                 self.wfile.write(engine.raw)

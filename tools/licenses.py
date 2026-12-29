@@ -23,12 +23,12 @@ CLASSIFIERS = {
 
 
 def license_of(package: Distribution) -> str:
-    """The package's license as an SPDX expression, "" when it names none that is known here."""
+    """The package's license as an SPDX expression, "" when it names none and `?` for one not known here."""
     given = package.metadata.get("License-Expression")
     if given:
         return str(given)
-    named = package.metadata.get_all("Classifier") or []
-    return " OR ".join(CLASSIFIERS[name] for name in named if name in CLASSIFIERS)
+    named = [name for name in package.metadata.get_all("Classifier") or [] if name.startswith("License ::")]
+    return " AND ".join(CLASSIFIERS.get(name, "?") for name in named)
 
 
 def allowed(expression: str) -> bool:

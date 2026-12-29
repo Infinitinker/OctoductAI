@@ -14,15 +14,22 @@ from platformdirs import user_config_path
 NAME = "SwitcherooAI"
 # The end-to-end tests set it to the folder that holds their own `SwitcherooAI E2E`.
 E2E_KEY = "SWITCHEROOAI_E2E"
+# The line of the project's own pyproject.toml that no other project has.
+PROJECT_LINE = 'name = "switcherooai"'
 
 
 def from_checkout() -> bool:
     """Whether the app runs from the project's checkout, as `src/switcherooai` below its `pyproject.toml`.
 
-    An installed package lies in a folder of its own, wherever that is.
+    An installed package lies elsewhere, or in the folder `src` of another project.
     """
     above = Path(__file__).resolve().parents[1]
-    return above.name == "src" and (above.parent / "pyproject.toml").is_file()
+    project = above.parent / "pyproject.toml"
+    return (
+        above.name == "src"
+        and project.is_file()
+        and PROJECT_LINE in project.read_text(encoding="utf-8", errors="replace").splitlines()
+    )
 
 
 def e2e_folder() -> str:

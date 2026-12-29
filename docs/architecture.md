@@ -24,7 +24,7 @@ Later, a layer for jobs comes between the ways in, which are then the command li
 
 - Without arguments the app shows its help on standard error and ends with 2, since nobody asked for the help and nothing was done. `--help` and `--version` are results: standard output and 0.
 - A wrong or incomplete command says what is wrong and which `--help` explains it, the program’s or the command’s own, and ends with 2. So does a setting that cannot be used.
-- Standard output holds only the result. Everything else goes to standard error.
+- Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - The app starts no other program, so no window opens by itself.
 
@@ -36,7 +36,7 @@ Later, a layer for jobs comes between the ways in, which are then the command li
 | from source | `SwitcherooAI Dev` | `~/.config/SwitcherooAI Dev` |
 | end-to-end tests | `SwitcherooAI E2E`, in the folder that `SWITCHEROOAI_E2E` names | the same |
 
-The folder holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/switcherooai` below a `pyproject.toml`; an installed package never does, and it ignores `SWITCHEROOAI_E2E`.
+The folder holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/switcherooai` below the `pyproject.toml` of SwitcherooAI; an installed package never does, and it ignores `SWITCHEROOAI_E2E`.
 
 ## Settings
 
@@ -48,11 +48,11 @@ A value that cannot be used gives an error that names the setting, never the val
 
 Every question is a GET that changes nothing: neither `status` nor `models` loads, unloads or downloads a model.
 
-- **Where:** an endpoint on this computer is one at the loopback address or `localhost`. Any other is asked only when `--provider` names its provider, and the app then says that the question leaves the computer.
-- **At the same time:** all endpoints are asked at once, each in a thread of its own, so an engine that does not run costs the others nothing. Each request has a limit on its silence, set in the provider’s module.
+- **Where:** an endpoint on this computer is one at a loopback address or `localhost`; a name such as `engine.localhost` may lead elsewhere, so it does not count. Any other is asked only when `--provider` names its provider, and the app then says that the question leaves the computer.
+- **At the same time:** all endpoints are asked at once, each in a thread of its own, so an engine that does not run costs the others nothing. One limit holds for all of them, 10 s for `status` and 30 s for `models`: what has not answered in full by then is said to be late, and the others are shown. Ctrl+C ends the wait at once.
 - **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. That package comes with the first job that needs it.
 - **Without detours:** a request to this computer never goes through the system’s proxy, and no redirect is followed, since either would take the key to another address.
-- **Errors:** a message says what the app saw and which setting to look at. What the engine said is left out, since it can quote the key. An answer in a form the provider’s module does not know counts as no answer, never as a wrong one.
+- **Errors:** a message says what the app saw and which setting to look at. What the engine said is left out, since it can quote the key. An answer in a form the provider’s module does not know counts as no answer, never as a wrong one. So does one that repeats the key, or whose version or name of a model is not text for one line, since those are shown.
 
 ## What each engine tells
 
@@ -67,6 +67,6 @@ Every question is a GET that changes nothing: neither `status` nor `models` load
 What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
-- Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so that request may be silent for a minute.
+- Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.
 - Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job must therefore check that its model is the loaded one.
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk.

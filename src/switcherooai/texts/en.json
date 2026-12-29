@@ -28,7 +28,7 @@
     "kept": "the settings file `{path}` is already there and stays as it is. To change a key or an address, edit it"
   },
   "settings": {
-    "bad_address": "`{name}` has an address that cannot be used: each begins with `http://` or `https://` and has no user name, no `?` and no `/v1` at the end. Separate several with `;`",
+    "bad_address": "`{name}` has an address that cannot be used: each begins with `http://` or `https://` and has no user name, no `?`, no `#` and no `/v1` at the end. Separate several with `;`",
     "bad_key": "`{name}` has a key with a space or another character that no key has: copy the key again. Separate several with `;`",
     "more_keys": "`{name}` has more keys than `{addresses}` has addresses: a key belongs to the address at the same place",
     "no_address": "there is no address to ask: set `{name}` in the settings file",

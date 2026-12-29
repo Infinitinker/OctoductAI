@@ -16,6 +16,7 @@ from licenses import allowed, license_of
         ("MIT AND LicenseRef-Other", False),
         ("GPL-2.0-only", False),
         ("", False),
+        ("MIT AND ?", False),
     ],
 )
 def test_only_licenses_of_the_list_pass(expression: str, *, passes: bool) -> None:
@@ -28,6 +29,7 @@ def test_only_licenses_of_the_list_pass(expression: str, *, passes: bool) -> Non
         ("License-Expression: ISC", "ISC"),
         ("Classifier: License :: OSI Approved :: MIT License", "MIT"),
         ("License: something of its own", ""),
+        ("Classifier: License :: Other/Proprietary License", "?"),
     ],
 )
 def test_a_license_comes_from_the_expression_or_the_classifiers(

@@ -16,10 +16,18 @@ from switcherooai.settings import Endpoint, addresses_name, keys_name
 from switcherooai.texts import text
 
 UNAUTHORIZED = {401, 403}
+# No request may wait for longer; `ask_each` gives up on one much earlier.
+LONGEST_SECONDS = 120
 
 
 class EngineError(Exception):
     """The engine gave no answer to use; the message says why, and what to do."""
+
+
+def check_names(*names: object) -> None:
+    """Refuse what is no text for one line: it would break the result, or put lines of its own into it."""
+    if not all(isinstance(name, str) and name.isprintable() for name in names):
+        raise TypeError
 
 
 @dataclass(frozen=True)
@@ -38,6 +46,10 @@ class State:
     loaded: tuple[str, ...] | None = None
     queue: Queue | None = None
 
+    def __post_init__(self) -> None:
+        """Hold what will be shown to one line of text."""
+        check_names(self.version or "", *(self.loaded or ()))
+
 
 @dataclass(frozen=True)
 class Model:
@@ -45,6 +57,10 @@ class Model:
 
     name: str
     can: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        """Hold what will be shown to one line of text."""
+        check_names(self.name)
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -63,8 +79,8 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
         return
 
 
-def ask(endpoint: Endpoint, path: str, seconds: float) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
-    """The engine's answer to a GET; the seconds are the longest wait for a sign of life."""
+def ask(endpoint: Endpoint, path: str) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
+    """The engine's answer to a GET."""
     request = urllib.request.Request(endpoint.address + path, headers={"User-Agent": "switcherooai"})  # noqa: S310 - settings takes only http and https
     if endpoint.key:
         # Not a plain header: urllib would send that on with a redirect, were one ever followed.
@@ -75,8 +91,12 @@ def ask(endpoint: Endpoint, path: str, seconds: float) -> Any:  # noqa: ANN401 -
         handlers.append(urllib.request.ProxyHandler({}))
     addresses = addresses_name(endpoint.provider)
     try:
-        with urllib.request.build_opener(*handlers).open(request, timeout=seconds) as answer:
-            return json.load(answer)
+        with urllib.request.build_opener(*handlers).open(request, timeout=LONGEST_SECONDS) as answer:
+            content = answer.read()
+        if not (endpoint.key and endpoint.key.encode() in content):
+            return json.loads(content)
+        # What is shown comes from the answer, so one that repeats the key is not used.
+        problem = text("engine.unknown_answer", addresses=addresses)
     except urllib.error.HTTPError as error:
         error.close()
         if error.code not in UNAUTHORIZED:
@@ -85,13 +105,8 @@ def ask(endpoint: Endpoint, path: str, seconds: float) -> Any:  # noqa: ANN401 -
             problem = text("engine.key_refused", keys=keys_name(endpoint.provider))
         else:
             problem = text("engine.key_needed", keys=keys_name(endpoint.provider))
-    except TimeoutError:
-        problem = text("engine.timed_out", seconds=seconds)
-    except (OSError, HTTPException) as error:
-        if isinstance(getattr(error, "reason", None), TimeoutError):
-            problem = text("engine.timed_out", seconds=seconds)
-        else:
-            problem = text("engine.not_running", addresses=addresses)
-    except ValueError:
+    except (OSError, HTTPException):
+        problem = text("engine.not_running", addresses=addresses)
+    except (ValueError, RecursionError):
         problem = text("engine.unknown_answer", addresses=addresses)
     raise EngineError(problem)

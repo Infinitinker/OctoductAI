@@ -6,6 +6,7 @@ now. Results go to standard output and everything else to standard error.
 
 import argparse
 import io
+import os
 import sys
 from collections.abc import Container
 from importlib.metadata import version
@@ -29,6 +30,10 @@ from switcherooai.texts import text
 PROGRAM = "switcherooai"
 # What a shell gives a program that Ctrl+C ended.
 INTERRUPT_CODE = 130
+# The longest wait for all engines. Unsloth Desktop looks through the disk for its first list of models, which
+# took it more than 10 s.
+STATUS_SECONDS = 10
+MODELS_SECONDS = 30
 
 
 class WrongCommandError(Exception):
@@ -82,7 +87,7 @@ def to_ask(
 def show_status(settings: Settings, args: argparse.Namespace) -> int:
     endpoints = chosen_endpoints(settings, args)
     asked = to_ask(endpoints, STATUS, named=bool(args.provider))
-    answers = dict(zip(asked, ask_each(asked, STATUS), strict=True))
+    answers = dict(zip(asked, ask_each(asked, STATUS, STATUS_SECONDS), strict=True))
     lines = [(endpoint, answers.get(endpoint)) for endpoint in endpoints]
     print(status_json(lines) if args.json else status_lines(lines))
     return 0
@@ -96,7 +101,7 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
         log.warning(text("models.none_asked"))
     found = []
     answered = False
-    for endpoint, answer in zip(asked, ask_each(asked, MODELS), strict=True):
+    for endpoint, answer in zip(asked, ask_each(asked, MODELS, MODELS_SECONDS), strict=True):
         if isinstance(answer, EngineError):
             name = provider_name(endpoint, asked)
             log.warning(text("status.line", name=name, address=endpoint.address, told=answer))
@@ -176,7 +181,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(given)
     set_up()
     try:
-        return run_command(args)
+        code = run_command(args)
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # The reader, such as `head`, has all it wants. The rest goes nowhere, or Python would try once more.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
     except KeyboardInterrupt:
         log.error(text("command.interrupted"))
         return INTERRUPT_CODE
@@ -187,3 +197,4 @@ def main(argv: list[str] | None = None) -> int:
     except SettingsError as error:
         log.error(str(error))
         return 2
+    return code

@@ -81,7 +81,7 @@ Results go to standard output and messages to standard error. The exit code is 0
 
 **A model on the list does not load.** The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.
 
-**The first `models` takes long.** Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more.
+**The first `models` takes long.** Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again, and the list is ready.
 
 **Does `status` check my key?** For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
 

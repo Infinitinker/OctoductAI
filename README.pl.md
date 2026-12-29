@@ -83,7 +83,7 @@ Komunikaty programu są po angielsku.
 
 **Model z listy się nie wczytuje.** Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.
 
-**Pierwsze `models` trwa długo.** Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej.
+**Pierwsze `models` trwa długo.** Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej. Po 30 sekundach `models` pokazuje to, co ma od pozostałych; spróbuj ponownie, a lista będzie gotowa.
 
 **Czy `status` sprawdza mój klucz?** W Unsloth Desktop i OpenRouter tak. Chmura Ollamy odpowiada na `status` i `models` bez klucza, więc błędny się tam nie ujawni.
 

@@ -6,16 +6,14 @@ from switcherooai.providers.engine import Model, State, ask
 from switcherooai.settings import Endpoint
 
 CLOUD = "ollama.com"
-STATUS_SECONDS = 5
-MODELS_SECONDS = 30
 
 
 def status(endpoint: Endpoint) -> State:
-    version = ask(endpoint, "/api/version", STATUS_SECONDS)["version"]
+    version = ask(endpoint, "/api/version")["version"]
     if endpoint.host == CLOUD:
         # It gives 0.0.0 as its version, and there is no app whose memory it could tell of.
         return State()
-    loaded = ask(endpoint, "/api/ps", STATUS_SECONDS)["models"]
+    loaded = ask(endpoint, "/api/ps")["models"]
     return State(version, tuple(model["name"] for model in loaded))
 
 
@@ -28,7 +26,7 @@ def abilities(model: dict[str, Any]) -> tuple[str, ...]:
 
 def models(endpoint: Endpoint) -> list[Model]:
     """The models on the disk, without the ones that the app would pass on to the cloud."""
-    listed = ask(endpoint, "/api/tags", MODELS_SECONDS)["models"]
+    listed = ask(endpoint, "/api/tags")["models"]
     return [
         Model(model["name"], can)
         for model in listed
