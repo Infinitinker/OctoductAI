@@ -8,9 +8,8 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from email.message import Message
 from http.client import HTTPException
-from typing import IO, Any
+from typing import Any
 
 from switcherooai.settings import Endpoint, addresses_name, keys_name
 from switcherooai.texts import text
@@ -66,17 +65,8 @@ class Model:
 class NoRedirects(urllib.request.HTTPRedirectHandler):
     """Another address is another endpoint: a redirect would take the key there."""
 
-    def redirect_request(  # noqa: PLR0913, PLR0917 - urllib's own signature
-        self,
-        req: urllib.request.Request,  # noqa: ARG002
-        fp: IO[bytes],  # noqa: ARG002
-        code: int,  # noqa: ARG002
-        msg: str,  # noqa: ARG002
-        headers: Message,  # noqa: ARG002
-        newurl: str,  # noqa: ARG002
-    ) -> None:
-        """Follow none, so that the answer counts as an error."""
-        return
+    def redirect_request(self, *_: object, **__: object) -> None:
+        """Follow none, whatever urllib tells of it, so that the answer counts as an error."""
 
 
 def ask(endpoint: Endpoint, path: str) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
