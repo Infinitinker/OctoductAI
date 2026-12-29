@@ -6,6 +6,104 @@ How to set up SwitcherooAI from source, run it, and run the checks and tests tha
 
 <!-- shared-end -->
 
+## Setup
+
+Python 3.13 and git.
+
+Windows:
+
+```text
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install pip==26.3.1
+.venv\Scripts\python -m pip install -e .[dev] -c tools/constraints.txt --build-constraint tools/constraints.txt
+```
+
+Linux:
+
+```text
+python3.13 -m venv .venv
+.venv/bin/python -m pip install pip==26.3.1
+.venv/bin/python -m pip install -e .[dev] -c tools/constraints.txt --build-constraint tools/constraints.txt
+```
+
+To check a computer against the pins, run the last command again with `--dry-run`: what it would install, apart from SwitcherooAI itself, differs from the pins or is missing.
+
+The commands below need the environment: activate it with `.venv\Scripts\activate`, or `. .venv/bin/activate` on Linux.
+
+## Running from source
+
+`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then SwitcherooAI Dev, with a settings folder of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file.
+
+## Checks
+
+| Command | What it checks |
+|---|---|
+| `ruff check` | Every rule of Ruff; `pyproject.toml` gives the reason for each one it leaves out. |
+| `ruff format --check` | The formatting. |
+| `mypy` | The types in `src`, `tests` and `tools`, strictly. `mypy --platform linux` reads the code for Linux on Windows, and the other way round. |
+| `lint-imports` | The directions of the imports ([architecture.md](architecture.md#modules)). |
+| `pytest` | The unit tests: no real engine, no key and no network beyond this computer. |
+| `pytest -m e2e` | The end-to-end tests, below. |
+| `python tools/licenses.py` | That every package of the environment has a license on the list in that file. |
+
+The jobs of `Checks` run them all but the end-to-end tests, which have a workflow of their own.
+
+Of the tests, run only those of what your change touches, since CI runs the full set, on Windows and Linux, for every push; when some fail, fix them all first, then repeat only those. For one file of unit tests and one of end-to-end tests, which need `-m e2e`:
+
+```text
+pytest tests/test_settings.py
+pytest -m e2e tests/e2e/test_package.py
+```
+
+## Texts
+
+The texts of the interface are in `src/switcherooai/texts/en.json`, in one group for each command or module, and follow [interface-texts.md](interface-texts.md). To change one, edit it there. To add one, write it into its group and ask for it in the code by its key, with a value for each placeholder:
+
+```text
+"timed_out": "did not answer within {seconds} s"        in the group "engine"
+text("engine.timed_out", seconds=seconds)
+```
+
+A placeholder is a name, never a position, since another language may need another order. Write the key out in the code, never put together from parts: `pytest tests/test_texts.py` then finds a text that is missing, one that nothing uses, a placeholder without a value, and a text of two or more words left in the code.
+
+## Tests
+
+No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
+
+`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then SwitcherooAI E2E, whose folder is a temporary one, so tests can run at the same time.
+
+The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel, installs it as a user gets it, not in editable mode, and checks that it takes itself for the installed app.
+
+What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running; both only read.
+
+## Pinned versions
+
+- **Python packages:** `pyproject.toml` names what the project needs, `tools/constraints.txt` pins every package with everything it depends on, for both systems, and pip-audit too. To refresh them: install into a new environment without `-c`, on Windows and on Linux, write the versions down, install again with the file, then run the checks, and commit it all as one `build:` commit. They have no schedule: refresh them when `Advisories` reports a package. The versions of `hatchling` and `editables` in `pyproject.toml` move with the file.
+- **Python itself:** 3.13.16, set in `.github/actions/python/action.yml`.
+- **Actions:** Dependabot raises them once a month in a pull request to `dev`.
+
+The pins hold for development and CI. `uv tool install` takes the newest versions that `pyproject.toml` allows.
+
+A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover.
+
+`Advisories` checks the pins every Monday and when they change. When it fails, take a version with the fix.
+
+## Linux checks on Windows (WSL)
+
+For a change that touches Linux: the folders, the settings file’s rights, the package. In a clone inside WSL, never on `/mnt`, which is slow, on the Ubuntu release the workflows use. Python 3.13 comes from the deadsnakes PPA:
+
+```text
+sudo add-apt-repository ppa:deadsnakes/ppa
+sudo apt-get install python3.13-venv
+git clone --branch dev <the checkout on Windows, below /mnt> ~/SwitcherooAI
+```
+
+Nothing is committed in the clone: make changes in the checkout on Windows, commit them there, and bring them over with `git pull --ff-only`, which needs no push. Set it up as above, then run what the jobs run:
+
+- **Lint:** `ruff check`, `ruff format --check` and `lint-imports`
+- **Linux Python checks:** `mypy` and `pytest`
+- **Linux E2E tests:** `pytest -m e2e`
+
 <!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
 
 ## Branches

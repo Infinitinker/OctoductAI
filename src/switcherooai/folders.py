@@ -1,0 +1,46 @@
+r"""Where the app's own files are on each system.
+
+The folder is named after the running instance (`app_name`), so that work from source and tests never touch
+the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, `~/.config/<name>` on Linux, or where
+`XDG_CONFIG_HOME` points.
+"""
+
+import os
+from pathlib import Path
+
+from platformdirs import user_config_path
+
+NAME = "SwitcherooAI"
+# The end-to-end tests set it to the folder that holds their own `SwitcherooAI E2E`.
+E2E_KEY = "SWITCHEROOAI_E2E"
+
+
+def from_checkout() -> bool:
+    """Whether the app runs from the project's checkout, as `src/switcherooai` below its `pyproject.toml`.
+
+    An installed package lies in a folder of its own, wherever that is.
+    """
+    above = Path(__file__).resolve().parents[1]
+    return above.name == "src" and (above.parent / "pyproject.toml").is_file()
+
+
+def e2e_folder() -> str:
+    """The end-to-end tests' folder, "" outside them; the installed app ignores the variable."""
+    return os.environ.get(E2E_KEY, "") if from_checkout() else ""
+
+
+def app_name() -> str:
+    """The name of the running instance: the installed app, the one run from source, or the tests' one."""
+    if not from_checkout():
+        return NAME
+    return f"{NAME} E2E" if e2e_folder() else f"{NAME} Dev"
+
+
+def settings_dir() -> Path:
+    if folder := e2e_folder():
+        return Path(folder) / app_name()
+    return user_config_path(app_name(), appauthor=False)
+
+
+def env_file() -> Path:
+    return settings_dir() / ".env"

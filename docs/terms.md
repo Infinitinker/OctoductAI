@@ -43,3 +43,10 @@ The concepts of this project alone. A shared term means something else here only
 
 | Term | Meaning | Not |
 |---|---|---|
+| provider | A service that SwitcherooAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
+| endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
+| engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
+| service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |
+| job | One piece of work that a service does on a model. | task, request, run |
+| model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. | checkpoint, network |
+| elsewhere | Not on this computer: any address but the loopback’s, even one in the same room. | remote, external, cloud (which is only for services on the internet) |

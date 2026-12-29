@@ -41,4 +41,7 @@ Texts take values through the language’s string formatting (template literals,
 
 ## This project’s own rules
 
-None yet.
+- A message on standard error follows `switcherooai: `, so it begins with a lowercase letter, and its last sentence has no period.
+- In the help, a command is described in a full sentence with a period, and an option in a phrase without one.
+- A setting, an option, a command and a path stand between backticks, exactly as the user types them.
+- A message names a setting and never its value, and never repeats what an engine said about an error: either can hold a key.

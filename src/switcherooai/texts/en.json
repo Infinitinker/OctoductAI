@@ -1,0 +1,65 @@
+{
+  "help": {
+    "program": "One command for every AI service you use, on this computer and in the cloud.",
+    "env": "settings file to use instead of the default one",
+    "version": "show the version and end",
+    "setup": "Make the settings file, unless there is one, and say what to fill in.",
+    "status": "Show which engines answer, and what each has loaded or in its queue.",
+    "models": "List the models that can run now, and what each can do.",
+    "provider": "ask this provider alone, also when it is not on this computer",
+    "endpoint": "ask only this one of the provider’s addresses, counted from 1 in the settings",
+    "json": "print the result as JSON, for programs",
+    "file": "FILE",
+    "number": "N"
+  },
+  "command": {
+    "hint": "For help, run `{command} --help`",
+    "with_hint": "{problem}. {hint}",
+    "wrong": "{command}: error: {problem}. {hint}",
+    "unknown_arguments": "unrecognized arguments: {arguments}",
+    "empty_path": "the path is empty",
+    "endpoint_alone": "`--endpoint` needs `--provider`, whose address it picks",
+    "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
+    "leaves": "asking {host}: the question leaves this computer",
+    "interrupted": "stopped with Ctrl+C"
+  },
+  "setup": {
+    "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `switcherooai status`",
+    "kept": "the settings file `{path}` is already there and stays as it is. To change a key or an address, edit it"
+  },
+  "settings": {
+    "bad_address": "`{name}` has an address that cannot be used: each begins with `http://` or `https://` and has no user name, no `?` and no `/v1` at the end. Separate several with `;`",
+    "bad_key": "`{name}` has a key with a space or another character that no key has: copy the key again. Separate several with `;`",
+    "more_keys": "`{name}` has more keys than `{addresses}` has addresses: a key belongs to the address at the same place",
+    "no_address": "there is no address to ask: set `{name}` in the settings file",
+    "no_addresses": "the settings name no address to ask: run `switcherooai setup` to see where they are, and fill one in",
+    "folder": "the settings file `{path}` is a folder: name a file",
+    "open_to_others": "other users can open the settings file `{path}`, which holds keys: run `chmod 600` on it",
+    "not_utf8": "the settings file `{path}` is not in UTF-8: save it in that encoding",
+    "unreadable": "the settings file `{path}` could not be read: {reason}",
+    "not_made": "the settings file `{path}` could not be made: {reason}",
+    "missing": "the settings file `{path}` does not exist: check the path, or make the file with `setup`"
+  },
+  "engine": {
+    "not_running": "does not answer. Start it, or correct its address in `{addresses}`",
+    "timed_out": "did not answer within {seconds} s. Try again when it is less busy",
+    "key_needed": "asks for a key. Set `{keys}`",
+    "key_refused": "refuses the key. Correct `{keys}`",
+    "http_error": "answered with HTTP error {code}. Check its address in `{addresses}`, or try again later",
+    "unknown_answer": "gave an answer that cannot be read. Check that its address in `{addresses}` is the right one"
+  },
+  "status": {
+    "line": "{name} ({address}): {told}",
+    "answers": "answers",
+    "version": "answers, version {version}",
+    "loaded": "loaded: {models}",
+    "nothing": "nothing",
+    "queue": "jobs running: {running}, jobs waiting: {waiting}",
+    "not_asked": "not asked, since it is not on this computer. To ask it, add `--provider {provider}`"
+  },
+  "models": {
+    "endpoint": "endpoint {number}",
+    "none_asked": "no engine on this computer is in the settings. To ask one elsewhere, add `--provider`",
+    "none": "no model can run now: the engines that answered have none on the disk"
+  }
+}

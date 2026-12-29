@@ -1,0 +1,97 @@
+"""What every provider shares: a question to an engine over HTTP, and what its answers are made into.
+
+The standard library asks: a read is all that is needed here, and loading a client package would take longer
+than the answers. Nothing an engine says about an error is shown, since it can quote the key.
+"""
+
+import json
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from email.message import Message
+from http.client import HTTPException
+from typing import IO, Any
+
+from switcherooai.settings import Endpoint, addresses_name, keys_name
+from switcherooai.texts import text
+
+UNAUTHORIZED = {401, 403}
+
+
+class EngineError(Exception):
+    """The engine gave no answer to use; the message says why, and what to do."""
+
+
+@dataclass(frozen=True)
+class Queue:
+    """The jobs an engine has: the ones it runs, and the ones that wait."""
+
+    running: int
+    waiting: int
+
+
+@dataclass(frozen=True)
+class State:
+    """What an engine that answers is doing; None is what it does not tell."""
+
+    version: str | None = None
+    loaded: tuple[str, ...] | None = None
+    queue: Queue | None = None
+
+
+@dataclass(frozen=True)
+class Model:
+    """A model that can run now, and what it can do: `text`, `images` that it reads, `decisions`."""
+
+    name: str
+    can: tuple[str, ...]
+
+
+class NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Another address is another endpoint: a redirect would take the key there."""
+
+    def redirect_request(  # noqa: PLR0913, PLR0917 - urllib's own signature
+        self,
+        req: urllib.request.Request,  # noqa: ARG002
+        fp: IO[bytes],  # noqa: ARG002
+        code: int,  # noqa: ARG002
+        msg: str,  # noqa: ARG002
+        headers: Message,  # noqa: ARG002
+        newurl: str,  # noqa: ARG002
+    ) -> None:
+        """Follow none, so that the answer counts as an error."""
+        return
+
+
+def ask(endpoint: Endpoint, path: str, seconds: float) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
+    """The engine's answer to a GET; the seconds are the longest wait for a sign of life."""
+    request = urllib.request.Request(endpoint.address + path, headers={"User-Agent": "switcherooai"})  # noqa: S310 - settings takes only http and https
+    if endpoint.key:
+        # Not a plain header: urllib would send that on with a redirect, were one ever followed.
+        request.add_unredirected_header("Authorization", f"Bearer {endpoint.key}")
+    handlers: list[urllib.request.BaseHandler] = [NoRedirects()]
+    if endpoint.local:
+        # The system's proxy is not on this computer.
+        handlers.append(urllib.request.ProxyHandler({}))
+    addresses = addresses_name(endpoint.provider)
+    try:
+        with urllib.request.build_opener(*handlers).open(request, timeout=seconds) as answer:
+            return json.load(answer)
+    except urllib.error.HTTPError as error:
+        error.close()
+        if error.code not in UNAUTHORIZED:
+            problem = text("engine.http_error", code=error.code, addresses=addresses)
+        elif endpoint.key:
+            problem = text("engine.key_refused", keys=keys_name(endpoint.provider))
+        else:
+            problem = text("engine.key_needed", keys=keys_name(endpoint.provider))
+    except TimeoutError:
+        problem = text("engine.timed_out", seconds=seconds)
+    except (OSError, HTTPException) as error:
+        if isinstance(getattr(error, "reason", None), TimeoutError):
+            problem = text("engine.timed_out", seconds=seconds)
+        else:
+            problem = text("engine.not_running", addresses=addresses)
+    except ValueError:
+        problem = text("engine.unknown_answer", addresses=addresses)
+    raise EngineError(problem)

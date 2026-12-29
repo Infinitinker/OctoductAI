@@ -1,0 +1,116 @@
+[build-system]
+# Pinned like every package in tools/constraints.txt; editables is what hatchling needs for `pip install -e .`.
+requires = ["hatchling==1.33.0", "editables==0.6"]
+build-backend = "hatchling.build"
+
+[project]
+name = "switcherooai"
+version = "0.1.0"
+description = "One command for every AI service you use, on this computer and in the cloud."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Infinitinker" }]
+requires-python = ">=3.13"
+dependencies = [
+    "platformdirs>=4",
+    "python-dotenv>=1",
+]
+
+# tools/constraints.txt pins every package of the project and of this group (docs/development.md).
+[project.optional-dependencies]
+dev = [
+    # The build backend, so that the test of the installed package builds it without the network.
+    "editables==0.6",
+    "hatchling==1.33.0",
+    "import-linter>=2",
+    "mypy>=2",
+    "pytest>=9",
+    "ruff>=0.17",
+]
+
+[project.scripts]
+switcherooai = "switcherooai.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Infinitinker/SwitcherooAI"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/switcherooai"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # COM812 (trailing comma) conflicts with `ruff format`, which decides the commas; Ruff's docs say to turn it off.
+    "COM812",
+    # CPY001: the repository has no license header; what a file is for stands in its module docstring.
+    "CPY001",
+    # D203 and D213 contradict D211 and D212, which are kept; one of each pair has to go.
+    "D203",
+    "D213",
+    # D101, D102, D103, D107: every module has a docstring (D100), and a class or function gets one only where its name
+    # and types do not say it all; a docstring that repeats the name would only go stale.
+    "D101",
+    "D102",
+    "D103",
+    "D107",
+    # D401 and D404 want each docstring to open with a command; ours name what a function returns.
+    "D401",
+    "D404",
+    # EM101, EM102, TRY003: a message written where the error is raised reads better than one in a variable or class.
+    "EM101",
+    "EM102",
+    "TRY003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
+"src/switcherooai/cli.py" = ["T201"]
+# INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
+"tools/*.py" = ["INP001", "T201"]
+# INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
+# is the test. S105, S106: made-up keys. S603: each call passes a list of arguments and never a shell.
+"tests/**/*.py" = ["INP001", "PLR2004", "S101", "S105", "S106", "S603"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The scripts in tools/ are run by their path, so their tests import them from there; tests/ holds the stand-in engines.
+pythonpath = ["tests", "tools"]
+# The end-to-end tests start whole processes, so they run on their own: `pytest -m e2e` (the last -m counts).
+addopts = ["--strict-markers", "-m", "not e2e"]
+markers = ["e2e: the whole command with stand-in engines (tests/e2e)"]
+# Every warning fails the tests.
+filterwarnings = ["error"]
+
+[tool.importlinter]
+root_package = "switcherooai"
+
+[[tool.importlinter.contracts]]
+name = "Layers: command line > reports > providers > settings and logs > folders and texts"
+type = "layers"
+layers = [
+    "switcherooai.__main__",
+    "switcherooai.cli",
+    "switcherooai.reports",
+    "switcherooai.providers",
+    "switcherooai.settings | switcherooai.logs",
+    "switcherooai.folders | switcherooai.texts",
+]
+
+[[tool.importlinter.contracts]]
+name = "A provider never imports another"
+type = "independence"
+modules = [
+    "switcherooai.providers.comfyui",
+    "switcherooai.providers.ollama",
+    "switcherooai.providers.openrouter",
+    "switcherooai.providers.unsloth",
+]

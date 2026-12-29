@@ -1,0 +1,47 @@
+"""folders: the names of the three instances, and where each system keeps their settings."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from switcherooai import folders
+
+
+@pytest.fixture(autouse=True)
+def from_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(folders.E2E_KEY)
+
+
+@pytest.mark.parametrize("place", ["Lib/site-packages", "src"])
+def test_the_installed_app_uses_the_plain_name_and_ignores_the_tests_variable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, place: str
+) -> None:
+    monkeypatch.setattr(folders, "__file__", str(tmp_path / place / "switcherooai" / "folders.py"))
+    monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
+    assert folders.app_name() == "SwitcherooAI"
+    assert folders.settings_dir().name == "SwitcherooAI"
+    assert not folders.settings_dir().is_relative_to(tmp_path)
+
+
+def test_running_from_source_uses_a_folder_of_its_own() -> None:
+    assert folders.settings_dir().name == "SwitcherooAI Dev"
+
+
+def test_the_end_to_end_tests_choose_their_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
+    assert folders.env_file() == tmp_path / "SwitcherooAI E2E" / ".env"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the folders of Windows")
+def test_windows_keeps_the_settings_in_the_local_folder() -> None:
+    assert folders.settings_dir().parent.name == "Local"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the XDG folders")
+def test_linux_keeps_the_settings_in_the_xdg_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    assert folders.env_file() == tmp_path / ".config" / "SwitcherooAI Dev" / ".env"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "chosen"))
+    assert folders.env_file() == tmp_path / "chosen" / "SwitcherooAI Dev" / ".env"
