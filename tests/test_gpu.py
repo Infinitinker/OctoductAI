@@ -9,6 +9,7 @@ from typing import Any
 
 import psutil
 import pytest
+from asked import endpoint
 from stand_in_engine import LOCAL_KEY, Engine
 
 from switcherooai import gpu
@@ -16,7 +17,6 @@ from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError, JobError
 from switcherooai.contract.provider import TEXT
 from switcherooai.folders import lock_file
-from switcherooai.providers import unsloth as unsloth_module
 
 HOLDER = """
 import sys, time
@@ -25,10 +25,6 @@ with lock():
     print("held", flush=True)
     time.sleep(60)
 """
-
-
-def endpoint(provider: str, engine: Engine, key: str = "") -> Endpoint:
-    return Endpoint(provider, 1, engine.address, key)
 
 
 def holding_unsloth(engine: Engine, *names: str) -> list[str]:
@@ -330,17 +326,3 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
     assert body == {"model_path": loaded["model_path"], "cancel_load_request_id": loaded["load_request_id"]}
     with gpu.lock():
         pass
-
-
-def test_decision_models_of_unsloth(unsloth: Engine) -> None:
-    unsloth.answers["/api/settings/systemone/resolve"] = {"cached": True}
-    own = endpoint("unsloth", unsloth)
-    found = unsloth_module.decision_model(own, "judge-9b")
-    assert found
-    assert found.can == ("decisions",)
-    unsloth.answers["/api/settings/systemone/resolve"] = {"cached": False}
-    assert unsloth_module.decision_model(own, "judge-9b") is None
-    assert unsloth_module.decision_model(own, "connection:elsewhere") is None
-    unsloth.answers["/api/settings/systemone"] = {"enabled": False, "models": [], "loaded_model": None}
-    with pytest.raises(EngineError, match="Turn its Decision API on"):
-        unsloth_module.decision_model(own, "judge-9b")

@@ -1,0 +1,40 @@
+"""waiting: an engine that is late, hangs or does not run never holds up the others."""
+
+import socket
+import time
+from dataclasses import replace
+
+from asked import endpoint, status
+from stand_in_engine import Engine
+
+from switcherooai.asking.waiting import ask_each
+from switcherooai.contract.answers import State
+
+
+def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
+    ollama: Engine, comfyui: Engine
+) -> None:
+    ollama.silent = True
+    with socket.socket() as taken:
+        # Bound and not listening: nothing answers at this port, and no other program can take it.
+        taken.bind(("127.0.0.1", 0))
+        closed = f"http://127.0.0.1:{taken.getsockname()[1]}"
+        endpoints = [endpoint("ollama", ollama), replace(endpoint("unsloth", ollama), address=closed)]
+        start = time.monotonic()
+        hung, stopped, running = ask_each([*endpoints, endpoint("comfyui", comfyui)], status, 3)
+    assert time.monotonic() - start < 5
+    assert "did not answer within 3 s" in str(hung)
+    assert str(stopped).startswith("does not answer. Start it, or correct its address in `UNSLOTH_BASE_URLS`")
+    assert isinstance(running, State)
+
+
+def test_no_endpoint_is_no_answer() -> None:
+    assert ask_each([], status, 10) == []
+
+
+def test_an_engine_that_never_ends_its_answer_is_late(ollama: Engine) -> None:
+    ollama.dripping = True
+    start = time.monotonic()
+    [late] = ask_each([endpoint("ollama", ollama)], status, 1)
+    assert "did not answer within 1 s" in str(late)
+    assert time.monotonic() - start < 3

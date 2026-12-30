@@ -1,0 +1,28 @@
+"""ollama: what its answers become."""
+
+import pytest
+from asked import endpoint, models, status
+from stand_in_engine import CLOUD_KEY, Engine
+
+from switcherooai.asking.waiting import ask_each
+from switcherooai.contract.answers import Model, State
+from switcherooai.contract.endpoint import Endpoint
+
+
+def test_ollama(ollama: Engine) -> None:
+    asked = [endpoint("ollama", ollama)]
+    assert ask_each(asked, status, 10) == [State("0.40.1", ("small:latest",))]
+    # Neither the model for embeddings nor the one that Ollama would pass on to its cloud.
+    assert ask_each(asked, models, 10) == [
+        [Model("small:latest", ("text", "images")), Model("judge:latest", ("decisions",))]
+    ]
+    assert {authorization for _, authorization in ollama.asked} == {None}
+
+
+def test_the_cloud_of_ollama_has_no_memory_to_tell_of(
+    ollama: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("http_proxy", ollama.address)
+    cloud = Endpoint("ollama", 2, "http://ollama.com", CLOUD_KEY)
+    assert ask_each([cloud], status, 10) == [State()]
+    assert ollama.asked == [("http://ollama.com/api/version", f"Bearer {CLOUD_KEY}")]
