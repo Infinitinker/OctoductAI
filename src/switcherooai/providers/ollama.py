@@ -1,10 +1,13 @@
 """Ollama: the app on a computer, and its cloud at ollama.com."""
 
+from functools import partial
 from typing import Any
 
+from switcherooai.asking import client
 from switcherooai.asking.http import ask, order
 from switcherooai.contract.answers import FREE, Cards, Model, State
 from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.provider import OnCards, Provider
 
 CLOUD = "ollama.com"
 
@@ -48,3 +51,26 @@ def cards(endpoint: Endpoint) -> Cards:
 def unload(endpoint: Endpoint) -> None:
     for name in loaded(endpoint):
         order(endpoint, "/api/generate", {"model": name, "keep_alive": 0})
+
+
+def same_model(asked: str, told: str) -> bool:
+    """Ollama may leave out the tag `:latest`, and no other."""
+    return asked.removesuffix(":latest") == told.removesuffix(":latest")
+
+
+def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
+    """Ollama lists every model with its tag."""
+    named = (model for model in models(endpoint) if same_model(name, model.name) and service in model.can)
+    return next(named, None)
+
+
+PROVIDER = Provider(
+    "ollama",
+    status,
+    models,
+    find,
+    chat=partial(client.chat, same=same_model),
+    decide=partial(client.decide, same=same_model),
+    cards=OnCards(cards, unload),
+    same_model=same_model,
+)

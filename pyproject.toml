@@ -102,17 +102,16 @@ filterwarnings = ["error"]
 root_package = "switcherooai"
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > jobs > cards and costs > providers > asking > settings > contract > folders and texts"
+name = "Layers: command line > jobs > cards, costs and settings > providers > asking > contract > folders and texts"
 type = "layers"
 layers = [
     "switcherooai.__main__",
     "switcherooai.cli",
     "switcherooai.arguments | switcherooai.reports",
     "switcherooai.jobs",
-    "switcherooai.gpu | switcherooai.costs",
+    "switcherooai.gpu | switcherooai.costs | switcherooai.settings",
     "switcherooai.providers",
     "switcherooai.asking",
-    "switcherooai.settings",
     "switcherooai.contract",
     "switcherooai.logs",
     "switcherooai.folders | switcherooai.texts",
@@ -121,9 +120,10 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "A provider never imports another"
 type = "independence"
-modules = [
-    "switcherooai.providers.comfyui",
-    "switcherooai.providers.ollama",
-    "switcherooai.providers.openrouter",
-    "switcherooai.providers.unsloth",
-]
+modules = ["switcherooai.providers.*"]
+
+[[tool.importlinter.contracts]]
+name = "The core knows no provider: only the list of the providers imports them"
+type = "protected"
+protected_modules = ["switcherooai.providers.*"]
+allowed_importers = ["switcherooai.providers"]

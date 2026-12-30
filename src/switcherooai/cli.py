@@ -17,9 +17,10 @@ from switcherooai.arguments import PROGRAM, help_hint, limit_of, parser, prompt_
 from switcherooai.asking.waiting import ask_each
 from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError, JobError
-from switcherooai.jobs import MODELS_SECONDS, WrongCommandError
+from switcherooai.contract.provider import DECISIONS, TEXT
+from switcherooai.jobs import MODELS_SECONDS, WrongCommandError, with_models
 from switcherooai.logs import log, set_up
-from switcherooai.providers import MODELS, STATUS
+from switcherooai.providers import PROVIDERS, provider_of
 from switcherooai.settings import Settings, SettingsError, load_settings, make_env
 from switcherooai.texts import text
 
@@ -65,8 +66,9 @@ def to_ask(endpoints: tuple[Endpoint, ...], among: Container[str], *, named: boo
 
 def show_status(settings: Settings, args: argparse.Namespace) -> int:
     endpoints = chosen_endpoints(settings, args)
-    asked = to_ask(endpoints, STATUS, named=bool(args.provider))
-    answers = dict(zip(asked, ask_each(asked, STATUS, STATUS_SECONDS), strict=True))
+    asked = to_ask(endpoints, PROVIDERS, named=bool(args.provider))
+    told = ask_each(asked, lambda one: provider_of(one).status(one), STATUS_SECONDS)
+    answers = dict(zip(asked, told, strict=True))
     lines = [(endpoint, answers.get(endpoint)) for endpoint in endpoints]
     print(reports.status_json(lines) if args.json else reports.status_lines(lines))
     return 0
@@ -75,12 +77,14 @@ def show_status(settings: Settings, args: argparse.Namespace) -> int:
 def show_models(settings: Settings, args: argparse.Namespace) -> int:
     """Print what can run now; the code is 1 when no engine answered."""
     endpoints = chosen_endpoints(settings, args)
-    asked = to_ask(endpoints, MODELS, named=bool(args.provider))
+    lists = with_models()
+    asked = to_ask(endpoints, lists, named=bool(args.provider))
     if not asked:
         log.warning(text("models.none_asked"))
     found = []
     answered = False
-    for endpoint, answer in zip(asked, ask_each(asked, MODELS, MODELS_SECONDS), strict=True):
+    answers = ask_each(asked, lambda one: lists[one.provider](one), MODELS_SECONDS)
+    for endpoint, answer in zip(asked, answers, strict=True):
         if isinstance(answer, EngineError):
             name = reports.provider_name(endpoint, asked)
             log.warning(text("status.line", name=name, address=endpoint.address, told=answer))
@@ -98,7 +102,7 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
 
 def show_chat(settings: Settings, args: argparse.Namespace) -> int:
     """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off."""
-    where = jobs.place(settings, args.model, args.endpoint, jobs.TEXT)
+    where = jobs.place(settings, args.model, args.endpoint, TEXT)
     prompt = prompt_of(args)
     pieces: list[str] = []
 
@@ -121,7 +125,7 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
-    where = jobs.place(settings, args.model, args.endpoint, jobs.DECISIONS)
+    where = jobs.place(settings, args.model, args.endpoint, DECISIONS)
     questions = questions_of(args)
     verdicts = jobs.decide(settings, where, text_of(args.about), questions, limit_of(args))
     print(reports.verdict_json(where, verdicts) if args.json else reports.verdict_lines(verdicts))

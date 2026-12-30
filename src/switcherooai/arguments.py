@@ -13,8 +13,8 @@ from typing import Any, NoReturn
 from switcherooai.contract.answers import dollars
 from switcherooai.contract.decisions import Question
 from switcherooai.costs import Limit
-from switcherooai.jobs import Prompt, WrongCommandError
-from switcherooai.providers import MODELS, STATUS
+from switcherooai.jobs import Prompt, WrongCommandError, with_models
+from switcherooai.providers import PROVIDERS
 from switcherooai.texts import text
 
 PROGRAM = "switcherooai"
@@ -108,8 +108,8 @@ def parser() -> Parser:
     commands = main.add_subparsers(dest="command", required=True)
     commands.add_parser("setup", help=text("help.setup"), description=text("help.setup"))
     for name, about, providers in (
-        ("status", text("help.status"), STATUS),
-        ("models", text("help.models"), MODELS),
+        ("status", text("help.status"), PROVIDERS),
+        ("models", text("help.models"), with_models()),
     ):
         command = commands.add_parser(name, help=about, description=about)
         command.add_argument("--provider", choices=tuple(providers), help=text("help.provider"))

@@ -15,14 +15,14 @@ from urllib.parse import urlsplit
 from dotenv import dotenv_values
 
 from switcherooai.contract.endpoint import Endpoint, addresses_name, keys_name
+from switcherooai.contract.provider import DECISIONS, TEXT
 from switcherooai.folders import env_file, others_can_read
+from switcherooai.providers import PROVIDERS
 from switcherooai.texts import text
 
 # The setting that holds the default model of each service.
-DEFAULTS = {"text": "DEFAULT_TEXT_MODEL", "decisions": "DEFAULT_DECISION_MODEL"}
+DEFAULTS = {TEXT: "DEFAULT_TEXT_MODEL", DECISIONS: "DEFAULT_DECISION_MODEL"}
 EXAMPLE = Path(__file__).with_name(".env.example")
-# The providers in the order they are shown; each has `<NAME>_BASE_URLS` and `<NAME>_API_KEYS`.
-PROVIDERS = ("ollama", "unsloth", "comfyui", "openrouter")
 
 
 class SettingsError(ValueError):

@@ -7,19 +7,22 @@ said about an error.
 """
 
 import os
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, cast
 
 from switcherooai.asking.http import http_problem, not_running, unknown_answer
 from switcherooai.contract.answers import End, dollars
 from switcherooai.contract.decisions import Question, Verdict, as_sent, verdict
-from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import CutError, EngineError
+from switcherooai.contract.provider import Messages, Options, same_model
 from switcherooai.texts import text
 
 if TYPE_CHECKING:
     from openai import APIError, OpenAI
+
+type SameModel = Callable[[str, str], bool]
 
 CONNECT_SECONDS = 10
 # The longest silence of an engine elsewhere. One on this computer has no limit, since it may load a model.
@@ -83,7 +86,7 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
 
 
 def chat(
-    endpoint: Endpoint, model: str, messages: Sequence[dict[str, object]], options: dict[str, object]
+    endpoint: Endpoint, model: str, messages: Messages, options: Options, *, same: SameModel = same_model
 ) -> Iterator[str | End]:
     """The answer in pieces, as they arrive, and then how it ended.
 
@@ -108,7 +111,7 @@ def chat(
                     with suppress(ArithmeticError, ValueError):
                         cost = dollars(told)
                 for choice in chunk.choices or ():
-                    if endpoint.local and not same_model(endpoint, model, chunk.model):
+                    if endpoint.local and not same(model, chunk.model):
                         raise EngineError(text("engine.not_loaded", model=model))
                     if choice.delta and choice.delta.content:
                         yield choice.delta.content
@@ -122,7 +125,14 @@ def chat(
     yield End(limited=end == "length", cost=cost)
 
 
-def decide(endpoint: Endpoint, model: str, about: str, questions: Sequence[Question]) -> list[Verdict]:
+def decide(
+    endpoint: Endpoint,
+    model: str,
+    about: str,
+    questions: Sequence[Question],
+    *,
+    same: SameModel = same_model,
+) -> list[Verdict]:
     """The model's answers, in the order of the questions."""
     from openai import APIError  # noqa: PLC0415 - as in `connect`
 
@@ -138,6 +148,6 @@ def decide(endpoint: Endpoint, model: str, about: str, questions: Sequence[Quest
         raise problem(endpoint, error) from None
     except ValueError:
         raise unknown_answer(endpoint) from None
-    if endpoint.local and not same_model(endpoint, model, told["model"]):
+    if endpoint.local and not same(model, told["model"]):
         raise EngineError(text("engine.not_loaded", model=model))
     return [verdict(question, told["answers"][question.name]) for question in questions]

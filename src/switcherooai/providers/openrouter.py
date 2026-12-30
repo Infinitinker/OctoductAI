@@ -3,9 +3,11 @@
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from switcherooai.asking import client
 from switcherooai.asking.http import ask
 from switcherooai.contract.answers import Model, Price, State, dollars
 from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.provider import Provider
 
 # What a token of the prompt and of the answer may be billed as.
 PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache_write_1h")
@@ -66,3 +68,6 @@ def limits(most: Price) -> dict[str, object]:
     prices = {"prompt": float(most.prompt * 10**6), "completion": float(most.completion * 10**6)}
     most_told = {"max_price": {**prices, "request": float(most.request)}, "require_parameters": True}
     return {"provider": most_told}
+
+
+PROVIDER = Provider("openrouter", status, models, chat=client.chat, limits=limits)

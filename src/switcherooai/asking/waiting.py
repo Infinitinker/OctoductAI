@@ -2,7 +2,7 @@
 
 import math
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from threading import Thread
 
 from switcherooai.asking.http import unknown_answer
@@ -13,14 +13,11 @@ from switcherooai.texts import text
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
 WAIT_STEP_SECONDS = 0.2
 
-# What to ask, by provider.
-type Asks[T] = Mapping[str, Callable[[Endpoint], T]]
 
-
-def answer[T](endpoint: Endpoint, question: Asks[T]) -> T | EngineError:
+def answer[T](endpoint: Endpoint, question: Callable[[Endpoint], T]) -> T | EngineError:
     """The endpoint's answer, or what went wrong, so that one engine never stops the others."""
     try:
-        return question[endpoint.provider](endpoint)
+        return question(endpoint)
     except EngineError as error:
         return error
     except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError):
@@ -28,7 +25,9 @@ def answer[T](endpoint: Endpoint, question: Asks[T]) -> T | EngineError:
         return unknown_answer(endpoint)
 
 
-def ask_each[T](endpoints: Sequence[Endpoint], question: Asks[T], seconds: float) -> list[T | EngineError]:
+def ask_each[T](
+    endpoints: Sequence[Endpoint], question: Callable[[Endpoint], T], seconds: float
+) -> list[T | EngineError]:
     """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
 
     The threads are daemons, so neither a slow engine nor Ctrl+C has to wait for them.
@@ -51,7 +50,7 @@ def ask_each[T](endpoints: Sequence[Endpoint], question: Asks[T], seconds: float
 
 def ask_one[T](endpoint: Endpoint, question: Callable[[Endpoint], T], seconds: float = math.inf) -> T:
     """The endpoint's answer, or its error raised; Ctrl+C ends the wait at once."""
-    [told] = ask_each([endpoint], {endpoint.provider: question}, seconds)
+    [told] = ask_each([endpoint], question, seconds)
     if isinstance(told, EngineError):
         raise told
     return told

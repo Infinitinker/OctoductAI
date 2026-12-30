@@ -27,13 +27,6 @@ class Endpoint:
             return self.host == "localhost"
 
 
-def same_model(endpoint: Endpoint, asked: str, told: str) -> bool:
-    """Whether two names mean one model: Ollama may leave out `:latest`, Unsloth Desktop the quantization."""
-    if endpoint.provider == "ollama":
-        return asked.removesuffix(":latest") == told.removesuffix(":latest")
-    return asked == told or asked.startswith(f"{told}:") or told.startswith(f"{asked}:")
-
-
 def addresses_name(provider: str) -> str:
     return f"{provider.upper()}_BASE_URLS"
 

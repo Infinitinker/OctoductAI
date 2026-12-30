@@ -4,12 +4,16 @@ It answers with the model it has loaded, whatever a request names, so a text mod
 checked. A load by the path of a file never downloads, one by the name of a model may.
 """
 
+from functools import partial
 from urllib.parse import urlencode
+from uuid import uuid4
 
+from switcherooai.asking import client
 from switcherooai.asking.http import ask, order
 from switcherooai.contract.answers import Cards, Model, State
-from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError
+from switcherooai.contract.provider import DECISIONS, TEXT, Load, OnCards, Provider, same_model
 from switcherooai.texts import text
 
 MEDIA = ("images", "video")
@@ -51,14 +55,14 @@ def models(endpoint: Endpoint) -> list[Model]:
     on_disk = ask(endpoint, "/api/models/local")["models"]
     in_part = {model["id"] for model in on_disk if model["partial"]}
     found = [
-        Model(model["id"], ("text", "images") if model["capabilities"].get("vision") else ("text",))
+        Model(model["id"], (TEXT, "images") if model["capabilities"].get("vision") else (TEXT,))
         for model in listed
         if "loaded" in model and "capabilities" in model and model["id"] not in in_part
     ]
-    return found + [Model(name, ("decisions",)) for name in loaded_decision_model(endpoint)]
+    return found + [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
 
 
-def decision_model(endpoint: Endpoint, name: str) -> list[Model]:
+def decision_model(endpoint: Endpoint, name: str) -> Model | None:
     """The decision model of this name, if it is whole on the disk: a request for another would download it.
 
     One of the app's connections to other services is none of these: it would take the work elsewhere.
@@ -67,9 +71,16 @@ def decision_model(endpoint: Endpoint, name: str) -> list[Model]:
     if not settings["enabled"]:
         raise EngineError(text("engine.decisions_off"))
     if name not in {model["name"] for model in settings["models"]}:
-        return []
+        return None
     plan = ask(endpoint, f"/api/settings/systemone/resolve?{urlencode({'model': name})}")
-    return [Model(name, ("decisions",))] if plan["cached"] is True else []
+    return Model(name, (DECISIONS,)) if plan["cached"] is True else None
+
+
+def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
+    """The model of this name. The app is asked for a decision model, which may be on no list."""
+    if service == DECISIONS:
+        return decision_model(endpoint, name)
+    return next((one for one in models(endpoint) if one.name == name and service in one.can), None)
 
 
 def cards(endpoint: Endpoint) -> Cards:
@@ -121,17 +132,39 @@ def memory_needed(endpoint: Endpoint, path: str) -> int:
     return int(size["total_bytes"] - on_cards + max(0, floor - free))
 
 
-def load(endpoint: Endpoint, path: str, attempt: str) -> None:
-    """Load the file, but only into an app that has no other model and no work."""
-    order(endpoint, "/v1/load", {"model_path": path, "require_idle": True, "load_request_id": attempt})
+def load(endpoint: Endpoint, model: str, service: str) -> Load:
+    """The load of a text model from its file, and only into an app that has no other and no work.
+
+    The app loads a decision model by itself.
+    """
+    if service == DECISIONS:
+        return Load()
+    path = file_of(endpoint, model)
+    # With the number of the load, a cancel stops this one alone: a model that is already loaded stays.
+    attempt = f"switcherooai-{uuid4()}"
+    ordered: dict[str, object] = {"model_path": path, "require_idle": True, "load_request_id": attempt}
+    canceled: dict[str, object] = {"model_path": path, "cancel_load_request_id": attempt}
+    return Load(
+        memory_needed(endpoint, path),
+        start=partial(order, path="/v1/load", body=ordered),
+        cancel=partial(order, path="/v1/unload", body=canceled),
+    )
 
 
-def check_loaded(endpoint: Endpoint, name: str) -> None:
-    """Refuse to go on without this model: the app would answer with another."""
-    if not any(same_model(endpoint, name, other) for other in loaded_text_models(endpoint).values()):
-        raise EngineError(text("engine.not_loaded", model=name))
+def check_loaded(endpoint: Endpoint, model: str, service: str) -> None:
+    """Refuse a chat without this model: the app would answer with another."""
+    names = loaded_text_models(endpoint).values()
+    if service == TEXT and not any(same_model(model, name) for name in names):
+        raise EngineError(text("engine.not_loaded", model=model))
 
 
-def cancel_load(endpoint: Endpoint, path: str, attempt: str) -> None:
-    """Stop this load alone: a model that is already loaded stays."""
-    order(endpoint, "/v1/unload", {"model_path": path, "cancel_load_request_id": attempt})
+PROVIDER = Provider(
+    "unsloth",
+    status,
+    models,
+    find,
+    chat=client.chat,
+    decide=client.decide,
+    cards=OnCards(cards, unload, load),
+    check_loaded=check_loaded,
+)

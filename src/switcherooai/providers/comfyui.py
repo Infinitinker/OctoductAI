@@ -4,6 +4,7 @@ from switcherooai.asking.http import ask, order
 from switcherooai.contract.answers import Cards, Queue, State
 from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError
+from switcherooai.contract.provider import OnCards, Provider
 from switcherooai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.
@@ -31,3 +32,6 @@ def unload(endpoint: Endpoint) -> None:
     if queue(endpoint) != Queue(0, 0):
         raise EngineError(text("engine.working"))
     order(endpoint, "/free", {"unload_models": True, "free_memory": True})
+
+
+PROVIDER = Provider("comfyui", status, cards=OnCards(cards, unload))

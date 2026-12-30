@@ -5,22 +5,21 @@ else's makes the job end with a reason, and so does one that runs but does not t
 """
 
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
-from functools import partial
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 import psutil
 from filelock import FileLock, Timeout
 
 from switcherooai.asking.waiting import ask_each, ask_one
 from switcherooai.contract.answers import Cards
-from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError, JobError, NotRunningError, told_by
+from switcherooai.contract.provider import Load, OnCards
 from switcherooai.folders import lock_file
 from switcherooai.logs import log
-from switcherooai.providers import CARDS, UNLOAD, unsloth
+from switcherooai.providers import provider_of
 from switcherooai.texts import text
 
 STEP_SECONDS = 0.3
@@ -53,10 +52,11 @@ def lock() -> Iterator[None]:
         held.release()
 
 
-def look(endpoints: Sequence[Endpoint]) -> dict[Endpoint, Cards]:
+def look(engines: Mapping[Endpoint, OnCards]) -> dict[Endpoint, Cards]:
     """What each engine that runs does with the cards; one that runs and does not tell ends the job."""
     found = {}
-    for endpoint, told in zip(endpoints, ask_each(endpoints, CARDS, LOOK_SECONDS), strict=True):
+    answers = ask_each([*engines], lambda one: engines[one].look(one), LOOK_SECONDS)
+    for endpoint, told in zip(engines, answers, strict=True):
         if isinstance(told, Cards):
             found[endpoint] = told
         elif not isinstance(told, NotRunningError):
@@ -64,12 +64,13 @@ def look(endpoints: Sequence[Endpoint]) -> dict[Endpoint, Cards]:
     return found
 
 
-def make_room(found: Mapping[Endpoint, Cards]) -> None:
-    """Have these engines unload what they hold, and wait until they did."""
-    holding = [endpoint for endpoint, cards in found.items() if cards.held]
+def make_room(engines: Mapping[Endpoint, OnCards], found: Mapping[Endpoint, Cards]) -> None:
+    """Have the engines that were found to hold something unload it, and wait until they did."""
+    holding = {endpoint: engines[endpoint] for endpoint, cards in found.items() if cards.held}
     for endpoint in holding:
         log.info(text("gpu.unloading", provider=endpoint.provider, held=", ".join(found[endpoint].held)))
-    for endpoint, told in zip(holding, ask_each(holding, UNLOAD, FREE_SECONDS), strict=True):
+    answers = ask_each([*holding], lambda one: holding[one].unload(one), FREE_SECONDS)
+    for endpoint, told in zip(holding, answers, strict=True):
         if isinstance(told, EngineError):
             raise told_by(endpoint, told)
     end = time.monotonic() + FREE_SECONDS
@@ -87,39 +88,40 @@ def check_memory(needed: int) -> None:
         )
 
 
-def load(endpoint: Endpoint, model: str) -> None:
-    """Load a text model in Unsloth Desktop from its file; Ctrl+C stops the load."""
-    path = ask_one(endpoint, partial(unsloth.file_of, name=model))
-    check_memory(ask_one(endpoint, partial(unsloth.memory_needed, path=path)))
-    attempt = f"switcherooai-{uuid4()}"
+def load(endpoint: Endpoint, model: str, service: str, order: Callable[[Endpoint, str, str], Load]) -> None:
+    """Load the model as its engine says to; Ctrl+C stops the load."""
+    ordered = ask_one(endpoint, lambda engine: order(engine, model, service))
+    check_memory(ordered.memory)
     try:
-        ask_one(endpoint, partial(unsloth.load, path=path, attempt=attempt))
+        ask_one(endpoint, ordered.start)
     except KeyboardInterrupt:
         with suppress(EngineError):
-            ask_one(endpoint, partial(unsloth.cancel_load, path=path, attempt=attempt), CANCEL_SECONDS)
+            ask_one(endpoint, ordered.cancel, CANCEL_SECONDS)
         raise
 
 
-def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], *, chat: bool) -> None:
+def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], service: str) -> None:
     """Make the cards ready for the job, under the lock: only its engine uses them, with its model or none.
 
-    The job's own model stays where it is loaded. Ollama loads and swaps its models by itself.
+    The job's own model stays where it is loaded, and so do all of an engine that swaps its models by itself.
     """
-    on_cards = [one for one in (*engines, endpoint) if one.local and one.provider in CARDS]
     # One engine may have two addresses, such as those of localhost and 127.0.0.1.
-    found = look([*{urlsplit(one.address).port: one for one in on_cards}.values()])
+    local = [(one, use) for one in (*engines, endpoint) if one.local and (use := provider_of(one).cards)]
+    on_cards = dict({urlsplit(one.address).port: (one, use) for one, use in local}.values())
+    found = look(on_cards)
     for engine, cards in found.items():
         if cards.working:
             raise told_by(engine, EngineError(text("engine.working")))
+    provider = provider_of(endpoint)
     held = found[endpoint].held if endpoint in found else ()
     # A name shorter than the model's own does not tell which quantization is loaded.
-    here = any(same_model(endpoint, model, name) and len(name) >= len(model) for name in held)
-    if here or endpoint.provider != "unsloth":
+    loaded = any(provider.same_model(model, name) and len(name) >= len(model) for name in held)
+    order = provider.cards.load if provider.cards else None
+    if loaded or not order:
         found.pop(endpoint, None)
-    make_room(found)
-    if here:
+    make_room(on_cards, found)
+    if loaded:
         return
     log.info(text("gpu.loading", model=model))
-    if endpoint.provider == "unsloth":
-        # The app loads a decision model by itself.
-        load(endpoint, model) if chat else check_memory(0)
+    if order:
+        load(endpoint, model, service, order)

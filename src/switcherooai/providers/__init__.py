@@ -1,20 +1,15 @@
-"""The services the app can ask, each in a module of its own, and which answers which question."""
+"""The providers: each a module of its own, which the rest of the app reaches through this list alone."""
 
-from switcherooai.asking.waiting import Asks
-from switcherooai.contract.answers import Cards, Model, State
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.provider import Provider
 from switcherooai.providers import comfyui, ollama, openrouter, unsloth
 
-STATUS: Asks[State] = {
-    "ollama": ollama.status,
-    "unsloth": unsloth.status,
-    "comfyui": comfyui.status,
-    "openrouter": openrouter.status,
+# In the order they are shown.
+PROVIDERS = {
+    provider.name: provider
+    for provider in (ollama.PROVIDER, unsloth.PROVIDER, comfyui.PROVIDER, openrouter.PROVIDER)
 }
-MODELS: Asks[list[Model]] = {
-    "ollama": ollama.models,
-    "unsloth": unsloth.models,
-    "openrouter": openrouter.models,
-}
-# The engines that use the graphics cards.
-CARDS: Asks[Cards] = {"ollama": ollama.cards, "unsloth": unsloth.cards, "comfyui": comfyui.cards}
-UNLOAD: Asks[None] = {"ollama": ollama.unload, "unsloth": unsloth.unload, "comfyui": comfyui.unload}
+
+
+def provider_of(endpoint: Endpoint) -> Provider:
+    return PROVIDERS[endpoint.provider]

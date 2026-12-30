@@ -7,7 +7,8 @@ import pytest
 
 from switcherooai import settings
 from switcherooai.contract.endpoint import Endpoint
-from switcherooai.settings import EXAMPLE, PROVIDERS, SettingsError, load_settings, make_env
+from switcherooai.providers import PROVIDERS
+from switcherooai.settings import EXAMPLE, SettingsError, load_settings, make_env
 
 
 @pytest.fixture
