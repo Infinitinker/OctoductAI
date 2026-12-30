@@ -7,8 +7,8 @@ from stand_in_engine import LOCAL_KEY, Engine
 from switcherooai.asking.waiting import ask_each
 from switcherooai.contract.answers import Model, State
 from switcherooai.contract.errors import EngineError
-from switcherooai.contract.provider import TEXT
-from switcherooai.providers.unsloth import decision_model, file_of, find
+from switcherooai.contract.provider import DECISIONS, TEXT
+from switcherooai.providers.unsloth import check_loaded, decision_model, file_of, find
 
 
 def test_unsloth(unsloth: Engine) -> None:
@@ -36,6 +36,25 @@ def test_a_text_model_has_the_name_that_status_shows_too(unsloth: Engine) -> Non
         assert unsloth.asked[-1][0].endswith("?repo_id=maker%2Fplain-GGUF&variant=Q4")
     for name in ("maker/plain-GGUF:Q8", "maker/whole-GGUF:Q4", "maker/in-part-GGUF", "maker/plain-GGUF:"):
         assert find(own, name, TEXT) is None
+
+
+def test_a_model_with_several_quantizations_keeps_its_plain_name(unsloth: Engine) -> None:
+    """The app lists it by its plain name, with the quantization it would take, and once more for each."""
+    rows = [("maker/x-GGUF", "Q4"), ("maker/x-GGUF:Q4", "Q4"), ("maker/x-GGUF:Q8", "Q8")]
+    unsloth.answers["/v1/models"] = {
+        "data": [{"id": name, "loaded": False, "capabilities": {}, "quant": quant} for name, quant in rows]
+    }
+    own = endpoint("unsloth", unsloth)
+    assert [model.name for model in models(own) if TEXT in model.can] == [name for name, _ in rows]
+    for name, quant in rows:
+        assert find(own, name, TEXT) == Model(name, (TEXT,))
+        assert file_of(own, name) == "/models/plain-Q4.gguf"
+        assert unsloth.asked[-1][0].endswith(f"?repo_id=maker%2Fx-GGUF&variant={quant}")
+
+
+def test_only_a_chat_asks_which_text_model_is_loaded(unsloth: Engine) -> None:
+    check_loaded(endpoint("unsloth", unsloth), "judge-9b", DECISIONS)
+    assert unsloth.asked == []
 
 
 def test_decision_models_of_unsloth(unsloth: Engine) -> None:

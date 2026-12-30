@@ -52,28 +52,30 @@ def status(endpoint: Endpoint) -> State:
     return State(ask(endpoint, "/api/health").get("version"), loaded(endpoint))
 
 
-def text_models(endpoint: Endpoint) -> dict[str, Model]:
-    """The text models that are whole on the disk, by their full names.
+def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
+    """The text models that are whole on the disk, each with its full name.
 
-    The app's list also names models it has only a part of, whose load would download the rest; connected
-    models of other services, which have no `loaded`; and models for sound, which have no `capabilities`.
+    One with several quantizations is listed by its plain name and once more for each of them, so two may
+    share a full name. The app's list also names models it has only a part of, whose load would download the
+    rest; connected models of other services, which have no `loaded`; and models for sound, which have no
+    `capabilities`.
     """
     listed = ask(endpoint, "/v1/models")["data"]
     on_disk = ask(endpoint, "/api/models/local")["models"]
     in_part = {model["id"] for model in on_disk if model["partial"]}
-    return {
-        full_name(model): Model(
-            model["id"], (TEXT, "images") if model["capabilities"].get("vision") else (TEXT,)
-        )
+    kept = [
+        model
         for model in listed
         if "loaded" in model and "capabilities" in model and model["id"] not in in_part
-    }
+    ]
+    can = [(TEXT, "images") if model["capabilities"].get("vision") else (TEXT,) for model in kept]
+    return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
 
 
 def models(endpoint: Endpoint) -> list[Model]:
     """The text models on the disk, and the loaded decision model."""
-    decisions = [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
-    return [*text_models(endpoint).values(), *decisions]
+    found = [model for _, model in text_models(endpoint)]
+    return found + [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
 
 
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:
@@ -97,8 +99,10 @@ def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
     """
     if service == DECISIONS:
         return decision_model(endpoint, name)
-    found = text_models(endpoint).items()
-    return next((replace(model, name=name) for full, model in found if name in {model.name, full}), None)
+    found = [model for full, model in text_models(endpoint) if name in {model.name, full}]
+    # The one listed by just this name comes before one that only has it in full.
+    found.sort(key=lambda model: model.name != name)
+    return replace(found[0], name=name) if found else None
 
 
 def cards(endpoint: Endpoint) -> Cards:
@@ -171,8 +175,9 @@ def load(endpoint: Endpoint, model: str, service: str) -> Load:
 
 def check_loaded(endpoint: Endpoint, model: str, service: str) -> None:
     """Refuse a chat without this model: the app would answer with another."""
-    names = loaded_text_models(endpoint).values()
-    if service == TEXT and not any(same_model(model, name) for name in names):
+    if service != TEXT:
+        return
+    if not any(same_model(model, name) for name in loaded_text_models(endpoint).values()):
         raise EngineError(text("engine.not_loaded", model=model))
 
 

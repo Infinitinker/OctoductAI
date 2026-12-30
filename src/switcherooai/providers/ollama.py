@@ -60,8 +60,8 @@ def same_model(asked: str, told: str) -> bool:
 
 def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
     """Ollama lists every model with its tag."""
-    named = (model for model in models(endpoint) if same_model(name, model.name) and service in model.can)
-    return next(named, None)
+    names = {name, f"{name}:latest"}
+    return next((one for one in models(endpoint) if one.name in names and service in one.can), None)
 
 
 PROVIDER = Provider(
