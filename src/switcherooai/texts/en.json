@@ -82,5 +82,13 @@
     "not_freed": "did not free the graphics cards in time. Unload its model in the app, then try again",
     "loading": "loading `{model}`, which can take minutes…",
     "no_memory": "there is too little free memory to load the model. Needed: {needed} GB, free: {free} GB. Close some programs, or choose a smaller model"
+  },
+  "costs": {
+    "no_price": "what this job would cost cannot be known beforehand. To run it at any price, add `--no-cap`",
+    "unknown_price": "what this job costs cannot be known beforehand, and it runs without a limit",
+    "before": "the model takes {prompt} for a million tokens read and {completion} for a million written. This job can cost {highest} at most, with an answer of up to {tokens} tokens",
+    "too_much": "this job could cost {highest}, over the limit of {limit}. Raise `--max-cost`, or lower `--max-tokens`",
+    "after": "the job cost {cost}",
+    "not_told": "the service did not say what the job cost. Your account there shows it"
   }
 }
