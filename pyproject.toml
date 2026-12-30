@@ -13,7 +13,10 @@ license-files = ["LICENSE"]
 authors = [{ name = "Infinitinker" }]
 requires-python = ">=3.13"
 dependencies = [
+    "filelock>=4",
+    "openai>=3.76",
     "platformdirs>=4",
+    "psutil>=7",
     "python-dotenv>=1",
 ]
 
@@ -79,6 +82,11 @@ ignore = [
 [tool.mypy]
 strict = true
 files = ["src", "tests", "tools"]
+
+[[tool.mypy.overrides]]
+# psutil ships no types, and one number is all that is read from it.
+module = "psutil"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

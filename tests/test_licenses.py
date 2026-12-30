@@ -29,6 +29,7 @@ def test_only_licenses_of_the_list_pass(expression: str, *, passes: bool) -> Non
         ("License-Expression: ISC", "ISC"),
         ("Classifier: License :: OSI Approved :: MIT License", "MIT"),
         ("License: something of its own", ""),
+        ("License: BSD-3-Clause", "BSD-3-Clause"),
         ("Classifier: License :: Other/Proprietary License", "?"),
     ],
 )

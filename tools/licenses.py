@@ -28,7 +28,9 @@ def license_of(package: Distribution) -> str:
     if given:
         return str(given)
     named = [name for name in package.metadata.get_all("Classifier") or [] if name.startswith("License ::")]
-    return " AND ".join(CLASSIFIERS.get(name, "?") for name in named)
+    # The oldest field may hold anything, even a whole license, so only an identifier of the list counts.
+    old = package.metadata.get("License") or ""
+    return " AND ".join(CLASSIFIERS.get(name, "?") for name in named) or (old if old in ALLOWED else "")
 
 
 def allowed(expression: str) -> bool:
