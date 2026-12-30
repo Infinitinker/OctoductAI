@@ -4,7 +4,9 @@ It answers with the model it has loaded, whatever a request names, so a text mod
 checked. A load by the path of a file never downloads, one by the name of a model may.
 """
 
+from dataclasses import replace
 from functools import partial
+from typing import Any
 from urllib.parse import urlencode
 from uuid import uuid4
 
@@ -21,11 +23,16 @@ MEDIA = ("images", "video")
 STILL = {None, "ready", "error"}
 
 
+def full_name(listed: dict[str, Any]) -> str:
+    """The name of a model in a list of the app, with its quantization where the list tells that."""
+    name: str = listed["id"]
+    quant = f":{listed['quant']}" if listed.get("quant") else ""
+    return name.removesuffix(quant) + quant
+
+
 def loaded_text_models(endpoint: Endpoint) -> dict[str, str]:
-    """The name the app gives each, and the one with its quantization, where the app tells that."""
-    listed = ask(endpoint, "/api/inference/loaded-models")["data"]
-    quants = {model["id"]: f":{model['quant']}" if model.get("quant") else "" for model in listed}
-    return {name: name.removesuffix(quant) + quant for name, quant in quants.items()}
+    """The name the app gives each, and its full name."""
+    return {model["id"]: full_name(model) for model in ask(endpoint, "/api/inference/loaded-models")["data"]}
 
 
 def loaded_decision_model(endpoint: Endpoint) -> list[str]:
@@ -45,8 +52,8 @@ def status(endpoint: Endpoint) -> State:
     return State(ask(endpoint, "/api/health").get("version"), loaded(endpoint))
 
 
-def models(endpoint: Endpoint) -> list[Model]:
-    """The text models that are whole on the disk, and the loaded decision model.
+def text_models(endpoint: Endpoint) -> dict[str, Model]:
+    """The text models that are whole on the disk, by their full names.
 
     The app's list also names models it has only a part of, whose load would download the rest; connected
     models of other services, which have no `loaded`; and models for sound, which have no `capabilities`.
@@ -54,12 +61,19 @@ def models(endpoint: Endpoint) -> list[Model]:
     listed = ask(endpoint, "/v1/models")["data"]
     on_disk = ask(endpoint, "/api/models/local")["models"]
     in_part = {model["id"] for model in on_disk if model["partial"]}
-    found = [
-        Model(model["id"], (TEXT, "images") if model["capabilities"].get("vision") else (TEXT,))
+    return {
+        full_name(model): Model(
+            model["id"], (TEXT, "images") if model["capabilities"].get("vision") else (TEXT,)
+        )
         for model in listed
         if "loaded" in model and "capabilities" in model and model["id"] not in in_part
-    ]
-    return found + [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
+    }
+
+
+def models(endpoint: Endpoint) -> list[Model]:
+    """The text models on the disk, and the loaded decision model."""
+    decisions = [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
+    return [*text_models(endpoint).values(), *decisions]
 
 
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:
@@ -77,10 +91,14 @@ def decision_model(endpoint: Endpoint, name: str) -> Model | None:
 
 
 def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
-    """The model of this name. The app is asked for a decision model, which may be on no list."""
+    """The model of this name. The app is asked for a decision model, which may be on no list.
+
+    A text model may be named in full, as `status` shows it. The job then takes no other quantization.
+    """
     if service == DECISIONS:
         return decision_model(endpoint, name)
-    return next((one for one in models(endpoint) if one.name == name and service in one.can), None)
+    found = text_models(endpoint).items()
+    return next((replace(model, name=name) for full, model in found if name in {model.name, full}), None)
 
 
 def cards(endpoint: Endpoint) -> Cards:
@@ -111,7 +129,7 @@ def unload(endpoint: Endpoint) -> None:
 
 def file_of(endpoint: Endpoint, name: str) -> str:
     """The path of the model's file, the only form of a model that is sure to load without a download."""
-    listed, *_ = (model for model in ask(endpoint, "/v1/models")["data"] if model["id"] == name)
+    listed, *_ = (one for one in ask(endpoint, "/v1/models")["data"] if name in {one["id"], full_name(one)})
     quant = listed.get("quant") or ""
     asked = urlencode({"repo_id": name.removesuffix(f":{quant}"), "variant": quant})
     path: str = ask(endpoint, f"/api/models/cached-model-path?{asked}")["path"]

@@ -7,7 +7,8 @@ from stand_in_engine import LOCAL_KEY, Engine
 from switcherooai.asking.waiting import ask_each
 from switcherooai.contract.answers import Model, State
 from switcherooai.contract.errors import EngineError
-from switcherooai.providers.unsloth import decision_model
+from switcherooai.contract.provider import TEXT
+from switcherooai.providers.unsloth import decision_model, file_of, find
 
 
 def test_unsloth(unsloth: Engine) -> None:
@@ -24,6 +25,17 @@ def test_unsloth(unsloth: Engine) -> None:
         ]
     ]
     assert {authorization for _, authorization in unsloth.asked} == {f"Bearer {LOCAL_KEY}"}
+
+
+def test_a_text_model_has_the_name_that_status_shows_too(unsloth: Engine) -> None:
+    own = endpoint("unsloth", unsloth)
+    for name in ("maker/plain-GGUF", "maker/plain-GGUF:Q4"):
+        assert find(own, name, TEXT) == Model(name, (TEXT,))
+        # The path that a load takes is asked for with the two apart.
+        assert file_of(own, name) == "/models/plain-Q4.gguf"
+        assert unsloth.asked[-1][0].endswith("?repo_id=maker%2Fplain-GGUF&variant=Q4")
+    for name in ("maker/plain-GGUF:Q8", "maker/whole-GGUF:Q4", "maker/in-part-GGUF", "maker/plain-GGUF:"):
+        assert find(own, name, TEXT) is None
 
 
 def test_decision_models_of_unsloth(unsloth: Engine) -> None:

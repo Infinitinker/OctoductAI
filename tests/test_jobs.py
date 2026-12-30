@@ -332,6 +332,24 @@ def test_a_key_of_the_settings_is_sent(unsloth: Engine) -> None:
     assert unsloth.asked[-1] == (CHAT, f"Bearer {LOCAL_KEY}")
 
 
+def test_a_model_can_be_named_with_its_quantization(
+    unsloth: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_settings(UNSLOTH_BASE_URLS=unsloth.address)
+    unsloth.answers |= {
+        "/api/inference/loaded-models": {"data": [{"id": "maker/plain-GGUF", "quant": "Q4"}]},
+        "/api/settings/systemone": {"loaded_model": None, "loading_model": None},
+        "/api/inference/images/status": {"loaded": False},
+        CHAT: answer_of("maker/plain-GGUF", "Hello"),
+    }
+    assert main(["status"]) == 0
+    assert "loaded: maker/plain-GGUF:Q4" in capsys.readouterr().out
+    assert main(["chat", "Hi", "--model", "unsloth:maker/plain-GGUF:Q4"]) == 0
+    assert capsys.readouterr().out == "Hello\n"
+    assert main(["chat", "Hi", "--model", "unsloth:maker/plain-GGUF:Q8"]) == 1
+    assert [path for path, _ in unsloth.sent] == [CHAT]
+
+
 def test_another_model_than_asked_for_never_answers(
     unsloth: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
