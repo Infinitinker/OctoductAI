@@ -13,38 +13,37 @@ from switcherooai.texts import text
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
 WAIT_STEP_SECONDS = 0.2
 
-type Question[T] = Mapping[str, Callable[[Endpoint], T]]
+# What to ask, by provider.
+type Asks[T] = Mapping[str, Callable[[Endpoint], T]]
 
-STATUS: Question[State] = {
+STATUS: Asks[State] = {
     "ollama": ollama.status,
     "unsloth": unsloth.status,
     "comfyui": comfyui.status,
     "openrouter": openrouter.status,
 }
-MODELS: Question[list[Model]] = {
+MODELS: Asks[list[Model]] = {
     "ollama": ollama.models,
     "unsloth": unsloth.models,
     "openrouter": openrouter.models,
 }
 # The engines that use the graphics cards.
-CARDS: Question[Cards] = {"ollama": ollama.cards, "unsloth": unsloth.cards, "comfyui": comfyui.cards}
-UNLOAD: Question[None] = {"ollama": ollama.unload, "unsloth": unsloth.unload, "comfyui": comfyui.unload}
+CARDS: Asks[Cards] = {"ollama": ollama.cards, "unsloth": unsloth.cards, "comfyui": comfyui.cards}
+UNLOAD: Asks[None] = {"ollama": ollama.unload, "unsloth": unsloth.unload, "comfyui": comfyui.unload}
 
 
-def answer[T](endpoint: Endpoint, question: Question[T]) -> T | EngineError:
+def answer[T](endpoint: Endpoint, question: Asks[T]) -> T | EngineError:
     """The endpoint's answer, or what went wrong, so that one engine never stops the others."""
     try:
         return question[endpoint.provider](endpoint)
     except EngineError as error:
         return error
-    except (AttributeError, LookupError, TypeError):
+    except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError):
         # JSON of another shape than this provider's: most often another program at the address.
         return unknown_answer(endpoint)
 
 
-def ask_each[T](
-    endpoints: Sequence[Endpoint], question: Question[T], seconds: float
-) -> list[T | EngineError]:
+def ask_each[T](endpoints: Sequence[Endpoint], question: Asks[T], seconds: float) -> list[T | EngineError]:
     """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
 
     The threads are daemons, so neither a slow engine nor Ctrl+C has to wait for them.

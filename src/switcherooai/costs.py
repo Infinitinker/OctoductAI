@@ -18,12 +18,10 @@ DEFAULT_TOKENS = 4096
 
 @dataclass(frozen=True)
 class Limit:
-    """The most a job may take."""
+    """The most a job may cost, None for any price, and the length of its answer, None for the default."""
 
     dollars: Decimal | None = DEFAULT_LIMIT
-    """None lets it run at any price."""
     tokens: int | None = None
-    """The length of the answer, with the model's thinking; None when the user gives none."""
 
 
 def money(dollars: Decimal) -> str:

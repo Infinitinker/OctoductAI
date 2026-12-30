@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from base64 import b64encode
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any, NoReturn
@@ -14,6 +14,7 @@ from switcherooai.costs import Limit
 from switcherooai.jobs import Prompt, WrongCommandError
 from switcherooai.providers import MODELS, STATUS
 from switcherooai.providers.decisions import Question
+from switcherooai.providers.engine import dollars
 from switcherooai.texts import text
 
 PROGRAM = "switcherooai"
@@ -23,6 +24,7 @@ STDIN = "-"
 PICTURES = {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEBP"}
 FEWEST = 2
 MOST_LEVELS = 10
+MOST_TOKENS = 10**9
 
 
 def help_hint(command: str) -> str:
@@ -53,20 +55,17 @@ def given_path(given: str) -> Path:
     return Path(given)
 
 
-def positive(given: str) -> int:
-    if not (given.isascii() and given.isdecimal() and int(given)):
-        raise argparse.ArgumentTypeError(text("command.not_positive"))
+def tokens(given: str) -> int:
+    if not (given.isascii() and given.isdecimal() and 1 <= int(given[:19]) <= MOST_TOKENS):
+        raise argparse.ArgumentTypeError(text("command.not_tokens", most=MOST_TOKENS))
     return int(given)
 
 
 def amount(given: str) -> Decimal:
     try:
-        dollars = Decimal(given)
-    except InvalidOperation:
-        dollars = Decimal("NaN")
-    if not dollars.is_finite() or dollars < 0:
-        raise argparse.ArgumentTypeError(text("command.not_dollars"))
-    return dollars
+        return dollars(given)
+    except (ArithmeticError, ValueError):
+        raise argparse.ArgumentTypeError(text("command.not_dollars")) from None
 
 
 def add_job(command: argparse.ArgumentParser) -> None:
@@ -81,7 +80,7 @@ def add_chat(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", help=text("help.prompt"))
     command.add_argument("--system", default="", help=text("help.system"))
     command.add_argument("--image", type=given_path, action="append", default=[], help=text("help.image"))
-    command.add_argument("--max-tokens", type=positive, help=text("help.max_tokens"))
+    command.add_argument("--max-tokens", type=tokens, help=text("help.max_tokens"))
     most = text("help.max_cost", limit=Limit.dollars)
     command.add_argument("--max-cost", type=amount, default=Limit.dollars, help=most)
     add_job(command)
@@ -156,7 +155,14 @@ def picture(path: Path) -> str:
     raise WrongCommandError(text("command.no_picture", path=path))
 
 
+def once(*given: object) -> None:
+    """Standard input can be read for one thing."""
+    if [str(one) for one in given].count(STDIN) > 1:
+        raise WrongCommandError(text("command.stdin_twice"))
+
+
 def prompt_of(args: argparse.Namespace) -> Prompt:
+    once(args.prompt, args.system, *args.image)
     system = text_of(args.system) if args.system else ""
     return Prompt(text_of(args.prompt), system, [picture(path) for path in args.image])
 
@@ -164,7 +170,7 @@ def prompt_of(args: argparse.Namespace) -> Prompt:
 def checked(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file
     """The question, if it has a text and what every engine takes for its kind."""
     if isinstance(options, list):
-        options = dict.fromkeys(options)
+        options = dict.fromkeys(options) if len(set(options)) == len(options) else {}
     shown = [name, *(options or ()), *(levels or ())]
     if (
         not all(isinstance(one, str) and one.strip() for one in (question, *shown))
@@ -185,12 +191,11 @@ def questions_of(args: argparse.Namespace) -> list[Question]:
     if args.yes_no is not None:
         return [checked("yes-no", args.yes_no)]
     if args.choice is not None:
-        parts = [given.partition("=") for given in args.option]
-        return [checked("choice", args.choice, {name: meaning or None for name, _, meaning in parts})]
+        options = {name: meaning or None for name, _, meaning in (one.partition("=") for one in args.option)}
+        return [checked("choice", args.choice, options if len(options) == len(args.option) else {})]
     if args.score is not None:
         return [checked("score", args.score, levels=args.level)]
-    if str(args.questions) == STDIN == args.about:
-        raise WrongCommandError(text("command.stdin_twice"))
+    once(args.about, args.questions)
     try:
         found = [checked(name, **one) for name, one in json.loads(read(args.questions)).items()]
     except (AttributeError, RecursionError, TypeError, ValueError):

@@ -51,6 +51,8 @@ def test_a_model_is_free_only_when_nothing_costs() -> None:
         {"prompt": "0", "completion": None},
         {"prompt": "0", "completion": "0", "overrides": [{"prompt": "-1"}]},
         {"prompt": "0", "completion": "0", "something_new": "unclear"},
+        {"prompt": "0", "completion": "0", "something_new": "0.1"},
+        {"prompt": "0", "completion": "0", "image_output": "0.1"},
     ],
 )
 def test_a_price_that_cannot_be_read_is_none(listed: Any) -> None:  # noqa: ANN401 - whatever an engine sends

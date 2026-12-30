@@ -1,6 +1,7 @@
 """The fixtures of every test: a settings folder of its own, and stand-ins for the engines."""
 
 import _thread
+import signal
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -55,6 +56,8 @@ def openrouter(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
 @pytest.fixture
 def interrupt() -> Iterator[Callable[[Callable[[], bool]], None]]:
     """Ctrl+C, once something has happened: `interrupt(whether_it_has)`."""
+    # Tests that a shell started in the background ignore Ctrl+C.
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
     threads = []
 
     def when(happened: Callable[[], bool]) -> None:
@@ -70,3 +73,4 @@ def interrupt() -> Iterator[Callable[[Callable[[], bool]], None]]:
     yield when
     for thread in threads:
         thread.join()
+    signal.signal(signal.SIGINT, before)

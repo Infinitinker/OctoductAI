@@ -68,7 +68,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
 4. **The request** goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
-5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that ends without saying why it ended has been cut off, and is an error.
+5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows.
 
@@ -76,11 +76,11 @@ A request to an engine on this computer has no limit of time, since the model ma
 
 One heavy job at a time runs on this computer. A job takes the lock, or says that it waits and tries again until the lock is free. The system frees it when the program that holds it ends, however it ends. Under the lock:
 
-1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One that does not answer is not there. One that runs and does not tell, as when it refuses the key, may be using the cards, so the job is refused as well.
-2. The other engines unload what they hold, and the app looks until nothing is held. Unsloth Desktop, which loads one text model at a time, unloads its own other models too. Ollama swaps its models by itself.
+1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One whose address takes no connection is not there. One that runs and does not tell, as when it refuses the key or breaks off, may be using the cards, so the job is refused as well.
+2. The other engines unload what they hold, and the app looks until nothing is held. Unsloth Desktop, which loads one text model at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
 3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
 
-The model stays loaded when the job ends, so the next job on it starts at once. Ctrl+C during a load cancels that load alone, by the number the app gave it.
+The model stays loaded when the job ends, so the next job on it starts at once. Ctrl+C during a load cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
 
 | Engine | At work | Holds the cards | Unloading |
 |---|---|---|---|
@@ -92,11 +92,11 @@ The model stays loaded when the job ends, so the next job on it starts at once. 
 
 ### Prices
 
-OpenRouter lists what its models cost, and the app takes the highest price of each kind under any condition the list names. The highest cost of a job counts one token for each byte of the prompt, which is never too few, the whole limit of the answer, which holds the model’s thinking too, and the price of a request. `--max-tokens` sets that limit; without it a paid answer has 4,096 tokens.
+OpenRouter lists what its models cost, and the app takes the highest price of each kind under any condition the list names. The highest cost of a job counts one token for each byte of the messages as they are sent, more than any prompt has in practice, the whole limit of the answer, which holds the model’s thinking too, and the price of a request. `--max-tokens` sets that limit; without it a paid answer has 4,096 tokens.
 
 - A job that could cost more than `--max-cost`, $0.10 unless given, is refused.
 - The request tells OpenRouter the highest prices, so a dearer host is never used, and a free model never runs on one that takes money.
-- A price nobody knows beforehand, as that of a router, of ollama.com, or of a picture for a paid model, runs only with `--no-cap`.
+- A price nobody knows beforehand runs only with `--no-cap`: that of a router, of ollama.com, of a picture for a paid model, and one of a kind the app does not know, such as for pictures that a model makes.
 - The cost told after the job is the one in the answer. An answer that broke off may have cost something too, and the app says so.
 
 What the bound does not hold: a model that searches the web by itself takes a price for each search.

@@ -110,8 +110,8 @@ def test_no_error_shows_the_key_an_engine_quotes(ollama: Engine, provider: str) 
         (b"HTTP/1.0 200 OK\r\n\r\n\xff" + quoted, "cannot be read"),
         (b'HTTP/1.0 200 OK\r\n\r\n{"version": "' + quoted + b'"}', "cannot be read"),
         (b"HTTP/1.0 401 " + quoted + b"\r\n\r\n" + quoted, "refuses the key"),
-        (quoted + b"\r\n\r\n", "does not answer"),
-        (b"", "does not answer"),
+        (quoted + b"\r\n\r\n", "cannot be read"),
+        (b"", "cannot be read"),
     ):
         ollama.raw = raw
         assert said in problem(provider, ollama), raw

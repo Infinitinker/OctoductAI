@@ -98,6 +98,8 @@ class Stream:
 
     parts: tuple[bytes, ...]
     held: bool = False
+    broken: bool = False
+    """Whether the connection ends before any answer."""
 
 
 def answer_of(
@@ -184,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def give(self, content: object) -> None:
         """Send the answer; a number is the code of an error."""
+        if isinstance(content, Stream) and content.broken:
+            return
         self.send_response(content if isinstance(content, int) else self.engine.code)
         kind = "text/event-stream" if isinstance(content, Stream) else "application/json"
         for name, value in ({"Content-Type": kind} | self.engine.headers).items():

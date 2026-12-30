@@ -18,8 +18,8 @@ from dotenv import dotenv_values
 from switcherooai.folders import env_file, others_can_read
 from switcherooai.texts import text
 
-TEXT_MODEL = "DEFAULT_TEXT_MODEL"
-DECISION_MODEL = "DEFAULT_DECISION_MODEL"
+# The setting that holds the default model of each service.
+DEFAULTS = {"text": "DEFAULT_TEXT_MODEL", "decisions": "DEFAULT_DECISION_MODEL"}
 EXAMPLE = Path(__file__).with_name(".env.example")
 # The providers in the order they are shown; each has `<NAME>_BASE_URLS` and `<NAME>_API_KEYS`.
 PROVIDERS = ("ollama", "unsloth", "comfyui", "openrouter")
@@ -54,9 +54,8 @@ class Endpoint:
 @dataclass(frozen=True)
 class Settings:
     endpoints: tuple[Endpoint, ...]
-    text_model: str = ""
-    """The model of a chat that names none, as `<provider>:<model>`; "" when the user chose none."""
-    decision_model: str = ""
+    models: dict[str, str]
+    """The default model of each service, as `<provider>:<model>`; "" when the user chose none."""
 
     def of(self, provider: str) -> tuple[Endpoint, ...]:
         """The provider's endpoints."""
@@ -162,4 +161,4 @@ def load_settings(chosen: Path | None = None) -> Settings:
         if chosen:
             raise SettingsError(text("settings.missing", path=chosen)) from None
     endpoints = tuple(endpoint for name in PROVIDERS for endpoint in endpoints_of(name, env))
-    return Settings(endpoints, env[TEXT_MODEL].strip(), env[DECISION_MODEL].strip())
+    return Settings(endpoints, {service: env[name].strip() for service, name in DEFAULTS.items()})

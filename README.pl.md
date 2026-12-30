@@ -95,6 +95,8 @@ switcherooai chat - --max-tokens 500 < list.txt
 switcherooai chat "Cześć" --model openrouter:<model> --max-cost 0.02
 ```
 
+Trzeci przykład czyta polecenie z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "switcherooai chat - < list.txt"`.
+
 | Opcja | Co robi |
 |---|---|
 | `--system TEKST` | Daje modelowi wskazówki, które czyta przed poleceniem. |
@@ -126,7 +128,7 @@ Ocena to miejsce na skali Twoich poziomów, których może być od 2 do 10; pier
 }
 ```
 
-`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `switcherooai --help` i `switcherooai status --help` pokazują wszystko.
+`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `switcherooai --help` wymienia polecenia, a `switcherooai chat --help` opcje jednego z nich.
 
 Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C.
 

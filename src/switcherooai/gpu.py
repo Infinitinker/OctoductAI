@@ -6,8 +6,9 @@ else's makes the job end with a reason, and so does one that runs but does not t
 
 import time
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from functools import partial
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import psutil
@@ -92,7 +93,8 @@ def load(endpoint: Endpoint, model: str) -> None:
     try:
         ask_one(endpoint, partial(unsloth.load, path=path, attempt=attempt))
     except KeyboardInterrupt:
-        ask_one(endpoint, partial(unsloth.cancel_load, path=path, attempt=attempt), CANCEL_SECONDS)
+        with suppress(EngineError):
+            ask_one(endpoint, partial(unsloth.cancel_load, path=path, attempt=attempt), CANCEL_SECONDS)
         raise
 
 
@@ -101,13 +103,18 @@ def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], *, chat
 
     The job's own model stays where it is loaded. Ollama loads and swaps its models by itself.
     """
-    found = look([engine for engine in engines if engine.local and engine.provider in CARDS])
+    on_cards = [one for one in (*engines, endpoint) if one.local and one.provider in CARDS]
+    # One engine may have two addresses, such as those of localhost and 127.0.0.1.
+    found = look([*{urlsplit(one.address).port: one for one in on_cards}.values()])
     for engine, cards in found.items():
         if cards.working:
             raise told_by(engine, EngineError(text("engine.working")))
-    here = endpoint in found and any(same_model(model, held) for held in found[endpoint].held)
-    keeps = {endpoint.address} if here or endpoint.provider != "unsloth" else set()
-    make_room({engine: cards for engine, cards in found.items() if engine.address not in keeps})
+    held = found[endpoint].held if endpoint in found else ()
+    # A name shorter than the model's own does not tell which quantization is loaded.
+    here = any(same_model(endpoint, model, name) and len(name) >= len(model) for name in held)
+    if here or endpoint.provider != "unsloth":
+        found.pop(endpoint, None)
+    make_room(found)
     if here:
         return
     log.info(text("gpu.loading", model=model))

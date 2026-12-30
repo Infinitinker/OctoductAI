@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from decimal import Decimal
+from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
 
@@ -47,10 +48,11 @@ def dollars(told: object) -> Decimal:
     return amount
 
 
-def same_model(asked: str, told: str) -> bool:
+def same_model(endpoint: Endpoint, asked: str, told: str) -> bool:
     """Whether two names mean one model: Ollama may leave out `:latest`, Unsloth Desktop the quantization."""
-    asked, told = asked.removesuffix(":latest"), told.removesuffix(":latest")
-    return asked == told or asked.startswith(f"{told}:")
+    if endpoint.provider == "ollama":
+        return asked.removesuffix(":latest") == told.removesuffix(":latest")
+    return asked == told or asked.startswith(f"{told}:") or told.startswith(f"{asked}:")
 
 
 def check_names(*names: object) -> None:
@@ -86,6 +88,10 @@ class Cards:
 
     working: bool
     held: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        """Hold what will be shown to one line of text."""
+        check_names(*self.held)
 
 
 @dataclass(frozen=True)
@@ -125,6 +131,9 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
 
 def http_problem(endpoint: Endpoint, code: int) -> str:
     """What an HTTP error says about the endpoint, and which setting to look at."""
+    if code == HTTPStatus.CONFLICT:
+        # Something else began after the last look.
+        return text("engine.working")
     if code not in UNAUTHORIZED:
         return text("engine.http_error", code=code, addresses=addresses_name(endpoint.provider))
     if endpoint.key:
@@ -159,8 +168,11 @@ def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | No
         raise EngineError(http_problem(endpoint, error.code)) from None
     except TimeoutError:
         raise EngineError(text("engine.timed_out", seconds=seconds)) from None
-    except (OSError, HTTPException):
+    except urllib.error.URLError:
         raise not_running(endpoint) from None
+    except (OSError, HTTPException):
+        # It runs, or something else does at its address.
+        raise unknown_answer(endpoint) from None
     if endpoint.key and endpoint.key.encode() in content:
         # What is shown comes from the answer, so one that repeats the key is not used.
         raise unknown_answer(endpoint)

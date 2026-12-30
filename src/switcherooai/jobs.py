@@ -11,14 +11,7 @@ from switcherooai.logs import log
 from switcherooai.providers import MODELS, as_it_comes, ask_one, client, openrouter, unsloth
 from switcherooai.providers.decisions import Question, Verdict
 from switcherooai.providers.engine import EngineError, Model, Price, told_by
-from switcherooai.settings import (
-    DECISION_MODEL,
-    TEXT_MODEL,
-    Endpoint,
-    Settings,
-    SettingsError,
-    addresses_name,
-)
+from switcherooai.settings import DEFAULTS, Endpoint, Settings, SettingsError, addresses_name
 from switcherooai.texts import text
 
 # The services, by the names that `models` shows.
@@ -51,10 +44,8 @@ class Prompt:
     def messages(self) -> list[dict[str, object]]:
         pictures = [{"type": "image_url", "image_url": {"url": image}} for image in self.images]
         content = [{"type": "text", "text": self.text}, *pictures] if pictures else self.text
-        instructions: list[dict[str, object]] = (
-            [{"role": "system", "content": self.system}] if self.system else []
-        )
-        return [*instructions, {"role": "user", "content": content}]
+        sent: list[dict[str, object]] = [{"role": "user", "content": content}]
+        return [{"role": "system", "content": self.system}, *sent] if self.system else sent
 
 
 def one_endpoint(settings: Settings, provider: str, number: int) -> Endpoint:
@@ -62,27 +53,23 @@ def one_endpoint(settings: Settings, provider: str, number: int) -> Endpoint:
     endpoints = settings.of(provider)
     if not endpoints:
         raise SettingsError(text("settings.no_address", name=addresses_name(provider)))
-    if not 1 <= number <= len(endpoints):
-        raise WrongCommandError(
-            text("command.no_endpoint", number=number, provider=provider, count=len(endpoints))
-        )
+    count = len(endpoints)
+    if not 1 <= number <= count:
+        raise WrongCommandError(text("command.no_endpoint", number=number, provider=provider, count=count))
     return endpoints[number - 1]
 
 
 def place(settings: Settings, named: str | None, number: int | None, service: str) -> Place:
     """Where the job runs: on the model the user named, else on the default one of this computer."""
-    setting, default = (
-        (TEXT_MODEL, settings.text_model) if service == TEXT else (DECISION_MODEL, settings.decision_model)
-    )
+    setting, default = DEFAULTS[service], settings.models[service]
     if not named and not default:
         raise SettingsError(text("settings.no_model", name=setting))
     provider, _, model = (named or default).partition(":")
     if provider not in MODELS or not model.strip():
-        name = "--model" if named else setting
-        problem = text("command.bad_model", name=name, providers=", ".join(MODELS))
+        problem = text("command.bad_model", name="--model" if named else setting, providers=", ".join(MODELS))
         raise WrongCommandError(problem) if named else SettingsError(problem)
     endpoint = one_endpoint(settings, provider, 1 if number is None else number)
-    if not (named or number is not None or endpoint.local):
+    if not (named or endpoint.local):
         raise SettingsError(text("settings.model_elsewhere", name=setting))
     return Place(endpoint, model)
 
@@ -102,8 +89,7 @@ def find(where: Place, service: str) -> Model:
     if not endpoint.local:
         log.info(text("job.leaves", host=endpoint.host))
     if endpoint.provider == "unsloth" and service == DECISIONS:
-        one = ask_one(endpoint, partial(unsloth.decision_model, name=where.model), MODELS_SECONDS)
-        listed = [one] if one else []
+        listed = ask_one(endpoint, partial(unsloth.decision_model, name=where.model), MODELS_SECONDS)
     else:
         listed = ask_one(endpoint, MODELS[endpoint.provider], MODELS_SECONDS)
     for model in listed:
@@ -148,14 +134,16 @@ def pass_on(
     price: Price | None, answer: Iterator[str | client.End], endpoint: Endpoint, show: Callable[[str], None]
 ) -> client.End:
     """Show the answer and tell its cost. One that broke off may cost too, unlike one that never began."""
-    billed = True
-    cost = None
+    billed, shown, cost = True, False, None
     try:
         for piece in as_it_comes(endpoint, answer):
             if isinstance(piece, client.End):
                 cost = piece.cost
-                return piece
+                if shown or piece.limited:
+                    return piece
+                raise client.CutError(text("job.empty"))
             show(piece)
+            shown = True
     except EngineError as error:
         billed = isinstance(error, client.CutError)
         raise
@@ -174,6 +162,7 @@ def decide(
         model = find(where, DECISIONS)
         costs.allow(model.price, about.encode(), limit, bounded=True)
         with ready(settings, endpoint, model.name, DECISIONS):
-            return ask_one(
-                endpoint, partial(client.decide, model=model.name, about=about, questions=questions)
-            )
+            asked = partial(client.decide, model=model.name, about=about, questions=questions)
+            verdicts = ask_one(endpoint, asked)
+        costs.tell(model.price, None)
+        return verdicts

@@ -58,12 +58,10 @@ def env_file() -> Path:
 
 def lock_file() -> Path:
     """The file that a heavy job locks; on Linux, where users share the folder, each has their own."""
-    if folder := e2e_folder():
-        return Path(folder) / "switcherooai.lock"
-    shared = Path(tempfile.gettempdir())
-    if sys.platform == "win32":
-        return shared / "switcherooai.lock"
-    return shared / f"switcherooai-{os.getuid()}.lock"
+    name = "switcherooai.lock"
+    if sys.platform != "win32":
+        name = f"switcherooai-{os.getuid()}.lock"
+    return Path(e2e_folder() or tempfile.gettempdir()) / name
 
 
 def others_can_read(path: Path) -> bool:

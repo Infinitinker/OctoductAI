@@ -95,6 +95,8 @@ switcherooai chat - --max-tokens 500 < letter.txt
 switcherooai chat "Hello" --model openrouter:<model> --max-cost 0.02
 ```
 
+The third example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "switcherooai chat - < letter.txt"`.
+
 | Option | What it does |
 |---|---|
 | `--system TEXT` | Gives the model instructions before the prompt. |
@@ -126,7 +128,7 @@ A score is a place on the scale of your levels, of which there can be 2 to 10; t
 }
 ```
 
-`--env FILE`, before the command, uses another settings file. `switcherooai --help` and `switcherooai status --help` list everything.
+`--env FILE`, before the command, uses another settings file. `switcherooai --help` lists the commands, and `switcherooai chat --help` the options of one.
 
 Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
 

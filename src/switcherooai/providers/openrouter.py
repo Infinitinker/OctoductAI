@@ -11,8 +11,11 @@ PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache
 COMPLETION_PRICES = ("completion", "internal_reasoning")
 # When the prices of an entry in `overrides` count.
 CONDITIONS = {"min_prompt_tokens", "min_unit_index", "utc_days", "utc_end", "utc_start"}
-# The entries of a price list that are no price: a share taken off, and the other lists.
+# The entries that are no price: a share taken off, and the other lists.
 NOT_PRICES = {"discount", "overrides"} | CONDITIONS
+# Prices outside the bound: no job sends sound, `costs` sees to pictures, and nobody can tell the searches.
+OUTSIDE = {"audio", "image", "image_token", "input_audio_cache", "web_search"}
+KNOWN = {*PROMPT_PRICES, *COMPLETION_PRICES, "request"} | OUTSIDE
 
 
 def status(endpoint: Endpoint) -> State:
@@ -22,14 +25,14 @@ def status(endpoint: Endpoint) -> State:
 
 
 def price(listed: dict[str, Any]) -> Price | None:
-    """The most the model takes under any condition; None when that cannot be read, as for a router's -1."""
+    """The most the model takes under any condition; None when that cannot be told, as for a router's -1."""
     try:
         prices = [
             {name: dollars(value) for name, value in prices.items() if name not in NOT_PRICES}
             for prices in (listed, *(listed.get("overrides") or []))
         ]
-        every = [value for some in prices for value in some.values()]
-        if not {"prompt", "completion"} <= prices[0].keys():
+        costly = {name for some in prices for name, value in some.items() if value}
+        if not {"prompt", "completion"} <= prices[0].keys() or costly - KNOWN:
             return None
     except (AttributeError, InvalidOperation, TypeError, ValueError):
         return None
@@ -37,9 +40,7 @@ def price(listed: dict[str, Any]) -> Price | None:
     def highest(*names: str) -> Decimal:
         return max((some[name] for some in prices for name in names if name in some), default=Decimal(0))
 
-    return Price(
-        highest(*PROMPT_PRICES), highest(*COMPLETION_PRICES), highest("request"), free=not any(every)
-    )
+    return Price(highest(*PROMPT_PRICES), highest(*COMPLETION_PRICES), highest("request"), free=not costly)
 
 
 def models(endpoint: Endpoint) -> list[Model]:
@@ -61,10 +62,6 @@ def limits(most: Price) -> dict[str, object]:
 
     The prices of tokens are for a million of them.
     """
-    million = 10**6
-    prices = {
-        "prompt": float(most.prompt * million),
-        "completion": float(most.completion * million),
-        "request": float(most.request),
-    }
-    return {"provider": {"max_price": prices, "require_parameters": True}}
+    prices = {"prompt": float(most.prompt * 10**6), "completion": float(most.completion * 10**6)}
+    most_told = {"max_price": {**prices, "request": float(most.request)}, "require_parameters": True}
+    return {"provider": most_told}

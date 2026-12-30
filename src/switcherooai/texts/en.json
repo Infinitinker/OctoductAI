@@ -40,14 +40,14 @@
     "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
     "leaves": "asking {host}: the question leaves this computer",
     "interrupted": "stopped with Ctrl+C",
-    "not_positive": "it has to be a whole number from 1 up",
-    "not_dollars": "it has to be an amount in dollars, such as 0.50",
+    "not_tokens": "it has to be a whole number from 1 to {most}",
+    "not_dollars": "it has to be an amount in dollars, such as 0.50, below a million",
     "unreadable": "the file `{path}` could not be read: {reason}",
     "not_utf8": "the text is not in UTF-8",
     "empty_text": "the text is empty",
     "no_picture": "the file `{path}` is not a PNG, JPEG or WebP picture",
     "stray_options": "`--option` goes with `--choice`, and `--level` with `--score`",
-    "stdin_twice": "only one of the text and the questions can come from standard input",
+    "stdin_twice": "only one part of the command can come from standard input",
     "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
     "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them",
     "bad_model": "`{name}` takes `<provider>:<model>`, as `switcherooai models` lists them. Providers: {providers}"
@@ -107,7 +107,8 @@
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
     "cut": "broke off in the middle of the answer. Try again",
-    "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`"
+    "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
+    "empty": "gave an answer without any text. Try again, or name another model"
   },
   "gpu": {
     "waiting": "another job is using the graphics cards. This one waits for its turn",

@@ -7,32 +7,24 @@ now. `chat` and `decide` run a job. Results go to standard output and everything
 import argparse
 import io
 import os
+import re
 import sys
 from collections.abc import Container
 from pathlib import Path
 
-from switcherooai import jobs
+from switcherooai import jobs, reports
 from switcherooai.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
 from switcherooai.jobs import MODELS_SECONDS, WrongCommandError
 from switcherooai.logs import log, set_up
 from switcherooai.providers import MODELS, STATUS, ask_each
 from switcherooai.providers.engine import EngineError, JobError
-from switcherooai.reports import (
-    chat_json,
-    model_json,
-    model_lines,
-    provider_name,
-    status_json,
-    status_lines,
-    verdict_json,
-    verdict_lines,
-)
 from switcherooai.settings import Endpoint, Settings, SettingsError, load_settings, make_env
 from switcherooai.texts import text
 
 # What a shell gives a program that Ctrl+C ended.
 INTERRUPT_CODE = 130
 STATUS_SECONDS = 10
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
 def use_utf8() -> None:
@@ -61,11 +53,9 @@ def chosen_endpoints(settings: Settings, args: argparse.Namespace) -> tuple[Endp
     return settings.of(args.provider) if args.endpoint is None else (one,)
 
 
-def to_ask(
-    endpoints: tuple[Endpoint, ...], providers: Container[str], *, named: bool
-) -> tuple[Endpoint, ...]:
+def to_ask(endpoints: tuple[Endpoint, ...], among: Container[str], *, named: bool) -> tuple[Endpoint, ...]:
     """The endpoints of these providers that may be asked: one elsewhere only when its provider is named."""
-    asked = tuple(end for end in endpoints if end.provider in providers and (named or end.local))
+    asked = tuple(end for end in endpoints if end.provider in among and (named or end.local))
     for host in dict.fromkeys(endpoint.host for endpoint in asked if not endpoint.local):
         log.info(text("command.leaves", host=host))
     return asked
@@ -76,7 +66,7 @@ def show_status(settings: Settings, args: argparse.Namespace) -> int:
     asked = to_ask(endpoints, STATUS, named=bool(args.provider))
     answers = dict(zip(asked, ask_each(asked, STATUS, STATUS_SECONDS), strict=True))
     lines = [(endpoint, answers.get(endpoint)) for endpoint in endpoints]
-    print(status_json(lines) if args.json else status_lines(lines))
+    print(reports.status_json(lines) if args.json else reports.status_lines(lines))
     return 0
 
 
@@ -90,15 +80,15 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
     answered = False
     for endpoint, answer in zip(asked, ask_each(asked, MODELS, MODELS_SECONDS), strict=True):
         if isinstance(answer, EngineError):
-            name = provider_name(endpoint, asked)
+            name = reports.provider_name(endpoint, asked)
             log.warning(text("status.line", name=name, address=endpoint.address, told=answer))
         else:
             answered = True
             found += [(endpoint, model) for model in answer]
     if args.json:
-        print(model_json(found))
+        print(reports.model_json(found))
     elif found:
-        print(model_lines(found, asked))
+        print(reports.model_lines(found, asked))
     elif answered:
         log.info(text("models.none"))
     return 0 if answered else 1
@@ -113,7 +103,8 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
     def show(piece: str) -> None:
         pieces.append(piece)
         if not args.json:
-            print(piece, end="", flush=True)
+            # What a model writes must not steer the terminal.
+            print(CONTROL.sub("", piece) if sys.stdout.isatty() else piece, end="", flush=True)
 
     try:
         end = jobs.chat(settings, where, prompt, limit_of(args), show)
@@ -121,7 +112,7 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
         if pieces and not args.json and not pieces[-1].endswith("\n"):
             print(flush=True)
     if args.json:
-        print(chat_json(where, "".join(pieces), end))
+        print(reports.chat_json(where, "".join(pieces), end))
     if end.limited:
         log.warning(text("job.limited"))
     return 1 if end.limited else 0
@@ -131,7 +122,7 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     where = jobs.place(settings, args.model, args.endpoint, jobs.DECISIONS)
     questions = questions_of(args)
     verdicts = jobs.decide(settings, where, text_of(args.about), questions, limit_of(args))
-    print(verdict_json(where, verdicts) if args.json else verdict_lines(verdicts))
+    print(reports.verdict_json(where, verdicts) if args.json else reports.verdict_lines(verdicts))
     return 0
 
 

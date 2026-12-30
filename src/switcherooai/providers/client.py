@@ -8,6 +8,7 @@ said about an error.
 
 import os
 from collections.abc import Iterator, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
@@ -35,7 +36,7 @@ HEADERS = {"accept", "accept-encoding", "connection", "content-length", "content
 
 
 class CutError(EngineError):
-    """The answer broke off, so it may have cost money."""
+    """The answer broke off or has nothing in it, so it may have cost money all the same."""
 
 
 @dataclass(frozen=True)
@@ -47,8 +48,9 @@ class End:
 
 
 def connect(endpoint: Endpoint) -> "OpenAI":
-    # With this variable, the package would write prompts to standard error.
-    os.environ.pop("OPENAI_LOG", None)
+    # With these the package would write prompts to standard error, and change the headers.
+    for name in ("OPENAI_LOG", "OPENAI_CUSTOM_HEADERS"):
+        os.environ.pop(name, None)
     from openai import DefaultHttpxClient, OpenAI, Timeout  # noqa: PLC0415 - takes over a second to load
 
     def only_ours(request: Any) -> None:  # noqa: ANN401 - a class of the package's own client package
@@ -77,9 +79,13 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
     from openai import APIConnectionError, APIStatusError, APITimeoutError  # noqa: PLC0415 - as in `connect`
 
     if isinstance(error, APITimeoutError):
-        return EngineError(text("engine.timed_out", seconds=SILENT_SECONDS))
+        return CutError(text("engine.timed_out", seconds=SILENT_SECONDS))
     if isinstance(error, APIConnectionError):
-        return not_running(endpoint)
+        from httpx2 import ConnectError  # noqa: PLC0415 - as in `connect`
+
+        return (
+            not_running(endpoint) if isinstance(error.__cause__, ConnectError) else CutError(text("job.cut"))
+        )
     code = error.status_code if isinstance(error, APIStatusError) else error.code
     match str(code):
         case "400" | "413" | "422":
@@ -104,7 +110,7 @@ def chat(
     """
     from openai import APIError  # noqa: PLC0415 - as in `connect`
 
-    begun = checked = False
+    begun = False
     end: str | None = None
     cost = None
     try:
@@ -118,19 +124,19 @@ def chat(
                 begun = True
                 usage = chunk.usage
                 if usage and (told := (usage.model_extra or {}).get("cost")) is not None:
-                    cost = dollars(told)
+                    with suppress(ArithmeticError, ValueError):
+                        cost = dollars(told)
                 for choice in chunk.choices or ():
-                    if piece := choice.delta.content:
-                        if not checked and endpoint.local and not same_model(model, chunk.model):
-                            raise EngineError(text("engine.not_loaded", model=model))
-                        checked = True
-                        yield piece
+                    if endpoint.local and not same_model(endpoint, model, chunk.model):
+                        raise EngineError(text("engine.not_loaded", model=model))
+                    if choice.delta and choice.delta.content:
+                        yield choice.delta.content
                     end = choice.finish_reason or end
     except APIError as error:
         raise CutError(text("job.cut")) if begun else problem(endpoint, error) from None
     except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError):
         raise CutError(text("job.cut")) if begun else unknown_answer(endpoint) from None
-    if end is None or end == "error":
+    if end not in {"stop", "length"}:
         raise CutError(text("job.cut"))
     yield End(limited=end == "length", cost=cost)
 
@@ -151,6 +157,6 @@ def decide(endpoint: Endpoint, model: str, about: str, questions: Sequence[Quest
         raise problem(endpoint, error) from None
     except ValueError:
         raise unknown_answer(endpoint) from None
-    if endpoint.local and not same_model(model, told["model"]):
+    if endpoint.local and not same_model(endpoint, model, told["model"]):
         raise EngineError(text("engine.not_loaded", model=model))
     return [verdict(question, told["answers"][question.name]) for question in questions]

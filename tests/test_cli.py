@@ -205,6 +205,11 @@ def test_the_version_is_the_one_of_the_project(capsys: pytest.CaptureFixture[str
         (["status", "--provider", "other"], "other", "switcherooai status"),
         (["models", "--provider", "comfyui"], "comfyui", "switcherooai models"),
         (["models", "--endpoint", "one"], "one", "switcherooai models"),
+        (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "switcherooai chat"),
+        (["chat", "Hi", "--max-tokens", "9" * 41], "from 1 to", "switcherooai chat"),
+        (["chat", "Hi", "--max-cost", "-1"], "amount in dollars", "switcherooai chat"),
+        (["chat", "Hi", "--max-cost", "1e41"], "amount in dollars", "switcherooai chat"),
+        (["decide", "Hi"], "--yes-no", "switcherooai decide"),
     ],
 )
 def test_a_wrong_command_says_what_is_wrong_and_names_the_help(

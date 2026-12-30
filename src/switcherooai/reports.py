@@ -24,9 +24,7 @@ def in_json(content: object) -> str:
 
 def described(state: State) -> str:
     """What the engine told: its version, the models in its memory, its queue."""
-    parts = [
-        text("status.version", version=state.version) if state.version else text("status.answers"),
-    ]
+    parts = [text("status.version", version=state.version) if state.version else text("status.answers")]
     if state.loaded is not None:
         parts.append(text("status.loaded", models=", ".join(state.loaded) or text("status.nothing")))
     if state.queue:

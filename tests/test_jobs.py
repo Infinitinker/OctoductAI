@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from settings_file import write_settings
-from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, answer_of
+from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, Stream, answer_of
 
 from switcherooai import gpu
 from switcherooai.cli import main
@@ -106,8 +106,9 @@ def test_a_default_elsewhere_is_used_only_when_the_command_names_it(
     cloud: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_settings(OPENROUTER_BASE_URLS=CLOUD, DEFAULT_TEXT_MODEL="openrouter:maker/writer")
-    assert main(["chat", "Hi"]) == 2
-    assert "is not on this computer" in capsys.readouterr().err
+    for more in ([], ["--endpoint", "1"]):
+        assert main(["chat", "Hi", *more]) == 2
+        assert "is not on this computer" in capsys.readouterr().err
     assert cloud.asked == []
 
 
@@ -220,6 +221,7 @@ def test_an_error_before_the_answer_says_what_to_do_and_is_not_tried_again(
     [
         answer_of("maker/writer", "Hel", end=None),
         answer_of("maker/writer", "Hel", end="error"),
+        answer_of("maker/writer", "Hel", end="content_filter"),
         answer_of("maker/writer", "Hel", raw=b'data: {"error": {"code": 502, "message": "made-up"}}\n\n'),
         answer_of("maker/writer", "Hel", raw=b"data: {broken\n\n"),
     ],
@@ -234,6 +236,57 @@ def test_an_answer_cut_in_the_middle_is_an_error(
     assert "broke off in the middle" in said.err
     # It may have cost something.
     assert "Your account there shows it" in said.err
+
+
+def test_an_answer_without_text_is_an_error_that_may_cost(
+    cloud: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["chat", "Hi", "--model", "openrouter:maker/writer"]
+    cloud.answers[CLOUD_CHAT] = answer_of("maker/writer", cost=0.0005)
+    assert main(command) == 1
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert "the job cost $0.0005" in said.err
+    assert "without any text" in said.err
+    # The whole limit went into the thinking.
+    cloud.answers[CLOUD_CHAT] = answer_of("maker/writer", end="length", cost=0.0005)
+    assert main(command) == 1
+    assert "raise `--max-tokens`" in capsys.readouterr().err
+    # The connection breaks when the job is already there.
+    cloud.answers[CLOUD_CHAT] = Stream((), broken=True)
+    assert main(command) == 1
+    assert "Your account there shows it" in capsys.readouterr().err
+
+
+def test_a_cost_that_cannot_be_read_spoils_no_answer(
+    cloud: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cloud.answers[CLOUD_CHAT] = answer_of("maker/writer", "Hello", cost=-1)
+    assert main(["chat", "Hi", "--model", "openrouter:maker/writer"]) == 0
+    said = capsys.readouterr()
+    assert said.out == "Hello\n"
+    assert "did not say what the job cost" in said.err
+
+
+def test_an_answer_cannot_steer_the_terminal(
+    chatting: Engine, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chatting.answers[CHAT] = answer_of("small:latest", "a\x1b]0;b\x07\tc\nd")
+    command = ["chat", "Hi", "--model", "ollama:small"]
+    assert main(command) == 0
+    assert capsys.readouterr().out == "a\x1b]0;b\x07\tc\nd\n"
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    assert main(command) == 0
+    assert capsys.readouterr().out == "a]0;b\tc\nd\n"
+
+
+def test_another_tag_of_ollama_is_another_model(chatting: Engine, capsys: pytest.CaptureFixture[str]) -> None:
+    chatting.answers["/api/tags"] = {"models": [{"name": "small:e4b", "capabilities": ["completion"]}]}
+    assert main(["chat", "Hi", "--model", "ollama:small:e4b"]) == 1
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert "loading `small:e4b`" in said.err
+    assert "another model" in said.err
 
 
 def test_a_redirect_is_not_followed(
@@ -252,7 +305,7 @@ def test_a_request_has_only_what_the_settings_say(
     for name in ("API_KEY", "ADMIN_KEY", "ORG_ID", "PROJECT_ID", "WEBHOOK_SECRET"):
         monkeypatch.setenv(f"OPENAI_{name}", CLOUD_KEY)
     monkeypatch.setenv("OPENAI_BASE_URL", openrouter.address)
-    monkeypatch.setenv("OPENAI_CUSTOM_HEADERS", f"X-Quoted: {CLOUD_KEY}")
+    monkeypatch.setenv("OPENAI_CUSTOM_HEADERS", f"X-Quoted: {CLOUD_KEY}\nAccept: made/up")
     monkeypatch.setenv("OPENAI_LOG", "debug")
     assert main(["chat", "Hi", "--model", "ollama:small"]) == 0
     # Not through the proxy either, which the fixture has set.
@@ -268,6 +321,7 @@ def test_a_request_has_only_what_the_settings_say(
         "user-agent",
     }
     assert chatting.got["User-Agent"] == "switcherooai"
+    assert "made/up" not in chatting.got.values()
     assert capsys.readouterr().err == ""
 
 
@@ -420,9 +474,14 @@ def test_an_answer_of_another_form_is_no_decision(
     [
         (["chat", " "], "the text is empty"),
         (["chat", "Hi", "--model", "small"], "`--model` takes"),
+        (["chat", "-", "--system", "-"], "only one part"),
         (["chat", "Hi", "--model", "ollama:"], "`--model` takes"),
         (["chat", "Hi", "--model", "ollama:small", "--endpoint", "2"], "has no endpoint 2"),
         (["chat", "Hi", "--model", "ollama:small", "--image", "missing.png"], "could not be read"),
+        (
+            ["decide", "a", "--choice", "b", "--option", "c=1", "--option", "c=2", "--option", "d"],
+            "cannot be",
+        ),
         (["chat", "Hi", "--model", "ollama:small", "--image", "a.txt"], "not a PNG, JPEG or WebP"),
         (["decide", "a", "--yes-no", " "], "cannot be asked"),
         (["decide", "a", "--yes-no", "b", "--option", "c"], "`--option` goes with"),
@@ -430,7 +489,7 @@ def test_an_answer_of_another_form_is_no_decision(
         (["decide", "a", "--choice", "b", "--option", "c", "--option", "c=d"], "cannot be asked"),
         (["decide", "a", "--score", "b", "--level", "c", "--level", "c"], "cannot be asked"),
         (["decide", "a", "--score", "b", *["--level", "c"] * 11], "cannot be asked"),
-        (["decide", "-", "--questions", "-"], "only one of"),
+        (["decide", "-", "--questions", "-"], "only one part"),
         (["decide", "a", "--questions", "a.txt"], "cannot be read. They are JSON"),
     ],
 )
@@ -458,6 +517,7 @@ def test_a_job_asked_for_wrongly_is_not_sent(
         '{"a": {}}',
         '{"a": {"question": 7}}',
         '{"a": {"question": "b", "other": 1}}',
+        '{"a": {"question": "b", "options": ["c", "c", "d"]}}',
         '{"a": {"question": "b", "options": "cd"}}',
         '{"a": {"question": "b", "options": [["c"], "d"]}}',
         '{"a": {"question": "b", "options": {"c": 1, "d": 2}}}',

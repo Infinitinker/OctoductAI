@@ -200,6 +200,57 @@ def test_an_engine_that_runs_and_does_not_tell_may_hold_the_cards(ollama: Engine
     assert LOCAL_KEY not in str(refused.value)
 
 
+@pytest.mark.parametrize("raw", [b"", b"not HTTP\r\n\r\n", b"HTTP/1.0 200 OK\r\nContent-Length: 9\r\n\r\n{"])
+def test_an_engine_that_breaks_off_may_hold_the_cards(ollama: Engine, comfyui: Engine, raw: bytes) -> None:
+    comfyui.raw = raw
+    own = endpoint("ollama", ollama)
+    with pytest.raises(JobError, match="the job was not started"):
+        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], chat=True)
+
+
+@pytest.mark.parametrize("name", [None, "two\nlines", "\x1b[31mred"])
+def test_a_name_that_cannot_be_shown_ends_the_job(ollama: Engine, unsloth: Engine, name: object) -> None:
+    unsloth.answers["/api/inference/images/status"] = {"loaded": True, "repo_id": name}
+    own = endpoint("ollama", ollama)
+    with pytest.raises(JobError, match="the job was not started"):
+        gpu.prepare(own, "small:latest", [own, endpoint("unsloth", unsloth)], chat=True)
+
+
+def test_one_engine_with_two_addresses_keeps_the_model_of_the_job(unsloth: Engine) -> None:
+    holding_unsloth(unsloth, "maker/whole-GGUF")
+    own = endpoint("unsloth", unsloth)
+    other = Endpoint("unsloth", 2, unsloth.address.replace("127.0.0.1", "localhost"))
+    for one in (own, other):
+        gpu.prepare(one, "maker/whole-GGUF", [own, other], chat=True)
+    assert orders(unsloth) == []
+
+
+@pytest.mark.parametrize(
+    ("asked", "loaded", "stays"),
+    [
+        ("maker/a:Q8", {"id": "maker/a", "quant": "Q8"}, True),
+        ("maker/a", {"id": "maker/a", "quant": "Q8"}, True),
+        ("maker/a:Q8", {"id": "maker/a:Q8", "quant": "Q8"}, True),
+        ("maker/a:Q8", {"id": "maker/a", "quant": "Q4"}, False),
+        ("maker/a:Q8", {"id": "maker/a"}, False),
+    ],
+)
+def test_another_quantization_is_another_model(
+    unsloth: Engine, asked: str, loaded: dict[str, str], *, stays: bool
+) -> None:
+    holding_unsloth(unsloth)
+    unsloth.answers["/api/inference/loaded-models"] = {"data": [loaded]}
+    unsloth.answers["/v1/unload"] = 409
+    own = endpoint("unsloth", unsloth)
+    if stays:
+        gpu.prepare(own, asked, [own], chat=True)
+    else:
+        # The app refuses to unload for work that began meanwhile.
+        with pytest.raises(JobError, match="is at work on something else"):
+            gpu.prepare(own, asked, [own], chat=True)
+    assert orders(unsloth) == ([] if stays else ["/v1/unload"])
+
+
 def test_an_engine_that_does_not_run_is_not_there(ollama: Engine) -> None:
     own = endpoint("ollama", ollama)
     gpu.prepare(own, "small:latest", [own, Endpoint("comfyui", 1, "http://127.0.0.1:1")], chat=True)
@@ -253,8 +304,9 @@ def test_a_model_in_no_single_file_is_not_loaded(unsloth: Engine, path: str | No
     assert orders(unsloth) == []
 
 
+@pytest.mark.parametrize("answer", [{}, 404])
 def test_ctrl_c_stops_only_the_load_of_this_job(
-    unsloth: Engine, interrupt: Callable[[Callable[[], bool]], None]
+    unsloth: Engine, interrupt: Callable[[Callable[[], bool]], None], answer: object
 ) -> None:
     holding_unsloth(unsloth)
     canceled = Event()
@@ -265,7 +317,7 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
 
     def unload(_: object) -> object:
         canceled.set()
-        return {}
+        return answer
 
     unsloth.answers |= {"/v1/load": load, "/v1/unload": unload}
     own = endpoint("unsloth", unsloth)
@@ -282,12 +334,11 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
 def test_decision_models_of_unsloth(unsloth: Engine) -> None:
     unsloth.answers["/api/settings/systemone/resolve"] = {"cached": True}
     own = endpoint("unsloth", unsloth)
-    found = unsloth_module.decision_model(own, "judge-9b")
-    assert found
+    [found] = unsloth_module.decision_model(own, "judge-9b")
     assert found.can == ("decisions",)
     unsloth.answers["/api/settings/systemone/resolve"] = {"cached": False}
-    assert unsloth_module.decision_model(own, "judge-9b") is None
-    assert unsloth_module.decision_model(own, "connection:elsewhere") is None
+    assert unsloth_module.decision_model(own, "judge-9b") == []
+    assert unsloth_module.decision_model(own, "connection:elsewhere") == []
     unsloth.answers["/api/settings/systemone"] = {"enabled": False, "models": [], "loaded_model": None}
     with pytest.raises(EngineError, match="Turn its Decision API on"):
         unsloth_module.decision_model(own, "judge-9b")
