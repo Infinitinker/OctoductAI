@@ -1,7 +1,7 @@
-"""The command line: `setup`, `status` and `models`.
+"""The command line: `setup`, `status`, `models`, `chat` and `decide`.
 
 `setup` makes the settings file. `status` tells what each engine is doing, and `models` which models can run
-now. Results go to standard output and everything else to standard error.
+now. `chat` and `decide` run a job. Results go to standard output and everything else to standard error.
 """
 
 import argparse
@@ -9,35 +9,30 @@ import io
 import os
 import sys
 from collections.abc import Container
-from importlib.metadata import version
 from pathlib import Path
-from typing import Any, NoReturn
 
+from switcherooai import jobs
+from switcherooai.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
+from switcherooai.jobs import MODELS_SECONDS, WrongCommandError
 from switcherooai.logs import log, set_up
 from switcherooai.providers import MODELS, STATUS, ask_each
-from switcherooai.providers.engine import EngineError
-from switcherooai.reports import model_json, model_lines, provider_name, status_json, status_lines
-from switcherooai.settings import (
-    Endpoint,
-    Settings,
-    SettingsError,
-    addresses_name,
-    load_settings,
-    make_env,
+from switcherooai.providers.engine import EngineError, JobError
+from switcherooai.reports import (
+    chat_json,
+    model_json,
+    model_lines,
+    provider_name,
+    status_json,
+    status_lines,
+    verdict_json,
+    verdict_lines,
 )
+from switcherooai.settings import Endpoint, Settings, SettingsError, load_settings, make_env
 from switcherooai.texts import text
 
-PROGRAM = "switcherooai"
 # What a shell gives a program that Ctrl+C ended.
 INTERRUPT_CODE = 130
-# The longest wait for all engines. Unsloth Desktop looks through the disk for its first list of models, which
-# took it more than 10 s.
 STATUS_SECONDS = 10
-MODELS_SECONDS = 30
-
-
-class WrongCommandError(Exception):
-    """The command cannot be run as it was given: the message says what is wrong, `main` adds the help."""
 
 
 def use_utf8() -> None:
@@ -62,16 +57,8 @@ def chosen_endpoints(settings: Settings, args: argparse.Namespace) -> tuple[Endp
         if not settings.endpoints:
             raise SettingsError(text("settings.no_addresses"))
         return settings.endpoints
-    endpoints = settings.of(args.provider)
-    if not endpoints:
-        raise SettingsError(text("settings.no_address", name=addresses_name(args.provider)))
-    if args.endpoint is None:
-        return endpoints
-    if not 1 <= args.endpoint <= len(endpoints):
-        raise WrongCommandError(
-            text("command.no_endpoint", number=args.endpoint, provider=args.provider, count=len(endpoints))
-        )
-    return (endpoints[args.endpoint - 1],)
+    one = jobs.one_endpoint(settings, args.provider, 1 if args.endpoint is None else args.endpoint)
+    return settings.of(args.provider) if args.endpoint is None else (one,)
 
 
 def to_ask(
@@ -117,58 +104,42 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
     return 0 if answered else 1
 
 
-def help_hint(command: str) -> str:
-    return text("command.hint", command=command)
+def show_chat(settings: Settings, args: argparse.Namespace) -> int:
+    """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off."""
+    where = jobs.place(settings, args.model, args.endpoint, jobs.TEXT)
+    prompt = prompt_of(args)
+    pieces: list[str] = []
+
+    def show(piece: str) -> None:
+        pieces.append(piece)
+        if not args.json:
+            print(piece, end="", flush=True)
+
+    try:
+        end = jobs.chat(settings, where, prompt, limit_of(args), show)
+    finally:
+        if pieces and not args.json and not pieces[-1].endswith("\n"):
+            print(flush=True)
+    if args.json:
+        print(chat_json(where, "".join(pieces), end))
+    if end.limited:
+        log.warning(text("job.limited"))
+    return 1 if end.limited else 0
 
 
-class Parser(argparse.ArgumentParser):
-    """A parser whose errors name the help that explains them: the program's, or the command's own."""
-
-    def parse_known_args(self, args: Any = None, namespace: Any = None) -> tuple[Any, list[str]]:  # noqa: ANN401 - argparse's own signature
-        """Refuse what is not known here: argparse would leave a command's to the program's parser."""
-        known, unknown = super().parse_known_args(args, namespace)
-        if unknown:
-            self.error(text("command.unknown_arguments", arguments=" ".join(unknown)))
-        return known, unknown
-
-    def error(self, message: str) -> NoReturn:
-        """Print the usage, what is wrong and how to open the help, and end with 2."""
-        self.print_usage(sys.stderr)
-        wrong = text("command.wrong", command=self.prog, problem=message, hint=help_hint(self.prog))
-        self.exit(2, f"{wrong}\n")
-
-
-def given_path(given: str) -> Path:
-    """The path in an argument; an empty one, as of a variable not set, would be the current folder."""
-    if not given.strip():
-        raise argparse.ArgumentTypeError(text("command.empty_path"))
-    return Path(given)
-
-
-def parser() -> Parser:
-    main = Parser(prog=PROGRAM, description=text("help.program"))
-    main.add_argument("--env", type=given_path, metavar=text("help.file"), help=text("help.env"))
-    main.add_argument(
-        "--version", action="version", version=f"{PROGRAM} {version(PROGRAM)}", help=text("help.version")
-    )
-    commands = main.add_subparsers(dest="command", required=True)
-    commands.add_parser("setup", help=text("help.setup"), description=text("help.setup"))
-    for name, about, providers in (
-        ("status", text("help.status"), STATUS),
-        ("models", text("help.models"), MODELS),
-    ):
-        command = commands.add_parser(name, help=about, description=about)
-        command.add_argument("--provider", choices=tuple(providers), help=text("help.provider"))
-        command.add_argument("--endpoint", type=int, metavar=text("help.number"), help=text("help.endpoint"))
-        command.add_argument("--json", action="store_true", help=text("help.json"))
-    return main
+def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
+    where = jobs.place(settings, args.model, args.endpoint, jobs.DECISIONS)
+    questions = questions_of(args)
+    verdicts = jobs.decide(settings, where, text_of(args.about), questions, limit_of(args))
+    print(verdict_json(where, verdicts) if args.json else verdict_lines(verdicts))
+    return 0
 
 
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "setup":
         return set_the_app_up(args.env)
-    settings = load_settings(args.env)
-    return show_status(settings, args) if args.command == "status" else show_models(settings, args)
+    commands = {"status": show_status, "models": show_models, "chat": show_chat, "decide": show_decisions}
+    return commands[args.command](load_settings(args.env), args)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -193,8 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     except WrongCommandError as error:
         hint = help_hint(f"{PROGRAM} {args.command}")
         log.error(text("command.with_hint", problem=error, hint=hint))
-        return 2
-    except SettingsError as error:
+        code = 2
+    except (JobError, SettingsError) as error:
         log.error(str(error))
-        return 2
+        code = 1 if isinstance(error, JobError) else 2
     return code

@@ -1,9 +1,12 @@
-"""What `status` and `models` print: lines for the user, or JSON for programs."""
+"""What the commands print: lines for the user, or JSON for programs."""
 
 import json
 from collections.abc import Sequence
 from dataclasses import asdict
 
+from switcherooai.jobs import Place
+from switcherooai.providers.client import End
+from switcherooai.providers.decisions import Verdict
 from switcherooai.providers.engine import EngineError, Model, State
 from switcherooai.settings import Endpoint
 from switcherooai.texts import text
@@ -87,3 +90,31 @@ def model_json(found: Sequence[tuple[Endpoint, Model]]) -> str:
             for endpoint, model in found
         ]
     )
+
+
+def ran_on(where: Place) -> dict[str, object]:
+    return {"model": f"{where.endpoint.provider}:{where.model}", "endpoint": where.endpoint.number}
+
+
+def chat_json(where: Place, answer: str, end: End) -> str:
+    """The whole answer; `cost` is in dollars, and null when the service told none."""
+    cost = None if end.cost is None else float(end.cost)
+    return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})
+
+
+def verdict_lines(verdicts: Sequence[Verdict]) -> str:
+    """A line for each question, with its name where there are several."""
+    lines = []
+    for verdict in verdicts:
+        shares = ", ".join(f"{name}: {share:.1%}" for name, share in verdict.probabilities.items())
+        if isinstance(verdict.answer, bool):
+            answer = "yes" if verdict.answer else "no"
+        else:
+            answer = verdict.answer if isinstance(verdict.answer, str) else f"{verdict.answer:.2f}"
+        line = f"{answer} ({shares})"
+        lines.append(f"{verdict.question}: {line}" if len(verdicts) > 1 else line)
+    return "\n".join(lines)
+
+
+def verdict_json(where: Place, verdicts: Sequence[Verdict]) -> str:
+    return in_json({**ran_on(where), "answers": [asdict(verdict) for verdict in verdicts]})

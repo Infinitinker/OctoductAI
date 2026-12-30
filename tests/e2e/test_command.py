@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from settings_file import write_settings
-from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
+from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, answer_of
 
 from switcherooai.folders import env_file
 
@@ -145,3 +145,41 @@ def test_ctrl_c_ends_the_wait_at_once(ollama: Engine, request: pytest.FixtureReq
         assert process.stderr.read() == b"switcherooai: stopped with Ctrl+C\n"
         assert process.wait(30) == 130
     assert time.monotonic() - start < 3
+
+
+def test_a_second_job_waits_for_the_first(ollama: Engine) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
+    path = "/v1/chat/completions"
+    ollama.answers[path] = answer_of("small:latest", "first", end=None, held=True)
+    with subprocess.Popen([COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
+        while not ollama.sent:
+            time.sleep(0.05)
+        ollama.answers[path] = answer_of("small:latest", "second")
+        with subprocess.Popen(
+            [COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        ) as second:
+            assert second.stderr
+            said = second.stderr.readline().decode("utf-8")
+            assert "another job is using the graphics cards. This one waits for its turn" in said
+            assert len(ollama.sent) == 1
+            # The first one answers as it arrives, then ends without freeing anything itself.
+            assert first.stdout
+            assert first.stdout.read(5) == b"first"
+            first.kill()
+            assert second.communicate(timeout=60)[0].decode("utf-8").strip() == "second"
+            assert second.returncode == 0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")
+def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> None:
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    request.addfinalizer(lambda: signal.signal(signal.SIGINT, before))
+    ollama.answers["/v1/chat/completions"] = answer_of("small:latest", "Hel", end=None, held=True)
+    write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
+    with subprocess.Popen([COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+        assert process.stdout
+        assert process.stdout.read(3) == b"Hel"
+        process.send_signal(signal.SIGINT)
+        rest, said = process.communicate(timeout=30)
+    assert (process.returncode, rest) == (130, b"\n")
+    assert said == b"switcherooai: stopped with Ctrl+C\n"

@@ -10,7 +10,25 @@
     "endpoint": "ask only this one of the provider’s addresses, counted from 1 in the settings",
     "json": "print the result as JSON, for programs",
     "file": "FILE",
-    "number": "N"
+    "number": "N",
+    "chat": "Have a text model answer a prompt.",
+    "decide": "Have a decision model answer questions about a text, with the probability of each answer.",
+    "model": "the model, as `switcherooai models` lists it; without it, the default one of the settings, which has to be on this computer",
+    "job_endpoint": "run on this one of the provider’s addresses, counted from 1 in the settings; without it, on the first",
+    "no_cap": "run the job even when its cost cannot be known beforehand, or is over the limit",
+    "prompt": "what to ask; `-` reads it from standard input",
+    "system": "instructions for the model, before the prompt",
+    "image": "a picture for a model that reads images: PNG, JPEG or WebP; repeat it for more",
+    "max_tokens": "longest answer in tokens, with the model’s thinking",
+    "max_cost": "most that the job may cost, in dollars; the default is {limit}",
+    "about": "the text to decide about; `-` reads it from standard input",
+    "yes_no": "ask a question that is answered with yes or no",
+    "choice": "ask a question that is answered with one of the options",
+    "score": "ask a question that is answered with a place on a scale of levels",
+    "questions": "ask the questions of this JSON file; `-` reads them from standard input",
+    "option": "with `--choice`: an option, as `NAME` or `NAME=MEANING`; repeat it for each",
+    "level": "with `--score`: what a level means, from the lowest, which is 0; repeat it for each",
+    "question": "QUESTION"
   },
   "command": {
     "hint": "For help, run `{command} --help`",
@@ -21,7 +39,18 @@
     "endpoint_alone": "`--endpoint` needs `--provider`, whose address it picks",
     "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
     "leaves": "asking {host}: the question leaves this computer",
-    "interrupted": "stopped with Ctrl+C"
+    "interrupted": "stopped with Ctrl+C",
+    "not_positive": "it has to be a whole number from 1 up",
+    "not_dollars": "it has to be an amount in dollars, such as 0.50",
+    "unreadable": "the file `{path}` could not be read: {reason}",
+    "not_utf8": "the text is not in UTF-8",
+    "empty_text": "the text is empty",
+    "no_picture": "the file `{path}` is not a PNG, JPEG or WebP picture",
+    "stray_options": "`--option` goes with `--choice`, and `--level` with `--score`",
+    "stdin_twice": "only one of the text and the questions can come from standard input",
+    "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
+    "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them",
+    "bad_model": "`{name}` takes `<provider>:<model>`, as `switcherooai models` lists them. Providers: {providers}"
   },
   "setup": {
     "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `switcherooai status`",
@@ -38,7 +67,9 @@
     "not_utf8": "the settings file `{path}` is not in UTF-8: save it in that encoding",
     "unreadable": "the settings file `{path}` could not be read: {reason}",
     "not_made": "the settings file `{path}` could not be made: {reason}",
-    "missing": "the settings file `{path}` does not exist: check the path, or make the file with `setup`"
+    "missing": "the settings file `{path}` does not exist: check the path, or make the file with `setup`",
+    "no_model": "the command names no model, and the settings have no default one. Add `--model`, or set `{name}` in the settings file; `switcherooai models` lists the models",
+    "model_elsewhere": "the model in `{name}` is not on this computer, and such a one is used only when the command names it: add `--model`"
   },
   "engine": {
     "not_running": "does not answer. Start it, or correct its address in `{addresses}`",
@@ -67,12 +98,16 @@
     "none": "no model can run now: the engines that answered have none on the disk"
   },
   "job": {
+    "leaves": "the work goes to {host}: it leaves this computer",
+    "no_model": "has no model `{model}` for {service} that can run now. `switcherooai models --provider {provider}` lists those it has",
+    "no_images": "the model `{model}` does not read images. `switcherooai models` shows which do",
     "not_taken": "did not take the job. The prompt may be too long for the model, or have something that it does not read",
     "no_credit": "has no credit left on your account. Add some there, or name another model",
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
-    "cut": "broke off in the middle of the answer. Try again"
+    "cut": "broke off in the middle of the answer. Try again",
+    "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`"
   },
   "gpu": {
     "waiting": "another job is using the graphics cards. This one waits for its turn",

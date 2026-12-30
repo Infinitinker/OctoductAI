@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "switcherooai"
 version = "0.1.0"
-description = "One command for every AI service you use. Shows which engines answer, on this computer and in the cloud, and which models you can run now."
+description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -102,12 +102,14 @@ filterwarnings = ["error"]
 root_package = "switcherooai"
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > reports > providers > settings and logs > folders and texts"
+name = "Layers: command line > jobs > cards and costs > providers > settings and logs > folders and texts"
 type = "layers"
 layers = [
     "switcherooai.__main__",
     "switcherooai.cli",
-    "switcherooai.reports",
+    "switcherooai.arguments | switcherooai.reports",
+    "switcherooai.jobs",
+    "switcherooai.gpu | switcherooai.costs",
     "switcherooai.providers",
     "switcherooai.settings | switcherooai.logs",
     "switcherooai.folders | switcherooai.texts",
