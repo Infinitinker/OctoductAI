@@ -6,29 +6,33 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Shows which engines answer, on this computer and in the cloud, and which models you can run now.
+  Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now.
 </p>
 
 English · [Polski](README.pl.md)
 
 You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. SwitcherooAI is one command line in front of them all, for you and for the AI agents that work for you.
 
-It is at its beginning. Today it tells you what runs and which models you can use. Running jobs on them, such as a chat, a decision or an image, comes next.
+It is at its beginning. Today it shows what runs, and runs a chat or a decision on the model you choose. Images come next, then a way in for AI agents.
 
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
 - **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions. A model that would have to be downloaded first is not listed.
-- **Stays on your computer.** A service somewhere else is asked only when you name it, and SwitcherooAI then says that the question leaves the computer.
+- **Runs a chat.** `chat` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
+- **Runs a decision.** `decide` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
+- **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
+- **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
+- **Stays on your computer.** A service somewhere else is asked only when you name it, and SwitcherooAI then says that the question or the work leaves the computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
-- **Changes nothing.** `status` and `models` only read: they load, unload and download no model.
+- **Downloads nothing.** `status` and `models` only read, and a job runs only on a model that is there.
 
-| Service | Its name in the commands | `status` | `models` |
-|---|---|---|---|
-| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes |
-| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | not yet |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes |
+| Service | Its name in the commands | `status` | `models` | `chat` | `decide` |
+|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes |
+| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | not yet | no | no |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no |
 
 ## Getting started
 
@@ -46,7 +50,12 @@ You need git, and Windows (x64) or Linux (x86_64).
 4. Open that file and add the keys of the services that need one; the file says where to get each. The usual addresses are already there:
    - Windows, in PowerShell: `notepad "$env:LOCALAPPDATA\SwitcherooAI\.env"`
    - Linux: `nano ~/.config/SwitcherooAI/.env`
-5. Try it: `switcherooai status` shows which engines answer.
+5. Try it: `switcherooai status` shows which engines answer, and `switcherooai models` which models you can run.
+6. Ask one of them something, with its name from that list:
+   ```text
+   switcherooai chat "Why is the sky blue?" --model ollama:gemma4:e4b
+   ```
+   To leave `--model` out, write the name into the settings file, as `DEFAULT_TEXT_MODEL`.
 
 ## Commands
 
@@ -55,6 +64,8 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `switcherooai setup` | Makes the settings file. It never changes one that is there. |
 | `switcherooai status` | Shows which engines answer, and what each has loaded or in its queue. |
 | `switcherooai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
+| `switcherooai chat PROMPT` | Has a text model answer the prompt. |
+| `switcherooai decide TEXT` | Has a decision model answer questions about the text. |
 
 `status` and `models` take these options:
 
@@ -64,9 +75,60 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--endpoint N` | With `--provider`: asks only its address number N. |
 | `--json` | Prints the result as JSON, for programs. |
 
+`chat` and `decide` take these:
+
+| Option | What it does |
+|---|---|
+| `--model PROVIDER:MODEL` | Runs on this model, as `models` lists it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL` or `DEFAULT_DECISION_MODEL`. |
+| `--endpoint N` | Runs on the provider’s address number N; without it, on the first. |
+| `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
+| `--json` | Prints the result as JSON, for programs. |
+
+With `-` in place of the text, both read it from standard input.
+
+### Chat
+
+```text
+switcherooai chat "Give me three names for a cat" --system "Answer in one line."
+switcherooai chat "What is in this picture?" --image photo.jpg
+switcherooai chat - --max-tokens 500 < letter.txt
+switcherooai chat "Hello" --model openrouter:<model> --max-cost 0.02
+```
+
+| Option | What it does |
+|---|---|
+| `--system TEXT` | Gives the model instructions before the prompt. |
+| `--image FILE` | Adds a picture, for a model that reads images: PNG, JPEG or WebP. Repeat it for more. |
+| `--max-tokens N` | Sets the longest answer, with the model’s thinking. A paid answer has 4096 unless you say otherwise. |
+| `--max-cost DOLLARS` | Sets the most that the job may cost: $0.10 unless you say otherwise. |
+
+### Decide
+
+```text
+switcherooai decide "The parcel came broken." --yes-no "Is this a complaint?"
+switcherooai decide "The parcel came broken." --choice "Who should answer?" --option sales --option "support=broken or missing goods"
+switcherooai decide "The parcel came broken." --score "How urgent is it?" --level "can wait" --level "this week" --level "today"
+```
+
+The answer comes with the probability of each option:
+
+```text
+support (sales: 4.0%, support: 96.0%)
+```
+
+A score is a place on the scale of your levels, of which there can be 2 to 10; the first is 0. For several questions at once, put them into a JSON file and name it with `--questions FILE`. One with `options` is a choice, one with `levels` a score, and any other a yes or no:
+
+```json
+{
+  "complaint": {"question": "Is this a complaint?"},
+  "team": {"question": "Who should answer?", "options": {"sales": null, "support": "broken or missing goods"}},
+  "urgency": {"question": "How urgent is it?", "levels": ["can wait", "this week", "today"]}
+}
+```
+
 `--env FILE`, before the command, uses another settings file. `switcherooai --help` and `switcherooai status --help` list everything.
 
-Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
+Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
 
 ## Questions
 
@@ -87,10 +149,22 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk.
+The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decide` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.
+
+**A job says that an engine “is at work on something else”.**
+Another program is using that engine, such as a picture in ComfyUI or a chat in Unsloth Desktop. SwitcherooAI never stops it: try again when it is done.
+
+**A job unloaded a model I was using.**
+The graphics cards have room for one heavy job, so a model that waits idle in another engine makes way for it. The next request to that engine loads it again.
+
+**The first answer takes minutes.**
+The model is loading. It stays loaded after the job, so the next one starts sooner; Ollama frees it after 5 minutes unless you set it otherwise there.
+
+**What does a paid job cost?**
+The app shows the highest cost before the job and the real one after it. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.
@@ -99,7 +173,7 @@ Unsloth Desktop looks through the disk for its first list, which can take 10 sec
 For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
 
 **Is anything sent about me?**
-No. SwitcherooAI talks only to the addresses in your settings. A provider elsewhere gets nothing until you name it with `--provider`. Then it gets the question, and the key you have for that address.
+No. SwitcherooAI talks only to the addresses in your settings. A provider elsewhere gets nothing until you name it with `--provider` or `--model`. Then it gets the question or the job, with your prompt and pictures, and the key you have for that address.
 
 **How do I update or remove it?**
 `uv tool upgrade switcherooai` installs the newest version, and `uv tool uninstall switcherooai` removes the app. Your settings stay both times; to remove the keys too, delete the folder named under “Where are my settings and keys?”.

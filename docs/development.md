@@ -70,13 +70,13 @@ A placeholder is a name, never a position, since another language may need anoth
 
 ## Tests
 
-No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
+No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
 
-`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then SwitcherooAI E2E, whose folder is a temporary one, so tests can run at the same time.
+`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then SwitcherooAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
 
 The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel, installs it as a user gets it, not in editable mode, and checks that it takes itself for the installed app.
 
-What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running; both only read.
+What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `chat` and `decide` on a model that is there.
 
 ## Pinned versions
 
@@ -86,13 +86,18 @@ What only a real engine can show is not tested: whether its answers still have t
 
 The pins hold for development and CI. `uv tool install` takes the newest versions that `pyproject.toml` allows.
 
-A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover.
+A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
+
+- `openai` sends a chat or a decision and reads the answer as it arrives.
+- `filelock` holds the lock of the graphics cards, on both systems.
+- `psutil` tells how much memory is free.
+- `platformdirs` names the settings folder, and `python-dotenv` reads the settings file.
 
 `Advisories` checks the pins every Monday and when they change. When it fails, take a version with the fix.
 
 ## Linux checks on Windows (WSL)
 
-For a change that touches Linux: the folders, the settings file’s rights, the package. In a clone inside WSL, never on `/mnt`, which is slow, on the Ubuntu release the workflows use. Python 3.13 comes from the deadsnakes PPA:
+For a change that touches Linux: the folders, the settings file’s rights, the lock, the package. In a clone inside WSL, never on `/mnt`, which is slow, on the Ubuntu release the workflows use. Python 3.13 comes from the deadsnakes PPA:
 
 ```text
 sudo add-apt-repository ppa:deadsnakes/ppa

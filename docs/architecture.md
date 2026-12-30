@@ -1,6 +1,6 @@
 # Architecture
 
-SwitcherooAI is one small package, `switcherooai`, in `src/switcherooai/`. It asks the engines the user has over HTTP and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file. The words used here are in [terms.md](terms.md).
+SwitcherooAI is one small package, `switcherooai`, in `src/switcherooai/`. It asks the engines the user has over HTTP, has them do a job, and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file and the lock of the graphics cards. The words used here are in [terms.md](terms.md).
 
 ## Modules
 
@@ -8,15 +8,18 @@ Each module has one job, and imports run only down this list (the import-linter 
 
 | Module | Job |
 |---|---|
-| `__main__`, `cli` | The command line: `setup`, `status` and `models`. It chooses the endpoints, asks them and prints the result. |
-| `reports` | What `status` and `models` print, as lines or as JSON. |
-| `providers` | Which provider answers which question, and one question to many endpoints at once. |
+| `__main__`, `cli` | The command line: `setup`, `status`, `models`, `chat` and `decide`. It runs them and prints the result. |
+| `arguments`, `reports` | What each command takes, with the files it names read in. What the commands print, as lines or as JSON. |
+| `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
+| `gpu`, `costs` | The lock of the graphics cards and the room on them: the only module that takes the lock and unloads models. What a paid job may cost, and did cost. |
+| `providers` | Which provider answers which question, one question to many endpoints at once, and an answer as it arrives. |
+| `providers.client`, `providers.decisions` | A chat and a decision through the `openai` package, the same for every provider. The form of the questions and answers of a decision. |
 | `providers.ollama`, `providers.unsloth`, `providers.comfyui`, `providers.openrouter` | One provider each: the only place that knows its routes and the form of its answers. None imports another. |
-| `providers.engine` | What the providers share: the request itself, its errors, and what the answers are made into. |
+| `providers.engine` | What the providers share: the request of a question or an order, its errors, and what the answers are made into. |
 | `settings`, `logs` | The `.env` file and the endpoints in it. The lines on standard error. |
-| `folders`, `texts` | Where the settings file is, by system and by instance, and whether others can read it: all that differs by system. The texts of the interface, from the catalog of one language. |
+| `folders`, `texts` | Where the settings file and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
 
-Later, a layer for jobs comes between the ways in, which are then the command line, an MCP server and a local server, and the providers.
+The command line is the only way in today. An MCP server and a local server come beside it, over the same `jobs`.
 
 `tests/` holds one file for each module, with the end-to-end tests in `tests/e2e/`, and `tools/` the license check, the drawing of the icon and the pins.
 
@@ -26,6 +29,7 @@ Later, a layer for jobs comes between the ways in, which are then the command li
 - A wrong or incomplete command says what is wrong and which `--help` explains it, the program’s or the command’s own, and ends with 2. So does a setting that cannot be used.
 - Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
+- A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
 - The app starts no other program, so no window opens by itself.
 
 ## Folders
@@ -36,23 +40,66 @@ Later, a layer for jobs comes between the ways in, which are then the command li
 | from source | `SwitcherooAI Dev` | `~/.config/SwitcherooAI Dev` |
 | end-to-end tests | `SwitcherooAI E2E`, in the folder that `SWITCHEROOAI_E2E` names | the same |
 
-The folder holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/switcherooai` below the `pyproject.toml` of SwitcherooAI; an installed package never does, and it ignores `SWITCHEROOAI_E2E`.
+The lock of the graphics cards is `switcherooai.lock` in the system’s temporary folder, one for all instances, since they share the cards; on Linux, where users share that folder, the user’s number is in its name. The end-to-end tests have one of their own, in their folder.
+
+The folder of the instance holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/switcherooai` below the `pyproject.toml` of SwitcherooAI; an installed package never does, and it ignores `SWITCHEROOAI_E2E`.
 
 ## Settings
 
 Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/switcherooai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
+`DEFAULT_TEXT_MODEL` and `DEFAULT_DECISION_MODEL` name the model of a `chat` or a `decide` whose command names none. Without either the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
+
 A value that cannot be used gives an error that names the setting, never the value. A key is held to printable ASCII without spaces, since a request could not carry another and its error would quote it. On Linux a settings file that others can read or change is refused, and a new one is open to its owner alone from the moment it exists.
 
 ## Asking an engine
 
-Every question is a GET that changes nothing: neither `status` nor `models` loads, unloads or downloads a model.
+A question changes nothing: neither `status` nor `models` loads, unloads or downloads a model.
 
 - **Where:** an endpoint on this computer is one at a loopback address or `localhost`; a name such as `engine.localhost` may lead elsewhere, so it does not count. Any other is asked only when `--provider` names its provider, and the app then says that the question leaves the computer.
 - **At the same time:** all endpoints are asked at once, each in a thread of its own, so an engine that does not run costs the others nothing. One limit holds for all of them, 10 s for `status` and 30 s for `models`: what has not answered in full by then is said to be late, and the others are shown. Ctrl+C ends the wait at once.
-- **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. That package comes with the first job that needs it.
+- **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. Only `providers.client` imports it, when a job begins.
 - **Without detours:** a request to this computer never goes through the system’s proxy, and no redirect is followed, since either would take the key to another address.
 - **Errors:** a message says what the app saw and which setting to look at. What the engine said is left out, since it can quote the key. An answer in a form the provider’s module does not know counts as no answer, never as a wrong one. So does one that repeats the key, or whose version or name of a model is not text for one line, since those are shown.
+
+## Running a job
+
+1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it.
+2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
+3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
+4. **The request** goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that ends without saying why it ended has been cut off, and is an error.
+
+A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows.
+
+### The graphics cards
+
+One heavy job at a time runs on this computer. A job takes the lock, or says that it waits and tries again until the lock is free. The system frees it when the program that holds it ends, however it ends. Under the lock:
+
+1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One that does not answer is not there. One that runs and does not tell, as when it refuses the key, may be using the cards, so the job is refused as well.
+2. The other engines unload what they hold, and the app looks until nothing is held. Unsloth Desktop, which loads one text model at a time, unloads its own other models too. Ollama swaps its models by itself.
+3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
+
+The model stays loaded when the job ends, so the next job on it starts at once. Ctrl+C during a load cancels that load alone, by the number the app gave it.
+
+| Engine | At work | Holds the cards | Unloading |
+|---|---|---|---|
+| Ollama | does not tell; it lets a model finish before it unloads it | `/api/ps` | `/api/generate` with `keep_alive` 0 |
+| Unsloth Desktop | an answer, a picture, a video, a training or a load that goes on | every loaded model, of any kind | `/v1/unload`, and a route for each other kind; never by force |
+| ComfyUI | a job in its queue | more than 512 MB reserved by PyTorch on a card | `/free`, after one more look at the queue; the answer comes before the memory is free |
+
+**A load never downloads.** Unsloth Desktop is given the path of the model’s GGUF file, which it only opens; given a name, it may fetch what is missing. A model in no single GGUF file is refused, and runs only when the user has loaded it in the app. A decision model of Unsloth Desktop runs when the app says that all of it is on the disk.
+
+### Prices
+
+OpenRouter lists what its models cost, and the app takes the highest price of each kind under any condition the list names. The highest cost of a job counts one token for each byte of the prompt, which is never too few, the whole limit of the answer, which holds the model’s thinking too, and the price of a request. `--max-tokens` sets that limit; without it a paid answer has 4,096 tokens.
+
+- A job that could cost more than `--max-cost`, $0.10 unless given, is refused.
+- The request tells OpenRouter the highest prices, so a dearer host is never used, and a free model never runs on one that takes money.
+- A price nobody knows beforehand, as that of a router, of ollama.com, or of a picture for a paid model, runs only with `--no-cap`.
+- The cost told after the job is the one in the answer. An answer that broke off may have cost something too, and the app says so.
+
+What the bound does not hold: a model that searches the web by itself takes a price for each search.
 
 ## What each engine tells
 
@@ -68,5 +115,6 @@ What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
 - Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.
-- Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job must therefore check that its model is the loaded one.
-- Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk.
+- Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
+- Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.
+- Unsloth Desktop answers a load that takes longer than 15 s with 200 before it is done, so an error may come inside that answer. The list of loaded models says how the load ended.
