@@ -8,13 +8,13 @@ that others can read is refused.
 """
 
 import io
-from dataclasses import dataclass, field
-from ipaddress import ip_address
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 
+from switcherooai.contract.endpoint import Endpoint, addresses_name, keys_name
 from switcherooai.folders import env_file, others_can_read
 from switcherooai.texts import text
 
@@ -30,28 +30,6 @@ class SettingsError(ValueError):
 
 
 @dataclass(frozen=True)
-class Endpoint:
-    """One address of a provider, with its key; `number` is its place in the settings, from 1."""
-
-    provider: str
-    number: int
-    address: str
-    key: str = field(default="", repr=False)
-
-    @property
-    def host(self) -> str:
-        return urlsplit(self.address).hostname or ""
-
-    @property
-    def local(self) -> bool:
-        """Whether the address is on this computer."""
-        try:
-            return ip_address(self.host).is_loopback
-        except ValueError:
-            return self.host == "localhost"
-
-
-@dataclass(frozen=True)
 class Settings:
     endpoints: tuple[Endpoint, ...]
     models: dict[str, str]
@@ -60,14 +38,6 @@ class Settings:
     def of(self, provider: str) -> tuple[Endpoint, ...]:
         """The provider's endpoints."""
         return tuple(endpoint for endpoint in self.endpoints if endpoint.provider == provider)
-
-
-def addresses_name(provider: str) -> str:
-    return f"{provider.upper()}_BASE_URLS"
-
-
-def keys_name(provider: str) -> str:
-    return f"{provider.upper()}_API_KEYS"
 
 
 def is_address(value: str) -> bool:

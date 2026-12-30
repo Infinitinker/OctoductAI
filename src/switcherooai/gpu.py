@@ -14,11 +14,13 @@ from uuid import uuid4
 import psutil
 from filelock import FileLock, Timeout
 
+from switcherooai.asking.waiting import ask_each, ask_one
+from switcherooai.contract.answers import Cards
+from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.errors import EngineError, JobError, NotRunningError, told_by
 from switcherooai.folders import lock_file
 from switcherooai.logs import log
-from switcherooai.providers import CARDS, UNLOAD, ask_each, ask_one, unsloth
-from switcherooai.providers.engine import Cards, EngineError, JobError, NotRunningError, same_model, told_by
-from switcherooai.settings import Endpoint
+from switcherooai.providers import CARDS, UNLOAD, unsloth
 from switcherooai.texts import text
 
 STEP_SECONDS = 0.3

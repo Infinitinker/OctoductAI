@@ -9,9 +9,11 @@ import pytest
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
 from switcherooai import settings
-from switcherooai.providers import MODELS, STATUS, ask_each
-from switcherooai.providers.engine import FREE, EngineError, Model, Price, Queue, State
-from switcherooai.settings import Endpoint
+from switcherooai.asking.waiting import ask_each
+from switcherooai.contract.answers import FREE, Model, Price, Queue, State
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.errors import EngineError
+from switcherooai.providers import MODELS, STATUS
 
 
 def endpoint(provider: str, engine: Engine, key: str = "") -> Endpoint:

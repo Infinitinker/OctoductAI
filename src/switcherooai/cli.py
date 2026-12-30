@@ -14,11 +14,13 @@ from pathlib import Path
 
 from switcherooai import jobs, reports
 from switcherooai.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
+from switcherooai.asking.waiting import ask_each
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.errors import EngineError, JobError
 from switcherooai.jobs import MODELS_SECONDS, WrongCommandError
 from switcherooai.logs import log, set_up
-from switcherooai.providers import MODELS, STATUS, ask_each
-from switcherooai.providers.engine import EngineError, JobError
-from switcherooai.settings import Endpoint, Settings, SettingsError, load_settings, make_env
+from switcherooai.providers import MODELS, STATUS
+from switcherooai.settings import Settings, SettingsError, load_settings, make_env
 from switcherooai.texts import text
 
 # What a shell gives a program that Ctrl+C ended.

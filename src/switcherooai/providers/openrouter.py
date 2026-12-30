@@ -3,8 +3,9 @@
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from switcherooai.providers.engine import Model, Price, State, ask, dollars
-from switcherooai.settings import Endpoint
+from switcherooai.asking.http import ask
+from switcherooai.contract.answers import Model, Price, State, dollars
+from switcherooai.contract.endpoint import Endpoint
 
 # What a token of the prompt and of the answer may be billed as.
 PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache_write_1h")

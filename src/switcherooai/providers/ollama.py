@@ -2,8 +2,9 @@
 
 from typing import Any
 
-from switcherooai.providers.engine import FREE, Cards, Model, State, ask, order
-from switcherooai.settings import Endpoint
+from switcherooai.asking.http import ask, order
+from switcherooai.contract.answers import FREE, Cards, Model, State
+from switcherooai.contract.endpoint import Endpoint
 
 CLOUD = "ollama.com"
 

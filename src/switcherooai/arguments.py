@@ -10,11 +10,11 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, NoReturn
 
+from switcherooai.contract.answers import dollars
+from switcherooai.contract.decisions import Question
 from switcherooai.costs import Limit
 from switcherooai.jobs import Prompt, WrongCommandError
 from switcherooai.providers import MODELS, STATUS
-from switcherooai.providers.decisions import Question
-from switcherooai.providers.engine import dollars
 from switcherooai.texts import text
 
 PROGRAM = "switcherooai"

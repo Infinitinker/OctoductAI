@@ -5,8 +5,9 @@ from typing import Any
 
 import pytest
 
+from switcherooai.contract.answers import FREE, Price
+from switcherooai.contract.errors import JobError
 from switcherooai.costs import DEFAULT_TOKENS, Limit, allow, money
-from switcherooai.providers.engine import FREE, JobError, Price
 from switcherooai.providers.openrouter import limits, price
 
 ANY = Limit(dollars=None)

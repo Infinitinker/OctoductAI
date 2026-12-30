@@ -4,11 +4,11 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict
 
+from switcherooai.contract.answers import End, Model, State
+from switcherooai.contract.decisions import Verdict
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.errors import EngineError
 from switcherooai.jobs import Place
-from switcherooai.providers.client import End
-from switcherooai.providers.decisions import Verdict
-from switcherooai.providers.engine import EngineError, Model, State
-from switcherooai.settings import Endpoint
 from switcherooai.texts import text
 
 

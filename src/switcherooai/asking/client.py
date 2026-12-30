@@ -1,7 +1,7 @@
 """The jobs of a model, sent with the `openai` package: a chat as it arrives, and decisions.
 
 Only a job loads the package, which takes over a second. The package takes much from its surroundings that
-does not count here, so `connect` holds it to the rules of `engine`: only the address and the key of the
+does not count here, so `connect` holds it to the rules of `http`: only the address and the key of the
 settings, no redirect, no proxy on the way to this computer, no second try, and no word of what the engine
 said about an error.
 """
@@ -9,20 +9,13 @@ said about an error.
 import os
 from collections.abc import Iterator, Sequence
 from contextlib import suppress
-from dataclasses import dataclass
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
-from switcherooai.providers.decisions import Question, Verdict, as_sent, verdict
-from switcherooai.providers.engine import (
-    EngineError,
-    dollars,
-    http_problem,
-    not_running,
-    same_model,
-    unknown_answer,
-)
-from switcherooai.settings import Endpoint
+from switcherooai.asking.http import http_problem, not_running, unknown_answer
+from switcherooai.contract.answers import End, dollars
+from switcherooai.contract.decisions import Question, Verdict, as_sent, verdict
+from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.errors import CutError, EngineError
 from switcherooai.texts import text
 
 if TYPE_CHECKING:
@@ -33,18 +26,6 @@ CONNECT_SECONDS = 10
 SILENT_SECONDS = 300
 # What a request needs to be read. The package adds what it runs on, and headers from variables.
 HEADERS = {"accept", "accept-encoding", "connection", "content-length", "content-type", "host"}
-
-
-class CutError(EngineError):
-    """The answer broke off or has nothing in it, so it may have cost money all the same."""
-
-
-@dataclass(frozen=True)
-class End:
-    """How an answer ended: whether the limit cut it off, and what it cost in dollars, if that was told."""
-
-    limited: bool
-    cost: Decimal | None
 
 
 def connect(endpoint: Endpoint) -> "OpenAI":

@@ -102,7 +102,7 @@ filterwarnings = ["error"]
 root_package = "switcherooai"
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > jobs > cards and costs > providers > settings and logs > folders and texts"
+name = "Layers: command line > jobs > cards and costs > providers > asking > settings > contract > folders and texts"
 type = "layers"
 layers = [
     "switcherooai.__main__",
@@ -111,7 +111,10 @@ layers = [
     "switcherooai.jobs",
     "switcherooai.gpu | switcherooai.costs",
     "switcherooai.providers",
-    "switcherooai.settings | switcherooai.logs",
+    "switcherooai.asking",
+    "switcherooai.settings",
+    "switcherooai.contract",
+    "switcherooai.logs",
     "switcherooai.folders | switcherooai.texts",
 ]
 

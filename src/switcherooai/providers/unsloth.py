@@ -6,8 +6,10 @@ checked. A load by the path of a file never downloads, one by the name of a mode
 
 from urllib.parse import urlencode
 
-from switcherooai.providers.engine import Cards, EngineError, Model, State, ask, order, same_model
-from switcherooai.settings import Endpoint
+from switcherooai.asking.http import ask, order
+from switcherooai.contract.answers import Cards, Model, State
+from switcherooai.contract.endpoint import Endpoint, same_model
+from switcherooai.contract.errors import EngineError
 from switcherooai.texts import text
 
 MEDIA = ("images", "video")

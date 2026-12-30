@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from switcherooai import settings
-from switcherooai.settings import EXAMPLE, PROVIDERS, Endpoint, SettingsError, load_settings, make_env
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.settings import EXAMPLE, PROVIDERS, SettingsError, load_settings, make_env
 
 
 @pytest.fixture

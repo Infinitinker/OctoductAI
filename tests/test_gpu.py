@@ -12,10 +12,10 @@ import pytest
 from stand_in_engine import LOCAL_KEY, Engine
 
 from switcherooai import gpu
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.errors import EngineError, JobError
 from switcherooai.folders import lock_file
 from switcherooai.providers import unsloth as unsloth_module
-from switcherooai.providers.engine import EngineError, JobError
-from switcherooai.settings import Endpoint
 
 HOLDER = """
 import sys, time

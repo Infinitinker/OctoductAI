@@ -7,11 +7,15 @@ from dataclasses import dataclass
 from functools import partial
 
 from switcherooai import costs, gpu
+from switcherooai.asking import client
+from switcherooai.asking.waiting import as_it_comes, ask_one
+from switcherooai.contract.answers import End, Model, Price
+from switcherooai.contract.decisions import Question, Verdict
+from switcherooai.contract.endpoint import Endpoint, addresses_name
+from switcherooai.contract.errors import CutError, EngineError, told_by
 from switcherooai.logs import log
-from switcherooai.providers import MODELS, as_it_comes, ask_one, client, openrouter, unsloth
-from switcherooai.providers.decisions import Question, Verdict
-from switcherooai.providers.engine import EngineError, Model, Price, told_by
-from switcherooai.settings import DEFAULTS, Endpoint, Settings, SettingsError, addresses_name
+from switcherooai.providers import MODELS, openrouter, unsloth
+from switcherooai.settings import DEFAULTS, Settings, SettingsError
 from switcherooai.texts import text
 
 # The services, by the names that `models` shows.
@@ -113,7 +117,7 @@ def ready(settings: Settings, endpoint: Endpoint, model: str, service: str) -> I
 
 def chat(
     settings: Settings, where: Place, prompt: Prompt, limit: costs.Limit, show: Callable[[str], None]
-) -> client.End:
+) -> End:
     """Have the model answer the prompt, and show each piece of the answer as it arrives."""
     endpoint = where.endpoint
     with errors_of(endpoint):
@@ -131,26 +135,26 @@ def chat(
 
 
 def pass_on(
-    price: Price | None, answer: Iterator[str | client.End], endpoint: Endpoint, show: Callable[[str], None]
-) -> client.End:
+    price: Price | None, answer: Iterator[str | End], endpoint: Endpoint, show: Callable[[str], None]
+) -> End:
     """Show the answer and tell its cost. One that broke off may cost too, unlike one that never began."""
     billed, shown, cost = True, False, None
     try:
         for piece in as_it_comes(endpoint, answer):
-            if isinstance(piece, client.End):
+            if isinstance(piece, End):
                 cost = piece.cost
                 if shown or piece.limited:
                     return piece
-                raise client.CutError(text("job.empty"))
+                raise CutError(text("job.empty"))
             show(piece)
             shown = True
     except EngineError as error:
-        billed = isinstance(error, client.CutError)
+        billed = isinstance(error, CutError)
         raise
     finally:
         if billed:
             costs.tell(price, cost)
-    raise client.CutError(text("job.cut"))
+    raise CutError(text("job.cut"))
 
 
 def decide(

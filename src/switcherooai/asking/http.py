@@ -1,125 +1,23 @@
-"""What every provider shares: a request to an engine over HTTP, and what its answers are made into.
+"""A request to an engine over HTTP: a question, or an order such as to load a model.
 
-The standard library asks: that is all a read or a short order needs, and loading the client package of
-`client` would take longer than the answers. Nothing an engine says about an error is shown, since it can
-quote the key.
+The standard library asks: that is all these need, and loading the package that `client` uses would take
+longer than the answers. Nothing an engine says about an error is shown, since it can quote the key.
 """
 
 import json
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
-from decimal import Decimal
 from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
 
-from switcherooai.settings import Endpoint, addresses_name, keys_name
+from switcherooai.contract.endpoint import Endpoint, addresses_name, keys_name
+from switcherooai.contract.errors import EngineError, NotRunningError
 from switcherooai.texts import text
 
 UNAUTHORIZED = {401, 403}
 # No question may wait for longer; `ask_each` gives up on one much earlier.
 LONGEST_SECONDS = 120
-MOST_DOLLARS = 10**6
-
-
-class EngineError(Exception):
-    """The engine gave no answer to use; the message says why, and what to do."""
-
-
-class NotRunningError(EngineError):
-    """Nothing answers at the address."""
-
-
-class JobError(Exception):
-    """The job was not done; the message names the engine, says why, and what to do."""
-
-
-def told_by(endpoint: Endpoint, error: EngineError) -> JobError:
-    """The error with the name of its engine, which ends the job."""
-    return JobError(text("status.line", name=endpoint.provider, address=endpoint.address, told=error))
-
-
-def dollars(told: object) -> Decimal:
-    """An amount from an answer; one that no service would take raises, as any other form does."""
-    amount = Decimal(str(told))
-    if not (amount.is_finite() and 0 <= amount < MOST_DOLLARS):
-        raise ValueError
-    return amount
-
-
-def same_model(endpoint: Endpoint, asked: str, told: str) -> bool:
-    """Whether two names mean one model: Ollama may leave out `:latest`, Unsloth Desktop the quantization."""
-    if endpoint.provider == "ollama":
-        return asked.removesuffix(":latest") == told.removesuffix(":latest")
-    return asked == told or asked.startswith(f"{told}:") or told.startswith(f"{asked}:")
-
-
-def check_names(*names: object) -> None:
-    """Refuse what is no text for one line: it would break the result, or put lines of its own into it."""
-    if not all(isinstance(name, str) and name.isprintable() for name in names):
-        raise TypeError
-
-
-@dataclass(frozen=True)
-class Queue:
-    """The jobs an engine has: the ones it runs, and the ones that wait."""
-
-    running: int
-    waiting: int
-
-
-@dataclass(frozen=True)
-class State:
-    """What an engine that answers is doing; None is what it does not tell."""
-
-    version: str | None = None
-    loaded: tuple[str, ...] | None = None
-    queue: Queue | None = None
-
-    def __post_init__(self) -> None:
-        """Hold what will be shown to one line of text."""
-        check_names(self.version or "", *(self.loaded or ()))
-
-
-@dataclass(frozen=True)
-class Cards:
-    """What an engine does with the graphics cards: whether it works now, and what it holds there."""
-
-    working: bool
-    held: tuple[str, ...]
-
-    def __post_init__(self) -> None:
-        """Hold what will be shown to one line of text."""
-        check_names(*self.held)
-
-
-@dataclass(frozen=True)
-class Price:
-    """The most a model takes, in dollars: for a token read, for a token written, and for each request."""
-
-    prompt: Decimal
-    completion: Decimal
-    request: Decimal
-    free: bool
-    """Whether everything the provider lists for the model costs nothing."""
-
-
-FREE = Price(Decimal(0), Decimal(0), Decimal(0), free=True)
-
-
-@dataclass(frozen=True)
-class Model:
-    """A model that can run now, and what it can do: `text`, `images` that it reads, `decisions`."""
-
-    name: str
-    can: tuple[str, ...]
-    price: Price | None = FREE
-    """None when it costs money and nobody can tell how much beforehand."""
-
-    def __post_init__(self) -> None:
-        """Hold what will be shown to one line of text."""
-        check_names(self.name)
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):

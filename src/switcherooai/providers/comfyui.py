@@ -1,7 +1,9 @@
 """ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken."""
 
-from switcherooai.providers.engine import Cards, EngineError, Queue, State, ask, order
-from switcherooai.settings import Endpoint
+from switcherooai.asking.http import ask, order
+from switcherooai.contract.answers import Cards, Queue, State
+from switcherooai.contract.endpoint import Endpoint
+from switcherooai.contract.errors import EngineError
 from switcherooai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.
