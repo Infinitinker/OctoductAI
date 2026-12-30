@@ -1,0 +1,61 @@
+"""Questions for a decision model and its answers, in the form that Ollama and Unsloth Desktop share."""
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class Question:
+    """A choice when it has options, a score when it has levels, else a yes or no."""
+
+    name: str
+    wording: str
+    options: Mapping[str, str | None] | None = None
+    """What can be chosen, each with its meaning if the name does not say it."""
+    levels: Sequence[str] | None = None
+    """The meaning of each score from 0 up."""
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """The answer to one question: true for yes, the option chosen, or the score."""
+
+    question: str
+    answer: bool | str | float
+    probabilities: dict[str, float]
+
+
+# From this probability on, the answer is yes.
+YES = 0.5
+
+
+def as_sent(question: Question) -> dict[str, object]:
+    if question.options is not None:
+        return {"type": "choice", "instructions": question.wording, "criteria": dict(question.options)}
+    if question.levels is not None:
+        return {"type": "score", "instructions": question.wording, "criteria": list(question.levels)}
+    return {"type": "noul", "instructions": question.wording}
+
+
+def number(value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
+        raise TypeError
+    return float(value)
+
+
+def verdict(question: Question, told: dict[str, Any]) -> Verdict:
+    """The engine's answer to the question; an answer of another form raises, as in every provider."""
+    if question.options is not None:
+        shares = {name: number(told["probabilities"][name]) for name in question.options}
+        if told["choice"] not in shares:
+            raise LookupError
+        return Verdict(question.name, told["choice"], shares)
+    if question.levels is not None:
+        shares = {
+            level: number(told["probabilities"][str(place)]) for place, level in enumerate(question.levels)
+        }
+        return Verdict(question.name, number(told["score"]), shares)
+    yes = number(told["noul"])
+    return Verdict(question.name, yes >= YES, {"yes": yes, "no": 1 - yes})

@@ -1,11 +1,31 @@
-"""ComfyUI: whether it runs, and the jobs in its queue."""
+"""ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken."""
 
-from switcherooai.providers.engine import Queue, State, ask
+from switcherooai.providers.engine import Cards, EngineError, Queue, State, ask, order
 from switcherooai.settings import Endpoint
+from switcherooai.texts import text
+
+# PyTorch keeps a little memory even with no model loaded.
+KEPT_BYTES = 512 * 1024**2
+
+
+def queue(endpoint: Endpoint) -> Queue:
+    jobs = ask(endpoint, "/queue")
+    return Queue(running=len(jobs["queue_running"]), waiting=len(jobs["queue_pending"]))
 
 
 def status(endpoint: Endpoint) -> State:
     system = ask(endpoint, "/system_stats")["system"]
-    queue = ask(endpoint, "/queue")
-    jobs = Queue(running=len(queue["queue_running"]), waiting=len(queue["queue_pending"]))
-    return State(system.get("comfyui_version"), queue=jobs)
+    return State(system.get("comfyui_version"), queue=queue(endpoint))
+
+
+def cards(endpoint: Endpoint) -> Cards:
+    devices = ask(endpoint, "/system_stats")["devices"]
+    held = tuple(device["name"] for device in devices if device["torch_vram_total"] > KEPT_BYTES)
+    return Cards(working=queue(endpoint) != Queue(0, 0), held=held)
+
+
+def unload(endpoint: Endpoint) -> None:
+    """Free the memory, unless a job came meanwhile. The answer comes before the memory is free."""
+    if queue(endpoint) != Queue(0, 0):
+        raise EngineError(text("engine.working"))
+    order(endpoint, "/free", {"unload_models": True, "free_memory": True})

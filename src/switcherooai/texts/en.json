@@ -46,7 +46,11 @@
     "key_needed": "asks for a key. Set `{keys}`",
     "key_refused": "refuses the key. Correct `{keys}`",
     "http_error": "answered with HTTP error {code}. Check its address in `{addresses}`, or try again later",
-    "unknown_answer": "gave an answer that cannot be read. Check that its address in `{addresses}` is the right one"
+    "unknown_answer": "gave an answer that cannot be read. Check that its address in `{addresses}` is the right one",
+    "working": "is at work on something else, which is left alone. Try again when it is done",
+    "decisions_off": "does not take decisions. Turn its Decision API on in the app, under Settings > API",
+    "not_loaded": "has another model loaded than `{model}`, or none. Load it in the app, whose log says why if it does not load",
+    "no_file": "has this model in no single GGUF file, so its load could download something. Load it in the app, then try again"
   },
   "status": {
     "line": "{name} ({address}): {told}",
@@ -61,5 +65,13 @@
     "endpoint": "endpoint {number}",
     "none_asked": "no engine on this computer is in the settings. To ask one elsewhere, add `--provider`",
     "none": "no model can run now: the engines that answered have none on the disk"
+  },
+  "job": {
+    "not_taken": "did not take the job. The prompt may be too long for the model, or have something that it does not read",
+    "no_credit": "has no credit left on your account. Add some there, or name another model",
+    "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
+    "busy": "is too busy to take the job now. Try again in a while, or name another model",
+    "failed": "could not do the job. Try again, or name another model",
+    "cut": "broke off in the middle of the answer. Try again"
   }
 }

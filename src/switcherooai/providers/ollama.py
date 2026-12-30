@@ -2,19 +2,20 @@
 
 from typing import Any
 
-from switcherooai.providers.engine import Model, State, ask
+from switcherooai.providers.engine import FREE, Cards, Model, State, ask, order
 from switcherooai.settings import Endpoint
 
 CLOUD = "ollama.com"
 
 
+def loaded(endpoint: Endpoint) -> tuple[str, ...]:
+    return tuple(model["name"] for model in ask(endpoint, "/api/ps")["models"])
+
+
 def status(endpoint: Endpoint) -> State:
     version = ask(endpoint, "/api/version")["version"]
-    if endpoint.host == CLOUD:
-        # It gives 0.0.0 as its version, and there is no app whose memory it could tell of.
-        return State()
-    loaded = ask(endpoint, "/api/ps")["models"]
-    return State(version, tuple(model["name"] for model in loaded))
+    # The cloud gives 0.0.0 as its version, and there is no app whose memory it could tell of.
+    return State() if endpoint.host == CLOUD else State(version, loaded(endpoint))
 
 
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
@@ -25,10 +26,24 @@ def abilities(model: dict[str, Any]) -> tuple[str, ...]:
 
 
 def models(endpoint: Endpoint) -> list[Model]:
-    """The models on the disk, without the ones that the app would pass on to the cloud."""
+    """The models on the disk, without the ones that the app would pass on to the cloud.
+
+    The cloud does not say what its own cost.
+    """
     listed = ask(endpoint, "/api/tags")["models"]
+    price = None if endpoint.host == CLOUD else FREE
     return [
-        Model(model["name"], can)
+        Model(model["name"], can, price)
         for model in listed
         if not (model.get("remote_model") or model.get("remote_host")) and (can := abilities(model))
     ]
+
+
+def cards(endpoint: Endpoint) -> Cards:
+    """What it holds; it does not tell whether it works, but lets a model finish before it unloads it."""
+    return Cards(working=False, held=loaded(endpoint))
+
+
+def unload(endpoint: Endpoint) -> None:
+    for name in loaded(endpoint):
+        order(endpoint, "/api/generate", {"model": name, "keep_alive": 0})

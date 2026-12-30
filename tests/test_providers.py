@@ -3,13 +3,14 @@
 import socket
 import time
 from dataclasses import replace
+from decimal import Decimal
 
 import pytest
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
 from switcherooai import settings
 from switcherooai.providers import MODELS, STATUS, ask_each
-from switcherooai.providers.engine import EngineError, Model, Queue, State
+from switcherooai.providers.engine import FREE, EngineError, Model, Price, Queue, State
 from switcherooai.settings import Endpoint
 
 
@@ -66,7 +67,14 @@ def test_openrouter() -> None:
     asked = [Endpoint("openrouter", 1, "http://cloud.example/api", CLOUD_KEY)]
     assert ask_each(asked, STATUS, 10) == [State()]
     assert ask_each(asked, MODELS, 10) == [
-        [Model("maker/reader:free", ("text", "images")), Model("maker/writer", ("text",))]
+        [
+            Model("maker/reader:free", ("text", "images"), FREE),
+            Model(
+                "maker/writer",
+                ("text",),
+                Price(Decimal("0.000001"), Decimal("0.00001"), Decimal(0), free=False),
+            ),
+        ]
     ]
 
 

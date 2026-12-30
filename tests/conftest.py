@@ -1,7 +1,10 @@
 """The fixtures of every test: a settings folder of its own, and stand-ins for the engines."""
 
-from collections.abc import Iterator
+import _thread
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from threading import Thread
 
 import pytest
 from settings_file import write_settings
@@ -47,3 +50,23 @@ def openrouter(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
     with running_engine(dict(OPENROUTER)) as engine:
         monkeypatch.setenv("http_proxy", engine.address)
         yield engine
+
+
+@pytest.fixture
+def interrupt() -> Iterator[Callable[[Callable[[], bool]], None]]:
+    """Ctrl+C, once something has happened: `interrupt(whether_it_has)`."""
+    threads = []
+
+    def when(happened: Callable[[], bool]) -> None:
+        def press() -> None:
+            end = time.monotonic() + 20
+            while not happened() and time.monotonic() < end:
+                time.sleep(0.05)
+            _thread.interrupt_main()
+
+        threads.append(Thread(target=press))
+        threads[-1].start()
+
+    yield when
+    for thread in threads:
+        thread.join()
