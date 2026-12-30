@@ -79,7 +79,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 
 | Option | What it does |
 |---|---|
-| `--model PROVIDER:MODEL` | Runs on this model, as `models` lists it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL` or `DEFAULT_DECISION_MODEL`. |
+| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL` or `DEFAULT_DECISION_MODEL`. |
 | `--endpoint N` | Runs on the provider’s address number N; without it, on the first. |
 | `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
 | `--json` | Prints the result as JSON, for programs. |

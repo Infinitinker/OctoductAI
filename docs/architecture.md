@@ -4,24 +4,48 @@ SwitcherooAI is one small package, `switcherooai`, in `src/switcherooai/`. It as
 
 ## Modules
 
-Each module has one job, and imports run only down this list (the import-linter contracts in `pyproject.toml`):
+`src/switcherooai/`, from the top down:
 
 | Module | Job |
 |---|---|
-| `__main__`, `cli` | The command line: `setup`, `status`, `models`, `chat` and `decide`. It runs them and prints the result. |
-| `arguments`, `reports` | What each command takes, with the files it names read in. What the commands print, as lines or as JSON. |
+| `__main__`, `cli/` | The command line: `setup`, `status`, `models`, `chat` and `decide`. `arguments` is what each command takes, with the files it names read in, and `reports` what the commands print, as lines or as JSON. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
-| `gpu`, `costs` | The lock of the graphics cards and the room on them: the only module that takes the lock and unloads models. What a paid job may cost, and did cost. |
-| `providers` | Which provider answers which question, one question to many endpoints at once, and an answer as it arrives. |
-| `providers.client`, `providers.decisions` | A chat and a decision through the `openai` package, the same for every provider. The form of the questions and answers of a decision. |
-| `providers.ollama`, `providers.unsloth`, `providers.comfyui`, `providers.openrouter` | One provider each: the only place that knows its routes and the form of its answers. None imports another. |
-| `providers.engine` | What the providers share: the request of a question or an order, its errors, and what the answers are made into. |
-| `settings`, `logs` | The `.env` file and the endpoints in it. The lines on standard error. |
-| `folders`, `texts` | Where the settings file and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
+| `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
+| `costs` | What a paid job may cost, and did cost. |
+| `settings` | The `.env` file and the endpoints in it. |
+| `providers/` | The providers, one module each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
+| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, and `errors` what can go wrong. |
+| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and a local server come beside it, over the same `jobs`.
 
-`tests/` holds one file for each module, with the end-to-end tests in `tests/e2e/`, and `tools/` the license check, the drawing of the icon and the pins.
+How the folders are organized:
+
+- **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
+- **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files.
+- **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
+- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands. The end-to-end tests are in `tests/e2e/`.
+- **`tools/`** holds the license check, the drawing of the icon and the pins.
+
+### Import directions
+
+`lint-imports` holds them, each as a contract in `pyproject.toml`:
+
+1. **Imports run only down the layers:** `cli`, `jobs`, then `gpu`, `costs` and `settings`, then `providers`, `asking`, `contract`, `logs`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
+2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
+3. **A provider never imports another.**
+4. **`cli/arguments` and `cli/reports` do not import each other.**
+
+### A new provider
+
+Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat or a decision, how it holds the graphics cards, and how it compares two names of a model. What it leaves out, it does not have. Beside the module it needs:
+
+- its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
+- its two settings in `.env.example`;
+- a line in the tables below and in [terms.md](terms.md), and in both READMEs.
+
+Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up.
 
 ## The command line
 
@@ -58,13 +82,13 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 
 - **Where:** an endpoint on this computer is one at a loopback address or `localhost`; a name such as `engine.localhost` may lead elsewhere, so it does not count. Any other is asked only when `--provider` names its provider, and the app then says that the question leaves the computer.
 - **At the same time:** all endpoints are asked at once, each in a thread of its own, so an engine that does not run costs the others nothing. One limit holds for all of them, 10 s for `status` and 30 s for `models`: what has not answered in full by then is said to be late, and the others are shown. Ctrl+C ends the wait at once.
-- **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. Only `providers.client` imports it, when a job begins.
+- **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. Only `asking/client.py` imports it, when a job begins.
 - **Without detours:** a request to this computer never goes through the system’s proxy, and no redirect is followed, since either would take the key to another address.
 - **Errors:** a message says what the app saw and which setting to look at. What the engine said is left out, since it can quote the key. An answer in a form the provider’s module does not know counts as no answer, never as a wrong one. So does one that repeats the key, or whose version or name of a model is not text for one line, since those are shown.
 
 ## Running a job
 
-1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it.
+1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
 4. **The request** goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.

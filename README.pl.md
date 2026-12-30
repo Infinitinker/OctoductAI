@@ -79,7 +79,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 
 | Opcja | Co robi |
 |---|---|
-| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL` lub `DEFAULT_DECISION_MODEL`. |
+| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models` lub `status`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL` lub `DEFAULT_DECISION_MODEL`. |
 | `--endpoint N` | Wybiera adres dostawcy numer N; bez tej opcji używany jest pierwszy. |
 | `--no-cap` | Uruchamia zadanie także wtedy, gdy jego kosztu nie da się poznać z góry lub gdy przekracza limit. |
 | `--json` | Podaje wynik jako JSON, dla programów. |

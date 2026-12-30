@@ -41,7 +41,7 @@ The commands below need the environment: activate it with `.venv\Scripts\activat
 | `ruff check` | Every rule of Ruff; `pyproject.toml` gives the reason for each one it leaves out. |
 | `ruff format --check` | The formatting. |
 | `mypy` | The types in `src`, `tests` and `tools`, strictly. `mypy --platform linux` reads the code for Linux on Windows, and the other way round. |
-| `lint-imports` | The directions of the imports ([architecture.md](architecture.md#modules)). |
+| `lint-imports` | The directions of the imports ([architecture.md](architecture.md#import-directions)). |
 | `pytest` | The unit tests: no real engine, no key and no network beyond this computer. |
 | `pytest -m e2e` | The end-to-end tests, below. |
 | `python tools/licenses.py` | That every package of the environment has a license on the list in that file. |
