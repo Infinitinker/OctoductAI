@@ -1,12 +1,14 @@
-r"""Where the app's own files are on each system, and who else can read them.
+r"""Where the app's own files are on each system, who else can read them, and the lock of the cards.
 
 The folder is named after the running instance (`app_name`), so that work from source and tests never touch
 the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, `~/.config/<name>` on Linux, or where
-`XDG_CONFIG_HOME` points.
+`XDG_CONFIG_HOME` points. The lock is in the system's temporary folder, one for every instance, since they
+share the graphics cards.
 """
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 from platformdirs import user_config_path
@@ -52,6 +54,16 @@ def settings_dir() -> Path:
 
 def env_file() -> Path:
     return settings_dir() / ".env"
+
+
+def lock_file() -> Path:
+    """The file that a heavy job locks; on Linux, where users share the folder, each has their own."""
+    if folder := e2e_folder():
+        return Path(folder) / "switcherooai.lock"
+    shared = Path(tempfile.gettempdir())
+    if sys.platform == "win32":
+        return shared / "switcherooai.lock"
+    return shared / f"switcherooai-{os.getuid()}.lock"
 
 
 def others_can_read(path: Path) -> bool:

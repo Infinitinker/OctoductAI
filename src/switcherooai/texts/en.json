@@ -73,5 +73,14 @@
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
     "cut": "broke off in the middle of the answer. Try again"
+  },
+  "gpu": {
+    "waiting": "another job is using the graphics cards. This one waits for its turn",
+    "no_lock": "the file `{path}`, which keeps heavy jobs apart, cannot be used: {reason}",
+    "unsure": "{problem}. It may be using the graphics cards, so the job was not started",
+    "unloading": "unloading from {provider}, to make room: {held}",
+    "not_freed": "did not free the graphics cards in time. Unload its model in the app, then try again",
+    "loading": "loading `{model}`, which can take minutes…",
+    "no_memory": "there is too little free memory to load the model. Needed: {needed} GB, free: {free} GB. Close some programs, or choose a smaller model"
   }
 }
