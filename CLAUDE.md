@@ -67,7 +67,7 @@ Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `set
 
 ### Modularity
 
-- Imports run only down the layers in `pyproject.toml`. Every way in, `cli`, `mcp` and `server`, runs its jobs through `jobs`, and a provider never imports another.
+- Imports run only down the layers in `pyproject.toml`. Every way in, `cli`, `mcp` and `server`, runs its jobs through `jobs`, and a provider never imports another. The core asks a provider through `contract/provider.py` and never compares its name; only the list in `providers` imports one.
 - What a new model needs is data, never code: the engines are asked for their models, and a ComfyUI template that needs help gets a line in the table of settings.
 
 ### Portability
