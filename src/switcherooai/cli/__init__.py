@@ -12,9 +12,10 @@ import sys
 from collections.abc import Container
 from pathlib import Path
 
-from switcherooai import jobs, reports
-from switcherooai.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
+from switcherooai import jobs
 from switcherooai.asking.waiting import ask_each
+from switcherooai.cli import reports
+from switcherooai.cli.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
 from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import EngineError, JobError
 from switcherooai.contract.provider import DECISIONS, TEXT

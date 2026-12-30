@@ -72,7 +72,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
-"src/switcherooai/cli.py" = ["T201"]
+"src/switcherooai/cli/__init__.py" = ["T201"]
 # INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
 "tools/*.py" = ["INP001", "T201"]
 # INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
@@ -107,7 +107,6 @@ type = "layers"
 layers = [
     "switcherooai.__main__",
     "switcherooai.cli",
-    "switcherooai.arguments | switcherooai.reports",
     "switcherooai.jobs",
     "switcherooai.gpu | switcherooai.costs | switcherooai.settings",
     "switcherooai.providers",
@@ -127,3 +126,8 @@ name = "The core knows no provider: only the list of the providers imports them"
 type = "protected"
 protected_modules = ["switcherooai.providers.*"]
 allowed_importers = ["switcherooai.providers"]
+
+[[tool.importlinter.contracts]]
+name = "What the command line is given and what it prints know nothing of each other"
+type = "independence"
+modules = ["switcherooai.cli.arguments", "switcherooai.cli.reports"]
