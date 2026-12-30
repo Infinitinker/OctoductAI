@@ -12,18 +12,11 @@ from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, Stream, answer_of
 
 from switcherooai import gpu
 from switcherooai.cli import main
-from switcherooai.logs import log
 
 CLOUD = "http://cloud.example/api"
 CHAT = "/v1/chat/completions"
 CLOUD_CHAT = "/api/v1/chat/completions"
 DECIDE = "/v1/systemone"
-
-
-@pytest.fixture(autouse=True)
-def fresh_logger(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give each test a handler for its own standard error."""
-    monkeypatch.setattr(log, "handlers", [])
 
 
 @pytest.fixture

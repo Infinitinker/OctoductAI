@@ -15,7 +15,6 @@ from switcherooai.contract.endpoint import Endpoint
 from switcherooai.contract.errors import JobError
 from switcherooai.contract.provider import TEXT, Load, Messages, OnCards, Options, Provider
 from switcherooai.folders import lock_file
-from switcherooai.logs import log
 from switcherooai.providers import PROVIDERS
 from switcherooai.settings import load_settings
 
@@ -59,7 +58,6 @@ def made_up(monkeypatch: pytest.MonkeyPatch, ollama: Engine) -> MadeUp:
     cards = OnCards(engine.look, engine.unload, engine.load)
     provider = Provider("made-up", engine.status, engine.models, chat=engine.chat, cards=cards)
     monkeypatch.setitem(PROVIDERS, provider.name, provider)
-    monkeypatch.setattr(log, "handlers", [])
     names = {"MADE-UP_BASE_URLS": "http://127.0.0.1:9", "MADE-UP_API_KEYS": ""}
     write_settings(OLLAMA_BASE_URLS=ollama.address, **names)
     return engine

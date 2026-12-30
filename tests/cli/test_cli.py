@@ -12,16 +12,9 @@ from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 from switcherooai import cli
 from switcherooai.cli import main
 from switcherooai.folders import env_file
-from switcherooai.logs import log
 
 CLOUD = "http://cloud.example/api"
 NOT_ASKED = "not asked, since it is not on this computer. To ask it, add"
-
-
-@pytest.fixture(autouse=True)
-def fresh_logger(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give each test a handler for its own standard error."""
-    monkeypatch.setattr(log, "handlers", [])
 
 
 def test_setup_makes_the_settings_file_and_says_where_it_is(capsys: pytest.CaptureFixture[str]) -> None:

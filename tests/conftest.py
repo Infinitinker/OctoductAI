@@ -12,6 +12,7 @@ from settings_file import write_settings
 from stand_in_engine import COMFYUI, OLLAMA, OPENROUTER, UNSLOTH, Engine, running_engine
 
 from switcherooai import folders
+from switcherooai.logs import log
 
 
 @pytest.fixture(autouse=True)
@@ -25,6 +26,12 @@ def nothing_of_the_user(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None
         monkeypatch.delenv(name, raising=False)
         monkeypatch.delenv(name.upper(), raising=False)
     write_settings()
+
+
+@pytest.fixture(autouse=True)
+def fresh_logger(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give each test a handler for its own standard error."""
+    monkeypatch.setattr(log, "handlers", [])
 
 
 @pytest.fixture
