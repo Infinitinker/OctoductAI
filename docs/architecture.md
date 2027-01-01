@@ -101,7 +101,7 @@ A request to an engine on this computer has no limit of time, since the model ma
 One heavy job at a time runs on this computer. A job takes the lock, or says that it waits and tries again until the lock is free. The system frees it when the program that holds it ends, however it ends. Under the lock:
 
 1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One whose address takes no connection is not there. One that runs and does not tell, as when it refuses the key or breaks off, may be using the cards, so the job is refused as well.
-2. The other engines unload what they hold, and the app looks until nothing is held. Unsloth Desktop, which loads one text model at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
+2. The other engines unload what they hold, and the app looks until nothing is held. ComfyUI, which does not tell all that it holds, is asked to free the cards whenever a model has to be loaded elsewhere. Unsloth Desktop, which loads one text model at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
 3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
 
 The model stays loaded when the job ends, so the next job on it starts at once. Ctrl+C during a load cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
@@ -110,7 +110,7 @@ The model stays loaded when the job ends, so the next job on it starts at once. 
 |---|---|---|---|
 | Ollama | does not tell; it lets a model finish before it unloads it | `/api/ps` | `/api/generate` with `keep_alive` 0 |
 | Unsloth Desktop | an answer, a picture, a video, a training or a load that goes on | every loaded model, of any kind | `/v1/unload`, and a route for each other kind; never by force |
-| ComfyUI | a job in its queue | more than 512 MB reserved by PyTorch on a card | `/free`, after one more look at the queue; the answer comes before the memory is free |
+| ComfyUI | a job in its queue | more than 512 MB reserved by PyTorch on a card; it loads most models in another way, which it does not tell | `/free`, after one more look at the queue; the answer comes before the memory is free, so the app waits until no more comes free for a second |
 
 **A load never downloads.** Unsloth Desktop is given the path of the model’s GGUF file, which it only opens; given a name, it may fetch what is missing. A model in no single GGUF file is refused, and runs only when the user has loaded it in the app. A decision model of Unsloth Desktop runs when the app says that all of it is on the disk.
 

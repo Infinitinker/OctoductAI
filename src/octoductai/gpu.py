@@ -65,10 +65,13 @@ def look(engines: Mapping[Endpoint, OnCards]) -> dict[Endpoint, Cards]:
 
 
 def make_room(engines: Mapping[Endpoint, OnCards], found: Mapping[Endpoint, Cards]) -> None:
-    """Have the engines that were found to hold something unload it, and wait until they did."""
-    holding = {endpoint: engines[endpoint] for endpoint, cards in found.items() if cards.held}
-    for endpoint in holding:
-        log.info(text("gpu.unloading", provider=endpoint.provider, held=", ".join(found[endpoint].held)))
+    """Have these engines unload what they hold, and wait until they did."""
+    holding = {endpoint: engines[endpoint] for endpoint in found}
+    for endpoint, cards in found.items():
+        if cards.held:
+            log.info(text("gpu.unloading", provider=endpoint.provider, held=", ".join(cards.held)))
+        else:
+            log.info(text("gpu.freeing", provider=endpoint.provider))
     answers = ask_each([*holding], lambda one: holding[one].unload(one), FREE_SECONDS)
     for endpoint, told in zip(holding, answers, strict=True):
         if isinstance(told, EngineError):
@@ -119,7 +122,10 @@ def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], service
     order = provider.cards.load if provider.cards else None
     if loaded or not order:
         found.pop(endpoint, None)
-    make_room(on_cards, found)
+    # A model that is loaded has its room already, so what may be there beside it is no matter.
+    make_room(
+        on_cards, {one: cards for one, cards in found.items() if cards.held or (cards.unsure and not loaded)}
+    )
     if loaded:
         return
     log.info(text("gpu.loading", model=model))

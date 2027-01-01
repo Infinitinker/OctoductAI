@@ -17,6 +17,7 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import TEXT
 from octoductai.folders import lock_file
+from octoductai.providers import comfyui as comfyui_provider
 
 HOLDER = """
 import sys, time
@@ -108,11 +109,8 @@ def test_the_other_engines_make_room_and_the_model_is_loaded_from_its_file(
 ) -> None:
     in_ollama = holding_ollama(ollama, "small:latest", "judge:latest")
     in_unsloth = holding_unsloth(unsloth, "maker/whole-GGUF")
-    device = {"name": "card", "torch_vram_total": 8 * 1024**3}
-    # The memory is free only at the third look after the order.
-    left = iter([device, device, device, {**device, "torch_vram_total": 1}])
     comfyui.answers |= {
-        "/system_stats": lambda _: {"devices": [next(left)]},
+        "/system_stats": {"devices": [{"name": "card", "torch_vram_total": 1, "vram_free": 1}]},
         "/queue": {"queue_running": [], "queue_pending": []},
         "/free": {},
     }
@@ -122,13 +120,42 @@ def test_the_other_engines_make_room_and_the_model_is_loaded_from_its_file(
     gpu.prepare(own, "maker/plain-GGUF", engines, TEXT)
     assert in_ollama == []
     assert in_unsloth == ["maker/plain-GGUF"]
-    assert next(left, None) is None
     assert comfyui.sent == [("/free", {"unload_models": True, "free_memory": True})]
     assert orders(unsloth) == ["/v1/unload", "/v1/load"]
     _, order = unsloth.sent[-1]
     assert order["model_path"] == "/models/plain-Q4.gguf"
     assert order["require_idle"] is True
     assert "force_cancel_active" not in str(unsloth.sent)
+
+
+def test_the_job_waits_until_no_more_memory_of_comfyui_comes_free(
+    ollama: Engine, comfyui: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(comfyui_provider, "SETTLED_SECONDS", 0.3)
+    monkeypatch.setattr(comfyui_provider, "STEP_SECONDS", 0.01)
+    holding_ollama(ollama)
+    # ComfyUI counts none of this as its own, and frees it in steps.
+    free = iter([1, 1, 2, 2, 3])
+    last = [0]
+
+    def stats(_: object) -> object:
+        last[0] = next(free, 4)
+        return {"devices": [{"name": "card", "torch_vram_total": 1, "vram_free": last[0]}]}
+
+    comfyui.answers |= {
+        "/system_stats": stats,
+        "/queue": {"queue_running": [], "queue_pending": []},
+        "/free": {},
+    }
+    own = endpoint("ollama", ollama)
+    engines = [own, endpoint("comfyui", comfyui)]
+    gpu.prepare(own, "small:latest", engines, TEXT)
+    assert orders(comfyui) == ["/free"]
+    assert last == [4]
+    # A model that is there has its room, so what ComfyUI may hold stays.
+    holding_ollama(ollama, "small:latest")
+    gpu.prepare(own, "small:latest", engines, TEXT)
+    assert orders(comfyui) == ["/free"]
 
 
 def test_a_model_that_is_loaded_stays(ollama: Engine, unsloth: Engine) -> None:

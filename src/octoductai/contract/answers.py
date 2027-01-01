@@ -47,6 +47,8 @@ class Cards:
 
     working: bool
     held: tuple[str, ...]
+    unsure: bool = False
+    """Whether it may hold more than it tells."""
 
     def __post_init__(self) -> None:
         """Hold what will be shown to one line of text."""
