@@ -9,6 +9,12 @@
   Runs a chat or a decision on the model you choose, on this computer or in the cloud, makes images in ComfyUI, and shows which engines answer and which models you can run now.
 </p>
 
+<p align="center">
+  <a href="https://github.com/Infinitinker/OctoductAI/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/Infinitinker/OctoductAI/checks.yml?branch=main&label=checks" alt="Checks on main"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-555" alt="Platform: Windows and Linux">
+</p>
+
 English · [Polski](README.pl.md)
 
 You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all, for you and for the AI agents that work for you.
@@ -42,7 +48,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs programs written in Python and brings Python itself where it is missing:
    - Windows: `winget install --id=astral-sh.uv -e`
    - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-2. Install OctoductAI, in a new terminal. Its repository is private, so git must be signed in to a GitHub account that may open it: `gh auth login`, from the [GitHub CLI](https://cli.github.com/), does that once.
+2. Install OctoductAI, in a new terminal:
    ```text
    uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
@@ -214,8 +220,38 @@ No. OctoductAI talks only to the addresses in your settings, and to pypi.org whe
 - Windows: `%LOCALAPPDATA%\OctoductAI`, which holds both
 - Linux: `~/.config/OctoductAI` with the settings and keys, and `~/.local/share/OctoductAI` with comfy-cli
 
+## Contributing
+
+Support for more AI services, fixes and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<!-- shared-start [public]: the text up to shared-end is the same in every project; change it only where all projects change together. -->
+
+Found a security problem? Please report it privately, as [SECURITY.md](SECURITY.md) describes.
+
+Further documentation:
+
+<!-- shared-end -->
+
+- [docs/architecture.md](docs/architecture.md): how OctoductAI is built
+- [docs/development.md](docs/development.md): setting up from source, running it, and the checks and tests
+
+## Support
+
+OctoductAI is free, with no ads and no tracking. If it helps you, you can buy me a coffee:
+
+<!-- shared-start [public]: the text up to shared-end is the same in every project; change it only where all projects change together. -->
+
+<p>
+  <a href="https://ko-fi.com/infinitinker"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
+  <a href="https://buycoffee.to/infinitinker"><img src="https://img.shields.io/badge/buycoffee.to-support-FFB400" alt="Support on buycoffee.to"></a>
+</p>
+
+Ko-fi takes cards and PayPal; buycoffee.to suits supporters in Poland, with BLIK and Polish bank transfers.
+
+<!-- shared-end -->
+
 ## License
 
 Copyright (c) 2026 Infinitinker. OctoductAI is free software under the GNU General Public License, version 3 or later: see [LICENSE](LICENSE).
 
-How it is built is in [docs/architecture.md](docs/architecture.md), and how to work on it in [docs/development.md](docs/development.md). Pull requests go to the `dev` branch.
+OctoductAI is not affiliated with or endorsed by the makers of the engines, services and programs it works with, nor connected with other products and companies named Octoduct. All names and trademarks belong to their owners.

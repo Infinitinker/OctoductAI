@@ -1,0 +1,42 @@
+# shared-start [public]: the text up to shared-end is the same in every project; change it only where all projects change together.
+name: Bug report
+description: Something in OctoductAI does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+# shared-end
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran and everything it printed. Take out your prompt, a key or anything else you'd rather not share.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OctoductAI version
+      description: What `octoductai --version` prints, or the commit if you run it from source.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine
+      description: Which engine or service it is about, and its version, as `octoductai status` shows them.
+      placeholder: "Ollama 0.31.2"
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: "Windows 11 24H2, or Ubuntu 26.04"
+    validations:
+      required: true

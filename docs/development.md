@@ -8,7 +8,12 @@ How to set up OctoductAI from source, run it, and run the checks and tests that 
 
 ## Setup
 
-Python 3.13 and git.
+You need Python 3.13 and git. Work starts from the branch `dev`:
+
+```text
+git clone --branch dev https://github.com/Infinitinker/OctoductAI
+cd OctoductAI
+```
 
 Windows:
 
