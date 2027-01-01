@@ -83,6 +83,10 @@
     "no_environment": "{name} could not be installed: Python could not make an environment for it. On Ubuntu and Debian, install the package `python3-venv`, then try again",
     "not_installed": "{name} could not be installed: its download did not end as it should. Check the connection to pypi.org, then try again",
     "not_sound": "{name} was installed, but does not start, so it was removed. Try again",
+    "hangs": "{name} did not finish within {seconds} s, so it was stopped. Try again when the computer is less busy; if that does not help, `octoductai setup --install {name}` repairs it",
+    "install_too_slow": "{name} could not be installed within {minutes} minutes, so the install was stopped. Check the connection to pypi.org, then try again",
+    "in_use": "{name} is being installed, or used by another job, and did not become free in time. Try again in a while",
+    "no_lock": "the file `{path}`, which keeps {name} from being installed while it is used, cannot be used: {reason}",
     "not_written": "{name} could not be installed in `{path}`: {reason}"
   },
   "settings": {

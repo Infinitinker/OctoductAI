@@ -3,6 +3,7 @@
 import math
 import time
 from collections.abc import Callable, Iterator, Sequence
+from functools import partial
 from threading import Thread
 
 from octoductai.asking.http import unknown_answer
@@ -25,24 +26,22 @@ def answer[T](endpoint: Endpoint, question: Callable[[Endpoint], T]) -> T | Engi
         return unknown_answer(endpoint)
 
 
-def ask_each[T](
-    endpoints: Sequence[Endpoint], question: Callable[[Endpoint], T], seconds: float
-) -> list[T | EngineError]:
-    """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
+def at_once[T](calls: Sequence[Callable[[], T]], seconds: float = math.inf) -> dict[int, T]:
+    """What the calls give, by their place, all made at the same time; one that takes longer is left out.
 
-    The threads are daemons, so neither a slow engine nor Ctrl+C has to wait for them. An error that `answer`
-    does not know is a fault of the app: it is raised here, as if there were no threads.
+    The threads are daemons, so neither a slow call nor Ctrl+C has to wait for them. An error in one is
+    raised here, as if there were no threads.
     """
-    answers: dict[Endpoint, T | EngineError] = {}
+    given: dict[int, T] = {}
     faults: list[Exception] = []
 
-    def keep(endpoint: Endpoint) -> None:
+    def keep(place: int) -> None:
         try:
-            answers[endpoint] = answer(endpoint, question)
+            given[place] = calls[place]()
         except Exception as fault:  # noqa: BLE001 - raised below
             faults.append(fault)
 
-    threads = [Thread(target=keep, args=(endpoint,), daemon=True) for endpoint in endpoints]
+    threads = [Thread(target=keep, args=(place,), daemon=True) for place in range(len(calls))]
     for thread in threads:
         thread.start()
     end = time.monotonic() + seconds
@@ -52,10 +51,20 @@ def ask_each[T](
     if faults:
         raise faults[0]
     # A copy, since one that is late may still come.
-    told = answers.copy()
+    return given.copy()
+
+
+def ask_each[T](
+    endpoints: Sequence[Endpoint], question: Callable[[Endpoint], T], seconds: float
+) -> list[T | EngineError]:
+    """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
+
+    An error that `answer` does not know is a fault of the app, and comes out as what it is.
+    """
+    told = at_once([partial(answer, endpoint, question) for endpoint in endpoints], seconds)
     return [
-        told[endpoint] if endpoint in told else EngineError(text("engine.timed_out", seconds=seconds))
-        for endpoint in endpoints
+        told[place] if place in told else EngineError(text("engine.timed_out", seconds=seconds))
+        for place in range(len(endpoints))
     ]
 
 

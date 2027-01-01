@@ -4,8 +4,12 @@ import os
 import subprocess
 import sys
 import time
+import venv
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
+from threading import Thread
 
 import pytest
 from stand_in_engine import LOCAL_KEY
@@ -46,6 +50,12 @@ def helper(tmp_path: Path) -> Environment:
     pins = tmp_path / "pins.txt"
     pins.write_text("# nothing\n", encoding="utf-8")
     return Environment("helper", "this", pins)
+
+
+def make_quickly(helper: Environment) -> None:
+    """What an install comes to, without the seconds that pip takes."""
+    venv.create(helper.folder, with_pip=False)
+    helper.mark.write_text(helper.made_from, encoding="utf-8")
 
 
 def test_a_program_gets_its_files_and_an_empty_home_that_is_gone_afterwards() -> None:
@@ -134,6 +144,56 @@ def test_ctrl_c_during_an_install_leaves_nothing(
         helper.install()
     assert not helper.installed()
     assert not helper.folder.exists()
+
+
+def test_a_helper_that_hangs_is_ended(helper: Environment) -> None:
+    make_quickly(helper)
+    [packages] = helper.folder.glob("[Ll]ib/**/site-packages")
+    (packages / "hanging.py").write_text("import time; time.sleep(60)", encoding="utf-8")
+    start = time.monotonic()
+    with pytest.raises(JobError, match="helper did not finish within 1 s"):
+        replace(helper, module="hanging").run("--version", seconds=1)
+    assert time.monotonic() - start < 30
+    assert not programs.running
+
+
+def test_an_install_that_takes_too_long_leaves_nothing(
+    helper: Environment, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(programs, "INSTALL_SECONDS", 0.3)
+    with pytest.raises(JobError, match="could not be installed within"):
+        helper.install()
+    assert not helper.folder.exists()
+    assert not programs.running
+
+
+def test_two_installs_at_once_make_it_once(helper: Environment, monkeypatch: pytest.MonkeyPatch) -> None:
+    made = []
+
+    def fill(one: Environment) -> None:
+        made.append(one)
+        make_quickly(one)
+
+    monkeypatch.setattr(Environment, "fill", fill)
+    installs = [Thread(target=helper.install) for _ in range(2)]
+    for install in installs:
+        install.start()
+    for install in installs:
+        install.join()
+    assert made == [helper]
+    assert helper.sound()
+
+
+def test_an_install_waits_for_a_use_of_the_helper(
+    helper: Environment, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_quickly(helper)
+    helper.mark.unlink()
+    monkeypatch.setattr(programs, "INSTALL_SECONDS", 0.3)
+    with helper.held(0), ThreadPoolExecutor() as other:
+        with pytest.raises(JobError, match="did not become free in time"):
+            other.submit(helper.install).result()
+        assert helper.python.exists()
 
 
 def test_a_folder_that_cannot_be_written_is_said(helper: Environment) -> None:

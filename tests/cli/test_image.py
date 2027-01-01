@@ -16,6 +16,7 @@ from stand_in_engine import LOCAL_KEY, Engine
 from octoductai import jobs
 from octoductai.cli import files, main
 from octoductai.contract.errors import EngineError
+from octoductai.providers.comfyui import comfy_cli as provider
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.providers.comfyui.images import Painting
 
@@ -263,6 +264,17 @@ def test_a_comfy_cli_that_does_not_start_is_not_the_fault_of_the_model(
     [line] = said.err.splitlines()
     assert "comfy-cli for images, which is installed but does not start" in line
     assert "Run `octoductai setup`, which repairs it" in line
+    assert painter.orders == []
+
+
+def test_a_comfy_cli_that_hangs_ends_the_job_with_a_reason(
+    painter: ComfyUI, comfy_cli: Path, capfd: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(provider, "CONVERT_SECONDS", 1)
+    (comfy_cli.parent / "comfy_cli.py").write_text("import time; time.sleep(60)", encoding="utf-8")
+    assert main(["image", PROMPT]) == 1
+    [line] = capfd.readouterr().err.splitlines()
+    assert "comfy-cli did not finish within 1 s, so it was stopped" in line
     assert painter.orders == []
 
 

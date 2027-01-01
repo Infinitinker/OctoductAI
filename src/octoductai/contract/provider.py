@@ -96,8 +96,9 @@ class Helper:
     installed: Callable[[], bool]
     """Whether it is there, as far as a quick look tells."""
     sound: Callable[[], bool]
-    """Whether it is there, whole, and starts."""
+    """Whether it is there, whole, and starts; one that hangs is a `JobError`."""
     install: Callable[[], None]
+    """Installs or repairs it, unless it is sound by then."""
 
 
 @dataclass(frozen=True)

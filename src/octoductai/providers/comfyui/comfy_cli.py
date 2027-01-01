@@ -5,11 +5,12 @@ a prompt: the app puts that in afterwards, and orders the job itself. Both calls
 """
 
 import json
+from functools import partial
 from pathlib import Path
-from threading import Thread
 from typing import Any
 from urllib.parse import urlsplit
 
+from octoductai.asking.waiting import at_once
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import Helper
@@ -24,6 +25,8 @@ HELPER = Helper(
     COMFY_CLI.name, text("helper.comfy_cli"), COMFY_CLI.installed, COMFY_CLI.sound, COMFY_CLI.install
 )
 FILE = "template.json"
+# It takes two or three seconds, and a cold start on a slow disk many more.
+CONVERT_SECONDS = 120
 
 
 def check_installed() -> None:
@@ -36,7 +39,13 @@ def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
     at = urlsplit(endpoint.address)
     where = ("--host", at.hostname or "", "--port", str(at.port or 80))
     try:
-        _, answer = COMFY_CLI.run(*("--json", "--where", "local"), *command, *where, files={FILE: template})
+        _, answer = COMFY_CLI.run(
+            *("--json", "--where", "local"),
+            *command,
+            *where,
+            files={FILE: template},
+            seconds=CONVERT_SECONDS,
+        )
         said = json.loads(answer)
         return dict(said["data"]) if said["ok"] else {}
     except (OSError, LookupError, TypeError, ValueError):
@@ -45,27 +54,22 @@ def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
 
 def convert(endpoint: Endpoint, name: str, template: object) -> Graph:
     """The template as a graph that ComfyUI runs; one that would cost money is refused."""
-    content = json.dumps(template).encode()
-    asked = {
-        "graph": ("run", "--workflow", FILE, "--print-prompt"),
-        "check": ("workflow", "validate", "--workflow", FILE),
-    }
-    answers: dict[str, dict[str, Any]] = {}
-
-    def keep(part: str) -> None:
-        answers[part] = told(endpoint, content, *asked[part])
-
-    # Each call takes about two seconds to start, so both go at once; as daemons, they hold up no Ctrl+C.
-    threads = [Thread(target=keep, args=(part,), daemon=True) for part in asked]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
-    graph, check = answers.get("graph", {}).get("prompt"), answers.get("check", {})
-    if not graph or check.get("spends_credits") not in {True, False}:
+    asked = partial(told, endpoint, json.dumps(template).encode())
+    # Each call takes about two seconds to start, so both go at once.
+    calls = (
+        partial(asked, "run", "--workflow", FILE, "--print-prompt"),
+        partial(asked, "workflow", "validate", "--workflow", FILE),
+    )
+    with COMFY_CLI.held(CONVERT_SECONDS):
+        # An install that held it until now may have ended without one.
+        check_installed()
+        answers = at_once(calls)
+        graph, check = answers[0].get("prompt") or {}, answers[1]
+        converted = bool(graph) and check.get("spends_credits") in {True, False}
         # The same look by which `setup` decides to repair it, so the advice always helps.
-        if not COMFY_CLI.sound():
+        if not converted and not COMFY_CLI.sound():
             raise EngineError(text("helper.broken", name=COMFY_CLI.name))
+    if not converted:
         raise EngineError(text("image.not_converted", model=name))
     if check["spends_credits"] or check.get("partner_nodes"):
         raise EngineError(text("image.paid", model=name))

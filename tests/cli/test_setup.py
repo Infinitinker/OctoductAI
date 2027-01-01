@@ -8,6 +8,7 @@ import pytest
 
 from octoductai import jobs
 from octoductai.cli import main
+from octoductai.contract.errors import JobError
 from octoductai.contract.provider import Helper
 
 
@@ -51,6 +52,19 @@ def test_the_option_is_the_consent_and_a_whole_one_stays(
     assert main(["setup", "--install", "comfy-cli"]) == 0
     assert helper == ["installed"]
     assert "comfy-cli is installed and whole" in capsys.readouterr().err
+
+
+def test_one_that_hangs_can_be_repaired(
+    helper: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def hangs() -> bool:
+        raise JobError("it hangs")
+
+    [one] = jobs.with_helpers()
+    monkeypatch.setattr(jobs, "with_helpers", lambda: [replace(one, sound=hangs)])
+    assert main(["setup", "--install", "comfy-cli"]) == 0
+    assert "it hangs" in capsys.readouterr().err
+    assert helper == ["installed"]
 
 
 @pytest.mark.parametrize(("answer", "agreed"), [("y\n", True), ("YES\n", True), ("\n", False), ("", False)])

@@ -67,9 +67,13 @@ def set_the_app_up(env: Path | None, install: Container[str]) -> int:
     path, new = make_env(env)
     log.info(text("setup.made", path=path) if new else text("setup.kept", path=path))
     for helper in jobs.with_helpers():
-        if helper.sound():
-            log.info(text("setup.helper_there", name=helper.name))
-            continue
+        try:
+            if helper.sound():
+                log.info(text("setup.helper_there", name=helper.name))
+                continue
+        except JobError as hangs:
+            # An install is the repair for that too.
+            log.warning(str(hangs))
         log.info(helper.about)
         if helper.name in install or agreed(helper):
             log.info(text("setup.installing", name=helper.name))
