@@ -1,15 +1,19 @@
-"""The files that a job makes: where they go, and that none is ever written over."""
+"""The files that a job makes: where they go, that there is room, and that none is ever written over."""
 
 from collections.abc import Sequence
+from contextlib import suppress
 from datetime import datetime
 from itertools import count
 from pathlib import Path
+from tempfile import TemporaryFile
 
 from octoductai.contract.errors import JobError
 from octoductai.jobs import WrongCommandError
 from octoductai.texts import text
 
 SUFFIX = ".png"
+# More than an image takes.
+ROOM_BYTES = 32 * 1024**2
 
 
 def image_path(given: Path | None) -> Path:
@@ -25,16 +29,37 @@ def image_path(given: Path | None) -> Path:
     return given
 
 
+def check_room(path: Path) -> None:
+    """Try, before the job, to write into the folder: what it makes would be lost if that did not work."""
+    folder = path.absolute().parent
+    try:
+        with TemporaryFile(dir=folder) as file:
+            file.write(bytes(ROOM_BYTES))
+    except OSError as error:
+        raise JobError(text("image.no_room", path=folder, reason=error.strerror)) from None
+
+
 def write_new(path: Path, content: bytes) -> Path:
-    """Write the file, under the next free name when something has this one by now; gives its whole path."""
+    """Write the file, under the next free name when something has this one by now; gives its whole path.
+
+    One that could not be written whole is taken away again.
+    """
     for number in count(1):
         free = path if number == 1 else path.with_stem(f"{path.stem}-{number}")
         try:
-            with free.open("xb") as file:
-                file.write(content)
+            file = free.open("xb")
         except FileExistsError:
             continue
         except OSError as error:
+            raise JobError(text("image.not_written", path=free, reason=error.strerror)) from None
+        try:
+            with file:
+                file.write(content)
+        except BaseException as error:
+            with suppress(OSError):
+                free.unlink()
+            if not isinstance(error, OSError):
+                raise
             raise JobError(text("image.not_written", path=free, reason=error.strerror)) from None
         return free.absolute()
     raise AssertionError

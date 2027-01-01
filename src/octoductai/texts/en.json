@@ -153,6 +153,7 @@
     "more_pictures": "needs more than one picture for this model. Name another one",
     "gone": "no longer has this job: something took it out of the queue. Try again",
     "not_made": "could not make the image, or was stopped. Its own log says why",
+    "no_room": "no image can be written to the folder `{path}`: {reason}. Choose another one with `--output`, or make room there",
     "not_written": "the image could not be written to `{path}`: {reason}",
     "seed": "the seed was {seed}. The same prompt with `--seed {seed}` makes the same picture"
   },

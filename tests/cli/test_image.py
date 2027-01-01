@@ -1,10 +1,12 @@
 """image: a picture from a prompt or from another picture, and what is left of the job when it is over."""
 
+import errno
 import io
 import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from settings_file import write_settings
@@ -12,7 +14,7 @@ from stand_in_comfyui import EDIT, INFOS, JOB, PAINT, PICTURE, PNG, ComfyUI, nod
 from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import jobs
-from octoductai.cli import main
+from octoductai.cli import files, main
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.providers.comfyui.images import Painting
@@ -127,6 +129,46 @@ def test_no_file_is_ever_written_over(painter: ComfyUI, capsys: pytest.CaptureFi
     assert capsys.readouterr().out == f"{Path('new-2.png').absolute()}\n"
     assert (there.read_bytes(), Path("new.png").read_bytes()) == (b"old", b"came")
     assert Path("new-2.png").read_bytes() == PICTURE
+
+
+class Full(io.BytesIO):
+    """A file on a disk that has no more room."""
+
+    def write(self, _: object) -> int:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_folder_that_takes_no_image_is_said_before_the_job(
+    painter: ComfyUI, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(files, "TemporaryFile", lambda **_: Full())
+    assert main(["image", "Hi", "--output", "boat.png"]) == 1
+    assert "no image can be written to the folder" in capsys.readouterr().err
+    assert painter.orders == []
+
+
+@pytest.mark.usefixtures("comfy_cli", "painter")
+def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened = Path.open
+
+    def full(path: Path, *arguments: Any, **options: Any) -> object:  # noqa: ANN401 - as `Path.open`
+        file = opened(path, *arguments, **options)
+        if path.name != "boat.png":
+            return file
+        with file:
+            file.write(b"part")
+        return Full()
+
+    monkeypatch.setattr(Path, "open", full)
+    assert main(["image", "Hi", "--seed", "7", "--output", "boat.png"]) == 1
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert "the seed was 7" in said.err
+    assert "could not be written to `boat.png`: No space left on device" in said.err
+    assert list(Path.cwd().iterdir()) == []
 
 
 @pytest.mark.usefixtures("comfy_cli")

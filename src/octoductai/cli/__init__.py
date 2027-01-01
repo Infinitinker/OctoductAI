@@ -26,7 +26,7 @@ from octoductai.cli.arguments import (
     questions_of,
     text_of,
 )
-from octoductai.cli.files import image_path, write_images
+from octoductai.cli.files import check_room, image_path, write_images
 from octoductai.cli.signals import EndedBySignal, signals_end_the_app
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
@@ -170,11 +170,15 @@ def show_image(settings: Settings, args: argparse.Namespace) -> int:
     """Print the path of the image, or of each, when the model makes several."""
     where = jobs.place(settings, args.model, None, IMAGES)
     path, prompt = image_path(args.output), image_prompt_of(args)
+    check_room(path)
     images, seed = jobs.image(settings, where, prompt)
-    files = write_images(path, images)
-    print(reports.image_json(where, files, seed) if args.json else "\n".join(map(str, files)))
-    if seed is not None:
-        log.info(text("image.seed", seed=seed))
+    try:
+        files = write_images(path, images)
+        print(reports.image_json(where, files, seed) if args.json else "\n".join(map(str, files)))
+    finally:
+        # Also when the image could not be written: with its seed it can be made again.
+        if seed is not None:
+            log.info(text("image.seed", seed=seed))
     return 0
 
 
