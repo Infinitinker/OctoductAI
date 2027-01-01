@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "octoductai"
-version = "0.1.0"
+version = "0.2.0"
 description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, makes images in ComfyUI, and shows which engines answer and which models you can run now."
 readme = "README.md"
 license = "GPL-3.0-or-later"
