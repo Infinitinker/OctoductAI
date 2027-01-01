@@ -8,7 +8,12 @@ How to set up OctoductAI from source, run it, and run the checks and tests that 
 
 ## Setup
 
-Python 3.13 and git.
+You need Python 3.13 and git. Work starts from the branch `dev`:
+
+```text
+git clone --branch dev https://github.com/Infinitinker/OctoductAI
+cd OctoductAI
+```
 
 Windows:
 
@@ -32,7 +37,7 @@ The commands below need the environment: activate it with `.venv\Scripts\activat
 
 ## Running from source
 
-`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then OctoductAI Dev, with a settings folder of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file.
+`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then OctoductAI Dev, with folders of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file and offers to install comfy-cli for it.
 
 ## Checks
 
@@ -70,17 +75,22 @@ A placeholder is a name, never a position, since another language may need anoth
 
 ## Tests
 
-No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
+No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
 
-`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
+`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job. `tests/guard/` lets a test, and the programs that it starts, ask only the ports of its stand-ins: any other address fails the test.
 
-The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel, installs it as a user gets it, not in editable mode, and checks that it takes itself for the installed app.
+The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel and installs it as a user gets it, with its dependencies into a new environment, then runs its command there. It is the only test that uses the network, to fetch those packages from pypi.org.
 
-What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `chat` and `decide` on a model that is there.
+What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `chat`, `decide` and `image` on a model that is there.
 
 ## Pinned versions
 
 - **Python packages:** `pyproject.toml` names what the project needs, `tools/constraints.txt` pins every package with everything it depends on, for both systems, and pip-audit too. To refresh them: install into a new environment without `-c`, on Windows and on Linux, write the versions down, install again with the file, then run the checks, and commit it all as one `build:` commit. They have no schedule: refresh them when `Advisories` reports a package. The versions of `hatchling` and `editables` in `pyproject.toml` move with the file.
+- **comfy-cli:** `src/octoductai/providers/comfyui/comfy-cli.txt` pins it with everything it brings, for both systems, with checksums. To take another version, have uv write the list anew, keep the comment at its top, and try `setup` and an `image`:
+  ```text
+  echo comfy-cli==1.33.0 > comfy-cli.in
+  uv pip compile comfy-cli.in --universal --python-version 3.13 --generate-hashes --only-binary :all: --no-annotate --no-header -o comfy-cli.txt
+  ```
 - **Python itself:** 3.13.16, set in `.github/actions/python/action.yml`.
 - **Actions:** Dependabot raises them once a month in a pull request to `dev`.
 
@@ -88,12 +98,12 @@ The pins hold for development and CI. `uv tool install` takes the newest version
 
 A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
 
-- `openai` sends a chat or a decision and reads the answer as it arrives.
-- `filelock` holds the lock of the graphics cards, on both systems.
+- `openai` sends a chat or a decision and reads the answer as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a picture.
+- `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free.
-- `platformdirs` names the settings folder, and `python-dotenv` reads the settings file.
+- `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
 
-`Advisories` checks the pins every Monday and when they change. When it fails, take a version with the fix.
+`Advisories` checks both lists every Monday and when they change. When it fails, take a version with the fix.
 
 ## Linux checks on Windows (WSL)
 
@@ -110,6 +120,14 @@ Nothing is committed in the clone: make changes in the checkout on Windows, comm
 - **Lint:** `ruff check`, `ruff format --check` and `lint-imports`
 - **Linux Python checks:** `mypy` and `pytest`
 - **Linux E2E tests:** `pytest -m e2e`
+
+## Publishing a version
+
+There are no release files: `uv tool install` and `uv tool upgrade` build the package from the newest commit of `main`, so what is merged there is published. To publish:
+
+1. Raise `version` in `pyproject.toml` on `dev`, in the last commit before the pull request. A breaking change raises the first number, or the second one while the first is 0; a new feature raises the second, and anything else the third.
+2. Open the pull request from `dev` to `main`. Merge it when the Checks and the E2E tests have passed: among them is the test that installs the package with its dependencies, as a user does.
+3. Run `uv tool upgrade octoductai`, then `octoductai --version`, which tells the new number.
 
 <!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
 

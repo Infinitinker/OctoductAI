@@ -1,9 +1,9 @@
 """providers: what each engine's answers become, and what is said when one gives none."""
 
-from octoductai.jobs import with_models
+from octoductai.engines import with_models
 from octoductai.providers import PROVIDERS
 
 
 def test_the_providers_in_the_order_they_are_shown() -> None:
     assert list(PROVIDERS) == ["ollama", "unsloth", "comfyui", "openrouter"]
-    assert list(with_models()) == ["ollama", "unsloth", "openrouter"]
+    assert list(with_models()) == ["ollama", "unsloth", "comfyui", "openrouter"]

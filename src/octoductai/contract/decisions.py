@@ -5,6 +5,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from octoductai.contract.errors import WrongInputError
+from octoductai.texts import text
+
+FEWEST = 2
+MOST_LEVELS = 10
+
+
+def is_list(given: object) -> bool:
+    return isinstance(given, Sequence) and not isinstance(given, str)
+
 
 @dataclass(frozen=True)
 class Question:
@@ -16,6 +26,20 @@ class Question:
     """What can be chosen, each with its meaning if the name does not say it."""
     levels: Sequence[str] | None = None
     """The meaning of each score from 0 up."""
+
+    def __post_init__(self) -> None:
+        """Hold it to a text and to what every engine takes for its kind."""
+        options, levels = self.options, self.levels
+        shown = [self.name, *(options or ()), *(levels or ())]
+        if (
+            not all(isinstance(one, str) and one.strip() for one in (self.wording, *shown))
+            or not all(meaning is None or isinstance(meaning, str) for meaning in (options or {}).values())
+            or not all(one.isprintable() for one in shown)
+            or (options is not None and (levels is not None or len(options) < FEWEST))
+            or not (levels is None or (is_list(levels) and FEWEST <= len(levels) <= MOST_LEVELS))
+            or len(set(levels or ())) < len(levels or ())
+        ):
+            raise WrongInputError(text("given.bad_question", name=self.name, most=MOST_LEVELS))
 
 
 @dataclass(frozen=True)

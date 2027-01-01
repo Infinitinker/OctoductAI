@@ -5,8 +5,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "octoductai"
-version = "0.1.0"
-description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now."
+version = "0.2.0"
+description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, makes images in ComfyUI, and shows which engines answer and which models you can run now."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -33,7 +33,7 @@ dev = [
 ]
 
 [project.scripts]
-octoductai = "octoductai.cli:main"
+octoductai = "octoductai.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/Infinitinker/OctoductAI"
@@ -71,8 +71,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
-"src/octoductai/cli/__init__.py" = ["T201"]
+# T201: the question of `setup` waits for its answer on the same line, which the logger cannot do.
+"src/octoductai/cli/commands.py" = ["T201"]
 # INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
 "tools/*.py" = ["INP001", "T201"]
 # INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
@@ -90,8 +90,9 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# The scripts in tools/ are run by their path, so their tests import them from there; tests/ holds the stand-in engines.
-pythonpath = ["tests", "tools"]
+# The scripts in tools/ are run by their path, so their tests import them from there; tests/ holds the stand-in
+# engines, and tests/guard/ what keeps a test from any other address.
+pythonpath = ["tests", "tests/guard", "tools"]
 # The end-to-end tests start whole processes, so they run on their own: `pytest -m e2e` (the last -m counts).
 addopts = ["--strict-markers", "-m", "not e2e"]
 markers = ["e2e: the whole command with stand-in engines (tests/e2e)"]
@@ -100,19 +101,20 @@ filterwarnings = ["error"]
 
 [tool.importlinter]
 root_package = "octoductai"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > jobs > cards, costs and settings > providers > asking > contract > folders and texts"
+name = "Layers: command line > jobs > engines > cards, costs and settings > providers > asking and programs > contract > folders and texts"
 type = "layers"
 layers = [
     "octoductai.__main__",
     "octoductai.cli",
-    "octoductai.jobs",
+    "octoductai.jobs | octoductai.logs",
+    "octoductai.engines",
     "octoductai.gpu | octoductai.costs | octoductai.settings",
     "octoductai.providers",
-    "octoductai.asking",
+    "octoductai.asking | octoductai.programs",
     "octoductai.contract",
-    "octoductai.logs",
     "octoductai.folders | octoductai.texts",
 ]
 
@@ -128,6 +130,22 @@ protected_modules = ["octoductai.providers.*"]
 allowed_importers = ["octoductai.providers"]
 
 [[tool.importlinter.contracts]]
-name = "What the command line is given and what it prints know nothing of each other"
-type = "independence"
-modules = ["octoductai.cli.arguments", "octoductai.cli.reports"]
+name = "The parts of the command line know nothing of each other: the commands put them together"
+type = "layers"
+containers = ["octoductai.cli"]
+layers = ["commands", "arguments | files | inputs | printing | reports | signals"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "Only the client imports openai, which takes over a second to load"
+type = "forbidden"
+source_modules = ["octoductai"]
+forbidden_modules = ["openai"]
+ignored_imports = ["octoductai.asking.client -> openai"]
+
+[[tool.importlinter.contracts]]
+name = "Only the command line knows argparse"
+type = "forbidden"
+source_modules = ["octoductai"]
+forbidden_modules = ["argparse"]
+ignored_imports = ["octoductai.cli.** -> argparse"]

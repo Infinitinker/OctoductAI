@@ -1,9 +1,10 @@
 r"""Where the app's own files are on each system, who else can read them, and the lock of the cards.
 
-The folder is named after the running instance (`app_name`), so that work from source and tests never touch
-the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, `~/.config/<name>` on Linux, or where
-`XDG_CONFIG_HOME` points. The lock is in the system's temporary folder, one for every instance, since they
-share the graphics cards.
+The folders are named after the running instance (`app_name`), so that work from source and tests never touch
+the installed app's files: `%LOCALAPPDATA%\<name>` on Windows, for everything. On Linux the settings are in
+`~/.config/<name>` and what the app installs for itself in `~/.local/share/<name>`, or where
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` point. The lock is in the system's temporary folder, one for every
+instance, since they share the graphics cards.
 """
 
 import os
@@ -11,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from platformdirs import user_config_path
+from platformdirs import user_config_path, user_data_path
 
 NAME = "OctoductAI"
 # The end-to-end tests set it to the folder that holds their own `OctoductAI E2E`.
@@ -50,6 +51,13 @@ def settings_dir() -> Path:
     if folder := e2e_folder():
         return Path(folder) / app_name()
     return user_config_path(app_name(), appauthor=False)
+
+
+def data_dir() -> Path:
+    """Where the helpers are installed."""
+    if folder := e2e_folder():
+        return Path(folder) / app_name()
+    return user_data_path(app_name(), appauthor=False)
 
 
 def env_file() -> Path:

@@ -1,0 +1,97 @@
+"""What a command names, read in: texts, pictures and questions, from arguments, files or standard input."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from octoductai.contract.decisions import Question
+from octoductai.contract.errors import WrongInputError
+from octoductai.contract.prompts import ImagePrompt, Prompt, check_text, picture_kind
+from octoductai.costs import Limit
+from octoductai.texts import text
+
+# In place of a text or a file: standard input.
+STDIN = "-"
+
+
+def limit_of(args: argparse.Namespace) -> Limit:
+    dollars = None if args.no_cap else getattr(args, "max_cost", Limit.dollars)
+    return Limit(dollars, getattr(args, "max_tokens", None))
+
+
+def read(path: Path) -> bytes:
+    """What the file holds, or what comes through standard input."""
+    if str(path) == STDIN:
+        return sys.stdin.buffer.read()
+    try:
+        return path.read_bytes()
+    except OSError as error:
+        raise WrongInputError(text("command.unreadable", path=path, reason=error.strerror)) from None
+
+
+def text_of(given: str) -> str:
+    """The text of an argument, or of standard input; it must have some, in UTF-8."""
+    try:
+        said = read(Path(STDIN)).decode("utf-8-sig") if given == STDIN else given
+    except UnicodeDecodeError:
+        raise WrongInputError(text("given.not_utf8")) from None
+    check_text(said)
+    return said
+
+
+def picture(path: Path) -> bytes:
+    """The whole of the picture's file."""
+    content = read(path)
+    if not picture_kind(content):
+        raise WrongInputError(text("command.no_picture", path=path))
+    return content
+
+
+def once(*given: object) -> None:
+    """Standard input can be read for one thing."""
+    if [str(one) for one in given].count(STDIN) > 1:
+        raise WrongInputError(text("command.stdin_twice"))
+
+
+def prompt_of(args: argparse.Namespace) -> Prompt:
+    once(args.prompt, args.system, *args.image)
+    system = text_of(args.system) if args.system else ""
+    return Prompt(text_of(args.prompt), system, [picture(path) for path in args.image])
+
+
+def image_prompt_of(args: argparse.Namespace) -> ImagePrompt:
+    once(args.prompt, args.input)
+    given = picture(args.input) if args.input else None
+    # A file ends with a line break, which would make another picture from the same words and seed.
+    return ImagePrompt(text_of(args.prompt).rstrip("\r\n"), args.size, args.seed, given)
+
+
+def question(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file
+    """The question, whose options may be a list of names."""
+    if isinstance(options, list):
+        # Two that are the same leave none, which is refused.
+        options = dict.fromkeys(options) if len(set(options)) == len(options) else {}
+    return Question(name, question, options, levels)
+
+
+def questions_of(args: argparse.Namespace) -> list[Question]:
+    """The one question of the options, or those of the file."""
+    if (args.option and args.choice is None) or (args.level and args.score is None):
+        raise WrongInputError(text("command.stray_options"))
+    if args.yes_no is not None:
+        return [question("yes-no", args.yes_no)]
+    if args.choice is not None:
+        options = {name: meaning or None for name, _, meaning in (one.partition("=") for one in args.option)}
+        return [question("choice", args.choice, options if len(options) == len(args.option) else {})]
+    if args.score is not None:
+        return [question("score", args.score, levels=args.level)]
+    once(args.about, args.questions)
+    try:
+        found = [question(name, **one) for name, one in json.loads(read(args.questions)).items()]
+    except (AttributeError, RecursionError, TypeError, ValueError):
+        found = []
+    if not found:
+        raise WrongInputError(text("command.bad_questions", path=args.questions))
+    return found

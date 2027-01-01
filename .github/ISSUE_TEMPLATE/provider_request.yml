@@ -1,0 +1,33 @@
+name: Provider request
+description: Ask for another AI service or engine to be supported.
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Service or engine
+      description: Its name, and a link to its website.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it runs
+      options:
+        - On my computer
+        - In the cloud
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: jobs
+    attributes:
+      label: What you would run on it
+      description: A chat, a decision, images? One example helps.
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: API documentation
+      description: A link to the documentation of its API, and whether it speaks the OpenAI-compatible one.

@@ -5,14 +5,21 @@ that is a function gets the body of the request, so that one can load a model or
 """
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
+from email import message_from_bytes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Event, Thread
 from typing import Any
 from urllib.parse import urlsplit
 
+import address_guard
+
+# A port that no engine has, and no program without the rights of the system.
+NOTHING_RUNS = 1
 LOCAL_KEY = "made-up-local-key"
 CLOUD_KEY = "made-up-cloud-key"
 
@@ -98,6 +105,7 @@ class Stream:
 
     parts: tuple[bytes, ...]
     held: bool = False
+    """Without parts, it does not even begin."""
     broken: bool = False
     """Whether the connection ends before any answer."""
 
@@ -150,6 +158,22 @@ class Engine:
     got: dict[str, str] = field(default_factory=dict)
     """The headers of the last request."""
     stopped: Event = field(default_factory=Event)
+    left: Event = field(default_factory=Event)
+    """Set when the one who asked hangs up before the end of an answer that comes in parts."""
+
+
+def form_of(kind: str, content: bytes) -> dict[str, Any]:
+    """The fields of a form, and the name of its file as `filename`."""
+    form: dict[str, Any] = {}
+    message = message_from_bytes(b"Content-Type: " + kind.encode() + b"\r\n\r\n" + content)
+    for part in message.walk():
+        if part.is_multipart():
+            continue
+        value = part.get_payload(decode=True)
+        assert isinstance(value, bytes)
+        name = str(part.get_param("name", header="Content-Disposition"))
+        form |= {name: value, "filename": file} if (file := part.get_filename()) else {name: value.decode()}
+    return form
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -161,7 +185,9 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(None)
 
     def do_POST(self) -> None:
-        self.reply(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        content = self.rfile.read(int(self.headers["Content-Length"]))
+        kind = self.headers["Content-Type"]
+        self.reply(form_of(kind, content) if kind.startswith("multipart/") else json.loads(content))
 
     def reply(self, body: dict[str, Any] | None) -> None:
         engine = self.engine
@@ -188,23 +214,47 @@ class Handler(BaseHTTPRequestHandler):
         """Send the answer; a number is the code of an error."""
         if isinstance(content, Stream) and content.broken:
             return
+        if isinstance(content, Stream) and content.held and not content.parts:
+            self.hold()
+            return
         self.send_response(content if isinstance(content, int) else self.engine.code)
         kind = "text/event-stream" if isinstance(content, Stream) else "application/json"
         for name, value in ({"Content-Type": kind} | self.engine.headers).items():
             self.send_header(name, value)
         self.end_headers()
         if not isinstance(content, Stream):
-            self.wfile.write(json.dumps(content).encode())
+            self.wfile.write(content if isinstance(content, bytes) else json.dumps(content).encode())
             return
-        # The reader may be gone, as after Ctrl+C.
-        with suppress(OSError):
+        try:
             for part in content.parts:
                 self.wfile.write(part)
             if content.held:
-                self.engine.stopped.wait()
+                self.hold()
+        except OSError:
+            # The one who asked has hung up, as after Ctrl+C.
+            self.engine.left.set()
+
+    def hold(self) -> None:
+        """Stay at work until the one who asked hangs up, as a real engine does, or the test ends."""
+        self.connection.settimeout(0.05)
+        while not self.engine.stopped.is_set():
+            try:
+                gone = not self.connection.recv(1)
+            except TimeoutError:
+                continue
+            except OSError:
+                gone = True
+            if gone:
+                self.engine.left.set()
+                return
 
     def log_message(self, *_: object) -> None:
         """Keep the test's output to itself."""
+
+
+def allow(port: int) -> None:
+    """Let the test, and what it starts, ask this port of this computer (`guard/address_guard`)."""
+    Path(os.environ[address_guard.FOLDER], str(port)).touch()
 
 
 @contextmanager
@@ -215,6 +265,7 @@ def running_engine(answers: dict[str, object]) -> Iterator[Engine]:
         """The engine of this server alone."""
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), OwnHandler)
+    allow(server.server_port)
     engine = OwnHandler.engine = Engine(f"http://127.0.0.1:{server.server_port}", answers)
     thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
     thread.start()

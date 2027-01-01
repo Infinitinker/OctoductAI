@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from decimal import ROUND_UP, Decimal
 
 from octoductai.contract.answers import Price
-from octoductai.contract.errors import JobError
-from octoductai.logs import log
+from octoductai.contract.caller import Caller
+from octoductai.contract.errors import JobError, Part, WrongInputError
 from octoductai.texts import text
 
 DEFAULT_LIMIT = Decimal("0.10")
@@ -24,6 +24,11 @@ class Limit:
     dollars: Decimal | None = DEFAULT_LIMIT
     tokens: int | None = None
 
+    def __post_init__(self) -> None:
+        """Refuse a limit that holds nothing: with fewer tokens than none, a job would seem to cost less."""
+        if (self.tokens is not None and self.tokens < 1) or not (self.dollars is None or self.dollars >= 0):
+            raise WrongInputError(text("given.bad_limit"))
+
 
 def money(dollars: Decimal) -> str:
     """The amount, rounded up, with as many places as a small one needs."""
@@ -31,7 +36,7 @@ def money(dollars: Decimal) -> str:
     return f"${dollars.quantize(places, ROUND_UP).normalize():f}"
 
 
-def allow(price: Price | None, prompt: bytes, limit: Limit, *, bounded: bool) -> int | None:
+def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, bounded: bool) -> int | None:
     """Say what the job may cost, or refuse it; gives the answer's limit in tokens, None for no limit.
 
     `bounded` is whether the prompt's bytes tell of all its tokens: those of a picture they do not.
@@ -40,8 +45,8 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, *, bounded: bool) ->
         return limit.tokens
     if not price or not bounded:
         if limit.dollars is not None:
-            raise JobError(text("costs.no_price"))
-        log.info(text("costs.unknown_price"))
+            raise JobError(text("costs.no_price"), Part.ANY_PRICE)
+        caller.tell(text("costs.unknown_price"))
         return limit.tokens
     tokens = limit.tokens or DEFAULT_TOKENS
     highest = price.prompt * len(prompt) + price.completion * tokens + price.request
@@ -49,15 +54,19 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, *, bounded: bool) ->
     said = text(
         "costs.before", prompt=prompt_price, completion=answer_price, highest=money(highest), tokens=tokens
     )
-    log.info(said)
+    caller.tell(said)
     if limit.dollars is not None and highest > limit.dollars:
-        raise JobError(text("costs.too_much", highest=money(highest), limit=money(limit.dollars)))
+        raise JobError(
+            text("costs.too_much", highest=money(highest), limit=money(limit.dollars)),
+            Part.DOLLARS,
+            Part.TOKENS,
+        )
     return tokens
 
 
-def tell(price: Price | None, cost: Decimal | None) -> None:
+def report(price: Price | None, cost: Decimal | None, caller: Caller) -> None:
     """Say what the job cost; of a free one only when it was billed after all."""
     if cost is not None and (cost or not (price and price.free)):
-        log.info(text("costs.after", cost=money(cost)))
+        caller.tell(text("costs.after", cost=money(cost)))
     elif cost is None and not (price and price.free):
-        log.warning(text("costs.not_told"))
+        caller.tell(text("costs.not_told"))

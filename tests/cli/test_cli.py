@@ -9,8 +9,9 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
-from octoductai import cli
-from octoductai.cli import main
+from octoductai.__main__ import main
+from octoductai.cli import commands, reports
+from octoductai.contract.errors import Part
 from octoductai.folders import env_file
 
 CLOUD = "http://cloud.example/api"
@@ -136,7 +137,7 @@ def test_settings_with_nothing_to_ask_are_said_plainly(capsys: pytest.CaptureFix
 @pytest.mark.parametrize(
     ("arguments", "wrong"),
     [
-        (["status", "--endpoint", "1"], "`--endpoint` needs `--provider`"),
+        (["status", "--endpoint", "1"], "an endpoint needs its provider"),
         (["status", "--provider", "ollama", "--endpoint", "0"], "`ollama` has no endpoint 0"),
         (["models", "--provider", "ollama", "--endpoint", "2"], "Addresses in the settings: 1"),
         (["status", "--provider", "comfyui"], "set `COMFYUI_BASE_URLS`"),
@@ -196,7 +197,11 @@ def test_the_version_is_the_one_of_the_project(capsys: pytest.CaptureFixture[str
         (["--env", " ", "status"], "the path is empty", "octoductai"),
         (["status", "--bad"], "--bad", "octoductai status"),
         (["status", "--provider", "other"], "other", "octoductai status"),
-        (["models", "--provider", "comfyui"], "comfyui", "octoductai models"),
+        (["setup", "--install", "other"], "other", "octoductai setup"),
+        (["image", "Hi", "--size", "1024"], "width and a height", "octoductai image"),
+        (["image", "Hi", "--size", "1024xfive"], "width and a height", "octoductai image"),
+        (["image", "Hi", "--seed", "-1"], "from 0 to", "octoductai image"),
+        (["image", "Hi", "--seed", "9" * 41], "from 0 to", "octoductai image"),
         (["models", "--endpoint", "one"], "one", "octoductai models"),
         (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "octoductai chat"),
         (["chat", "Hi", "--max-tokens", "9" * 41], "from 1 to", "octoductai chat"),
@@ -223,7 +228,7 @@ def test_a_stop_with_ctrl_c_is_said_in_a_line(
     def interrupted(*_: object) -> int:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "show_status", interrupted)
+    monkeypatch.setattr(commands, "show_status", interrupted)
     assert main(["status"]) == 130
     assert capsys.readouterr().err == "octoductai: stopped with Ctrl+C\n"
 
@@ -235,3 +240,7 @@ def test_results_are_utf8_even_through_a_pipe(monkeypatch: pytest.MonkeyPatch, o
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(printed, encoding="cp1250", write_through=True))
     assert main(["models"]) == 0
     assert "ollama:zażółć" in printed.getvalue().decode("utf-8")
+
+
+def test_every_part_of_a_job_has_a_name_on_the_command_line() -> None:
+    assert reports.OPTIONS.keys() == set(Part)

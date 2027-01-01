@@ -1,15 +1,16 @@
 """A provider made up here and added to the list: the app gives it everything, with no change elsewhere."""
 
 from collections.abc import Iterator
+from threading import Event
 
 import pytest
-from asked import endpoint
+from asked import CALLER, endpoint
 from filelock import FileLock, Timeout
 from settings_file import write_settings
 from stand_in_engine import Engine
 
 from octoductai import gpu
-from octoductai.cli import main
+from octoductai.__main__ import main
 from octoductai.contract.answers import FREE, Cards, End, Model, State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import JobError
@@ -45,7 +46,9 @@ class MadeUp:
 
         return Load(start=start)
 
-    def chat(self, _: Endpoint, model: str, messages: Messages, options: Options) -> Iterator[str | End]:
+    def chat(
+        self, _: Endpoint, model: str, messages: Messages, options: Options, _stop: Event
+    ) -> Iterator[str | End]:
         with pytest.raises(Timeout):
             FileLock(lock_file()).acquire(timeout=0)
         yield f"{model} got {messages[0]['content']} and {options}"
@@ -87,8 +90,8 @@ def test_it_makes_room_for_the_others_but_not_while_it_works(made_up: MadeUp, ol
     own, engines = endpoint("ollama", ollama), load_settings().endpoints
     made_up.working = True
     with pytest.raises(JobError, match=r"made-up \(.*is at work"):
-        gpu.prepare(own, "small:latest", engines, TEXT)
+        gpu.prepare(own, "small:latest", engines, TEXT, CALLER)
     assert made_up.held == ("old",)
     made_up.working = False
-    gpu.prepare(own, "small:latest", engines, TEXT)
+    gpu.prepare(own, "small:latest", engines, TEXT, CALLER)
     assert not made_up.held

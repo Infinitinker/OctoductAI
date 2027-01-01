@@ -4,6 +4,7 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
+from octoductai.asking.http import download, order
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import State
 from octoductai.contract.errors import EngineError
@@ -11,14 +12,14 @@ from octoductai.providers import PROVIDERS
 
 
 def test_a_request_to_this_computer_never_goes_through_a_proxy(ollama: Engine, openrouter: Engine) -> None:
-    [state] = ask_each([endpoint("ollama", ollama)], status, 10)
+    [state] = ask_each([endpoint("ollama", ollama)], status, None, 10)
     assert isinstance(state, State)
     assert openrouter.asked == []
 
 
 def problem(provider: str, engine: Engine) -> str:
     """What is said of an engine that has a made-up key and gives no answer to use."""
-    [said] = ask_each([endpoint(provider, engine, LOCAL_KEY)], status, 10)
+    [said] = ask_each([endpoint(provider, engine, LOCAL_KEY)], status, None, 10)
     assert isinstance(said, EngineError)
     assert LOCAL_KEY not in str(said)
     return str(said)
@@ -58,7 +59,7 @@ def test_json_of_another_shape_is_said_to_be_no_answer(ollama: Engine, provider:
 
 def test_an_engine_that_wants_a_key_names_the_setting(unsloth: Engine) -> None:
     unsloth.code = 401
-    [said] = ask_each([endpoint("unsloth", unsloth)], status, 10)
+    [said] = ask_each([endpoint("unsloth", unsloth)], status, None, 10)
     assert str(said) == "asks for a key. Set `UNSLOTH_API_KEYS`"
 
 
@@ -67,10 +68,27 @@ def test_a_name_that_is_no_text_for_one_line_is_no_answer(ollama: Engine, name: 
     ollama.answers["/api/ps"] = {"models": [{"name": name}]}
     ollama.answers["/api/tags"] = {"models": [{"name": name, "capabilities": ["completion"]}]}
     asked = [endpoint("ollama", ollama)]
-    for answer in (*ask_each(asked, status, 10), *ask_each(asked, models, 10)):
+    for answer in (*ask_each(asked, status, None, 10), *ask_each(asked, models, None, 10)):
         assert "cannot be read" in str(answer)
 
 
 def test_json_too_deep_to_read_is_no_answer(ollama: Engine) -> None:
     ollama.raw = b"HTTP/1.0 200 OK\r\n\r\n" + b"[" * 200_000
     assert "cannot be read" in problem("ollama", ollama)
+
+
+def test_an_order_that_the_system_gives_up_names_no_time(
+    ollama: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def given_up(*_: object, **__: object) -> None:
+        raise TimeoutError
+
+    monkeypatch.setattr("http.client.HTTPConnection.getresponse", given_up)
+    with pytest.raises(EngineError, match="cannot be read"):
+        order(endpoint("ollama", ollama), "/api/generate", {})
+
+
+def test_a_file_comes_whole(comfyui: Engine) -> None:
+    content = bytes(range(256))
+    comfyui.answers["/view"] = lambda _: content
+    assert download(endpoint("comfyui", comfyui), "/view?filename=kept") == content

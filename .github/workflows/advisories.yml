@@ -9,10 +9,12 @@ on:
     branches: [main, dev]
     paths:
       - tools/constraints.txt
+      - src/octoductai/providers/comfyui/comfy-cli.txt
       - .github/workflows/advisories.yml
   pull_request:
     paths:
       - tools/constraints.txt
+      - src/octoductai/providers/comfyui/comfy-cli.txt
       - .github/workflows/advisories.yml
   workflow_dispatch:
 
@@ -36,3 +38,6 @@ jobs:
       # when to look again; never in another way.
       - name: Check the pins
         run: pip-audit --no-deps --disable-pip -r tools/constraints.txt
+      - name: Check the pins of comfy-cli
+        if: success() || failure()
+        run: pip-audit --no-deps --disable-pip -r src/octoductai/providers/comfyui/comfy-cli.txt

@@ -7,12 +7,31 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from threading import Thread
 
+import address_guard
 import pytest
 from settings_file import write_settings
-from stand_in_engine import COMFYUI, OLLAMA, OPENROUTER, UNSLOTH, Engine, running_engine
+from stand_in_comfyui import ComfyUI, install_comfy_cli
+from stand_in_engine import COMFYUI, NOTHING_RUNS, OLLAMA, OPENROUTER, UNSLOTH, Engine, allow, running_engine
 
 from octoductai import folders
 from octoductai.logs import log
+
+
+@pytest.fixture(autouse=True)
+def only_stand_ins(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> Iterator[Path]:
+    """Fail a test that asks any address but a stand-in's, in a program that it starts too.
+
+    Gives the file in which the others are written down.
+    """
+    folder = tmp_path_factory.mktemp("addresses")
+    monkeypatch.setenv(address_guard.FOLDER, str(folder))
+    monkeypatch.setenv("PYTHONPATH", str(Path(address_guard.__file__).parent))
+    allow(NOTHING_RUNS)
+    refused = folder / address_guard.REFUSED
+    yield refused
+    assert not refused.exists(), refused.read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +69,18 @@ def unsloth() -> Iterator[Engine]:
 def comfyui() -> Iterator[Engine]:
     with running_engine(dict(COMFYUI)) as engine:
         yield engine
+
+
+@pytest.fixture
+def painter(comfyui: Engine) -> ComfyUI:
+    """ComfyUI with image models."""
+    return ComfyUI(comfyui)
+
+
+@pytest.fixture
+def comfy_cli() -> Path:
+    """comfy-cli is installed; gives the file where it notes each call."""
+    return install_comfy_cli()
 
 
 @pytest.fixture

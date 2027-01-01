@@ -7,8 +7,10 @@ said about an error.
 """
 
 import os
+import socket
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import suppress
+from contextlib import contextmanager, suppress
+from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, cast
 
 from octoductai.asking.http import http_problem, not_running, unknown_answer
@@ -27,11 +29,14 @@ type SameModel = Callable[[str, str], bool]
 CONNECT_SECONDS = 10
 # The longest silence of an engine elsewhere. One on this computer has no limit, since it may load a model.
 SILENT_SECONDS = 300
+# Between two looks at the sign to stop.
+STEP_SECONDS = 0.2
 # What a request needs to be read. The package adds what it runs on, and headers from variables.
 HEADERS = {"accept", "accept-encoding", "connection", "content-length", "content-type", "host"}
 
 
-def connect(endpoint: Endpoint) -> "OpenAI":
+def connect(endpoint: Endpoint, lines: list[socket.socket]) -> "OpenAI":
+    """The package's client, which puts its connections into `lines`."""
     # With these the package would write prompts to standard error, and change the headers.
     for name in ("OPENAI_LOG", "OPENAI_CUSTOM_HEADERS"):
         os.environ.pop(name, None)
@@ -43,6 +48,11 @@ def connect(endpoint: Endpoint) -> "OpenAI":
         request.headers["User-Agent"] = "octoductai"
         if endpoint.key:
             request.headers["Authorization"] = f"Bearer {endpoint.key}"
+        request.extensions["trace"] = keep_the_line
+
+    def keep_the_line(event: str, about: dict[str, Any]) -> None:
+        if event.endswith(("connect_tcp.complete", "start_tls.complete")):
+            lines.append(about["return_value"].get_extra_info("socket"))
 
     return OpenAI(
         base_url=f"{endpoint.address}/v1",
@@ -56,6 +66,31 @@ def connect(endpoint: Endpoint) -> "OpenAI":
             event_hooks={"request": [only_ours]},
         ),
     )
+
+
+@contextmanager
+def connected(endpoint: Endpoint, stop: Event) -> Iterator["OpenAI"]:
+    """The client, whose connection ends when the caller stops the job, so that the engine stops too.
+
+    A thread of its own sees to it: the one that waits for the answer hears of nothing else.
+    """
+    lines: list[socket.socket] = []
+    over = Event()
+
+    def hang_up() -> None:
+        while not over.wait(STEP_SECONDS):
+            if stop.is_set():
+                for line in [*lines]:
+                    # Not the method of an encrypted one, which another thread may not use meanwhile.
+                    with suppress(OSError):
+                        socket.socket.shutdown(line, socket.SHUT_RDWR)
+
+    Thread(target=hang_up, daemon=True).start()
+    try:
+        with connect(endpoint, lines) as client:
+            yield client
+    finally:
+        over.set()
 
 
 def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
@@ -85,8 +120,14 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
     return EngineError(said)
 
 
-def chat(
-    endpoint: Endpoint, model: str, messages: Messages, options: Options, *, same: SameModel = same_model
+def chat(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
+    endpoint: Endpoint,
+    model: str,
+    messages: Messages,
+    options: Options,
+    stop: Event,
+    *,
+    same: SameModel = same_model,
 ) -> Iterator[str | End]:
     """The answer in pieces, as they arrive, and then how it ended.
 
@@ -99,7 +140,7 @@ def chat(
     cost = None
     try:
         with (
-            connect(endpoint) as client,
+            connected(endpoint, stop) as client,
             client.chat.completions.create(
                 model=model, messages=cast("Any", messages), stream=True, extra_body=options
             ) as stream,
@@ -125,11 +166,12 @@ def chat(
     yield End(limited=end == "length", cost=cost)
 
 
-def decide(
+def decide(  # noqa: PLR0913 - as in `chat`
     endpoint: Endpoint,
     model: str,
     about: str,
     questions: Sequence[Question],
+    stop: Event,
     *,
     same: SameModel = same_model,
 ) -> list[Verdict]:
@@ -142,7 +184,7 @@ def decide(
         "questions": {question.name: as_sent(question) for question in questions},
     }
     try:
-        with connect(endpoint) as client:
+        with connected(endpoint, stop) as client:
             told: Any = client.post("/systemone", body=body, cast_to=object)
     except APIError as error:
         raise problem(endpoint, error) from None

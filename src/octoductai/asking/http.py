@@ -47,9 +47,11 @@ def unknown_answer(endpoint: Endpoint) -> EngineError:
     return EngineError(text("engine.unknown_answer", addresses=addresses_name(endpoint.provider)))
 
 
-def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None) -> bytes:
+def fetch(
+    endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None, kind: str = "application/json"
+) -> bytes:
     """What the engine sends back; `seconds` is the longest silence, None for as long as it takes."""
-    headers = {"User-Agent": "octoductai", "Content-Type": "application/json"}
+    headers = {"User-Agent": "octoductai", "Content-Type": kind}
     request = urllib.request.Request(endpoint.address + path, body, headers)  # noqa: S310 - settings takes only http and https
     if endpoint.key:
         # Not a plain header: urllib would send that on with a redirect, were one ever followed.
@@ -65,6 +67,9 @@ def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | No
         error.close()
         raise EngineError(http_problem(endpoint, error.code)) from None
     except TimeoutError:
+        if seconds is None:
+            # The system gave the connection up, not the app.
+            raise unknown_answer(endpoint) from None
         raise EngineError(text("engine.timed_out", seconds=seconds)) from None
     except urllib.error.URLError:
         raise not_running(endpoint) from None
@@ -79,9 +84,13 @@ def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | No
 
 def ask(endpoint: Endpoint, path: str, body: dict[str, object] | None = None) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
     """The engine's answer to a question that changes nothing; a few questions need a body."""
-    content = None if body is None else json.dumps(body).encode()
+    return send(endpoint, path, None if body is None else json.dumps(body).encode(), "application/json")
+
+
+def send(endpoint: Endpoint, path: str, content: bytes | None, kind: str) -> Any:  # noqa: ANN401 - as in `ask`
+    """The engine's answer to content of this kind, such as a form with a file."""
     try:
-        return json.loads(fetch(endpoint, path, content, LONGEST_SECONDS))
+        return json.loads(fetch(endpoint, path, content, LONGEST_SECONDS, kind))
     except (ValueError, RecursionError):
         raise unknown_answer(endpoint) from None
 
@@ -89,3 +98,8 @@ def ask(endpoint: Endpoint, path: str, body: dict[str, object] | None = None) ->
 def order(endpoint: Endpoint, path: str, body: dict[str, object]) -> None:
     """Have the engine do something, such as load a model, however long that takes."""
     fetch(endpoint, path, json.dumps(body).encode(), None)
+
+
+def download(endpoint: Endpoint, path: str) -> bytes:
+    """A file that the engine has made."""
+    return fetch(endpoint, path, None, LONGEST_SECONDS)
