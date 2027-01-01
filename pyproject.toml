@@ -1,0 +1,133 @@
+[build-system]
+# Pinned like every package in tools/constraints.txt; editables is what hatchling needs for `pip install -e .`.
+requires = ["hatchling==1.33.0", "editables==0.6"]
+build-backend = "hatchling.build"
+
+[project]
+name = "octoductai"
+version = "0.1.0"
+description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Infinitinker" }]
+requires-python = ">=3.13"
+dependencies = [
+    "filelock>=4",
+    "openai>=3.76",
+    "platformdirs>=4",
+    "psutil>=7",
+    "python-dotenv>=1",
+]
+
+# tools/constraints.txt pins every package of the project and of this group (docs/development.md).
+[project.optional-dependencies]
+dev = [
+    # The build backend, so that the test of the installed package builds it without the network.
+    "editables==0.6",
+    "hatchling==1.33.0",
+    "import-linter>=2",
+    "mypy>=2",
+    "pytest>=9",
+    "ruff>=0.17",
+]
+
+[project.scripts]
+octoductai = "octoductai.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Infinitinker/OctoductAI"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/octoductai"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # COM812 (trailing comma) conflicts with `ruff format`, which decides the commas; Ruff's docs say to turn it off.
+    "COM812",
+    # CPY001: the repository has no license header; what a file is for stands in its module docstring.
+    "CPY001",
+    # D203 and D213 contradict D211 and D212, which are kept; one of each pair has to go.
+    "D203",
+    "D213",
+    # D101, D102, D103, D107: every module has a docstring (D100), and a class or function gets one only where its name
+    # and types do not say it all; a docstring that repeats the name would only go stale.
+    "D101",
+    "D102",
+    "D103",
+    "D107",
+    # D401 and D404 want each docstring to open with a command; ours name what a function returns.
+    "D401",
+    "D404",
+    # EM101, EM102, TRY003: a message written where the error is raised reads better than one in a variable or class.
+    "EM101",
+    "EM102",
+    "TRY003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
+"src/octoductai/cli/__init__.py" = ["T201"]
+# INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
+"tools/*.py" = ["INP001", "T201"]
+# INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
+# is the test. S105, S106: made-up keys. S603: each call passes a list of arguments and never a shell.
+"tests/**/*.py" = ["INP001", "PLR2004", "S101", "S105", "S106", "S603"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+
+[[tool.mypy.overrides]]
+# psutil ships no types, and one number is all that is read from it.
+module = "psutil"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The scripts in tools/ are run by their path, so their tests import them from there; tests/ holds the stand-in engines.
+pythonpath = ["tests", "tools"]
+# The end-to-end tests start whole processes, so they run on their own: `pytest -m e2e` (the last -m counts).
+addopts = ["--strict-markers", "-m", "not e2e"]
+markers = ["e2e: the whole command with stand-in engines (tests/e2e)"]
+# Every warning fails the tests.
+filterwarnings = ["error"]
+
+[tool.importlinter]
+root_package = "octoductai"
+
+[[tool.importlinter.contracts]]
+name = "Layers: command line > jobs > cards, costs and settings > providers > asking > contract > folders and texts"
+type = "layers"
+layers = [
+    "octoductai.__main__",
+    "octoductai.cli",
+    "octoductai.jobs",
+    "octoductai.gpu | octoductai.costs | octoductai.settings",
+    "octoductai.providers",
+    "octoductai.asking",
+    "octoductai.contract",
+    "octoductai.logs",
+    "octoductai.folders | octoductai.texts",
+]
+
+[[tool.importlinter.contracts]]
+name = "A provider never imports another"
+type = "independence"
+modules = ["octoductai.providers.*"]
+
+[[tool.importlinter.contracts]]
+name = "The core knows no provider: only the list of the providers imports them"
+type = "protected"
+protected_modules = ["octoductai.providers.*"]
+allowed_importers = ["octoductai.providers"]
+
+[[tool.importlinter.contracts]]
+name = "What the command line is given and what it prints know nothing of each other"
+type = "independence"
+modules = ["octoductai.cli.arguments", "octoductai.cli.reports"]

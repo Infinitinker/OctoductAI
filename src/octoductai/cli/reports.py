@@ -1,0 +1,118 @@
+"""What the commands print: lines for the user, or JSON for programs."""
+
+import json
+from collections.abc import Sequence
+from dataclasses import asdict
+
+from octoductai.contract.answers import End, Model, State
+from octoductai.contract.decisions import Verdict
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.jobs import Place
+from octoductai.texts import text
+
+
+def provider_name(endpoint: Endpoint, among: Sequence[Endpoint]) -> str:
+    """The provider, with the endpoint's number where the provider has more than one."""
+    several = sum(other.provider == endpoint.provider for other in among) > 1
+    return f"{endpoint.provider} {endpoint.number}" if several else endpoint.provider
+
+
+def in_json(content: object) -> str:
+    return json.dumps(content, ensure_ascii=False, indent=2)
+
+
+def described(state: State) -> str:
+    """What the engine told: its version, the models in its memory, its queue."""
+    parts = [text("status.version", version=state.version) if state.version else text("status.answers")]
+    if state.loaded is not None:
+        parts.append(text("status.loaded", models=", ".join(state.loaded) or text("status.nothing")))
+    if state.queue:
+        parts.append(text("status.queue", running=state.queue.running, waiting=state.queue.waiting))
+    return ", ".join(parts)
+
+
+def status_lines(answers: Sequence[tuple[Endpoint, State | EngineError | None]]) -> str:
+    """A line for each endpoint; None stands for one that was not asked."""
+    endpoints = [endpoint for endpoint, _ in answers]
+    lines = []
+    for endpoint, state in answers:
+        if state is None:
+            told = text("status.not_asked", provider=endpoint.provider)
+        else:
+            told = str(state) if isinstance(state, EngineError) else described(state)
+        name = provider_name(endpoint, endpoints)
+        lines.append(text("status.line", name=name, address=endpoint.address, told=told))
+    return "\n".join(lines)
+
+
+def status_json(answers: Sequence[tuple[Endpoint, State | EngineError | None]]) -> str:
+    """The same for programs: `answers` is null, and so is everything after it, for one that was not asked."""
+    return in_json(
+        [
+            {
+                "provider": endpoint.provider,
+                "endpoint": endpoint.number,
+                "address": endpoint.address,
+                "answers": None if state is None else isinstance(state, State),
+                **asdict(state if isinstance(state, State) else State()),
+                "problem": str(state) if isinstance(state, EngineError) else None,
+            }
+            for endpoint, state in answers
+        ]
+    )
+
+
+def model_lines(found: Sequence[tuple[Endpoint, Model]], endpoints: Sequence[Endpoint]) -> str:
+    """A line for each model: the name a command takes, what it can do, and where, if that is not plain."""
+    names = [f"{endpoint.provider}:{model.name}" for endpoint, model in found]
+    width = max(map(len, names), default=0)
+    lines = []
+    for name, (endpoint, model) in zip(names, found, strict=True):
+        line = f"{name:<{width}}  {', '.join(model.can)}"
+        if provider_name(endpoint, endpoints) != endpoint.provider:
+            line += "  " + text("models.endpoint", number=endpoint.number)
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def model_json(found: Sequence[tuple[Endpoint, Model]]) -> str:
+    return in_json(
+        [
+            {
+                "name": f"{endpoint.provider}:{model.name}",
+                "can": model.can,
+                "provider": endpoint.provider,
+                "endpoint": endpoint.number,
+            }
+            for endpoint, model in found
+        ]
+    )
+
+
+def ran_on(where: Place) -> dict[str, object]:
+    return {"model": f"{where.endpoint.provider}:{where.model}", "endpoint": where.endpoint.number}
+
+
+def chat_json(where: Place, answer: str, end: End) -> str:
+    """The whole answer; `cost` is in dollars, and null when the service told none."""
+    cost = None if end.cost is None else float(end.cost)
+    return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})
+
+
+def verdict_lines(verdicts: Sequence[Verdict]) -> str:
+    """A line for each question, with its name where there are several."""
+    lines = []
+    for verdict in verdicts:
+        shares = ", ".join(f"{name}: {share:.1%}" for name, share in verdict.probabilities.items())
+        if isinstance(verdict.answer, bool):
+            answer = "yes" if verdict.answer else "no"
+        else:
+            answer = verdict.answer if isinstance(verdict.answer, str) else f"{verdict.answer:.2f}"
+        line = f"{answer} ({shares})"
+        lines.append(f"{verdict.question}: {line}" if len(verdicts) > 1 else line)
+    return "\n".join(lines)
+
+
+def verdict_json(where: Place, verdicts: Sequence[Verdict]) -> str:
+    return in_json({**ran_on(where), "answers": [asdict(verdict) for verdict in verdicts]})

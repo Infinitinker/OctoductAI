@@ -1,0 +1,15 @@
+# Once a month, one pull request to dev that updates the actions the workflows and the shared action use. The
+# Python packages are left out: tools/constraints.txt pins them, and refreshing them is a commit of its own
+# (docs/development.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    target-branch: dev
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Warsaw
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,187 @@
+<p align="center">
+  <img src="docs/images/icon.png" alt="The OctoductAI icon: a line that splits into three, with the one way taken in orange" width="96">
+</p>
+
+<h1 align="center">OctoductAI</h1>
+
+<p align="center">
+  <b>One command for every AI service you use.</b><br>
+  Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now.
+</p>
+
+English · [Polski](README.pl.md)
+
+You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all, for you and for the AI agents that work for you.
+
+It is at its beginning. Today it shows what runs, and runs a chat or a decision on the model you choose. Images come next, then a way in for AI agents.
+
+## What it does
+
+- **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions. A model that would have to be downloaded first is not listed.
+- **Runs a chat.** `chat` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
+- **Runs a decision.** `decide` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
+- **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
+- **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
+- **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves the computer.
+- **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
+- **Downloads nothing.** `status` and `models` only read, and a job runs only on a model that is there.
+
+| Service | Its name in the commands | `status` | `models` | `chat` | `decide` |
+|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes |
+| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | not yet | no | no |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no |
+
+## Getting started
+
+You need git, and Windows (x64) or Linux (x86_64).
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs programs written in Python and brings Python itself where it is missing:
+   - Windows: `winget install --id=astral-sh.uv -e`
+   - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+2. Install OctoductAI, in a new terminal. Its repository is private, so git must be signed in to a GitHub account that may open it: `gh auth login`, from the [GitHub CLI](https://cli.github.com/), does that once.
+   ```text
+   uv tool install git+https://github.com/Infinitinker/OctoductAI
+   ```
+   If the terminal does not find `octoductai` afterwards, run `uv tool update-shell` and open a new one.
+3. Run `octoductai setup`. It makes your settings file, `.env`, and says where it is.
+4. Open that file and add the keys of the services that need one; the file says where to get each. The usual addresses are already there:
+   - Windows, in PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
+   - Linux: `nano ~/.config/OctoductAI/.env`
+5. Try it: `octoductai status` shows which engines answer, and `octoductai models` which models you can run.
+6. Ask one of them something, with its name from that list:
+   ```text
+   octoductai chat "Why is the sky blue?" --model ollama:gemma4:e4b
+   ```
+   To leave `--model` out, write the name into the settings file, as `DEFAULT_TEXT_MODEL`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `octoductai setup` | Makes the settings file. It never changes one that is there. |
+| `octoductai status` | Shows which engines answer, and what each has loaded or in its queue. |
+| `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
+| `octoductai chat PROMPT` | Has a text model answer the prompt. |
+| `octoductai decide TEXT` | Has a decision model answer questions about the text. |
+
+`status` and `models` take these options:
+
+| Option | What it does |
+|---|---|
+| `--provider NAME` | Asks this provider alone, also when it is not on this computer. |
+| `--endpoint N` | With `--provider`: asks only its address number N. |
+| `--json` | Prints the result as JSON, for programs. |
+
+`chat` and `decide` take these:
+
+| Option | What it does |
+|---|---|
+| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL` or `DEFAULT_DECISION_MODEL`. |
+| `--endpoint N` | Runs on the provider’s address number N; without it, on the first. |
+| `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
+| `--json` | Prints the result as JSON, for programs. |
+
+With `-` in place of the text, both read it from standard input.
+
+### Chat
+
+```text
+octoductai chat "Give me three names for a cat" --system "Answer in one line."
+octoductai chat "What is in this picture?" --image photo.jpg
+octoductai chat - --max-tokens 500 < letter.txt
+octoductai chat "Hello" --model openrouter:<model> --max-cost 0.02
+```
+
+The third example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "octoductai chat - < letter.txt"`.
+
+| Option | What it does |
+|---|---|
+| `--system TEXT` | Gives the model instructions before the prompt. |
+| `--image FILE` | Adds a picture, for a model that reads images: PNG, JPEG or WebP. Repeat it for more. |
+| `--max-tokens N` | Sets the longest answer, with the model’s thinking. A paid answer has 4096 unless you say otherwise. |
+| `--max-cost DOLLARS` | Sets the most that the job may cost: $0.10 unless you say otherwise. |
+
+### Decide
+
+```text
+octoductai decide "The parcel came broken." --yes-no "Is this a complaint?"
+octoductai decide "The parcel came broken." --choice "Who should answer?" --option sales --option "support=broken or missing goods"
+octoductai decide "The parcel came broken." --score "How urgent is it?" --level "can wait" --level "this week" --level "today"
+```
+
+The answer comes with the probability of each option:
+
+```text
+support (sales: 4.0%, support: 96.0%)
+```
+
+A score is a place on the scale of your levels, of which there can be 2 to 10; the first is 0. For several questions at once, put them into a JSON file and name it with `--questions FILE`. One with `options` is a choice, one with `levels` a score, and any other a yes or no:
+
+```json
+{
+  "complaint": {"question": "Is this a complaint?"},
+  "team": {"question": "Who should answer?", "options": {"sales": null, "support": "broken or missing goods"}},
+  "urgency": {"question": "How urgent is it?", "levels": ["can wait", "this week", "today"]}
+}
+```
+
+`--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, and `octoductai chat --help` the options of one.
+
+Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
+
+## Questions
+
+**Where are my settings and keys?**
+On your computer only, in one file, `.env`. The keys are plain text in it, so treat that file as a password.
+- Windows: `%LOCALAPPDATA%\OctoductAI`
+- Linux: `~/.config/OctoductAI`, in a file that only you can read
+
+**How do I give one service several addresses?**
+Separate them with a semicolon. A key belongs to the address at the same place, so here the first address has none:
+```text
+OLLAMA_BASE_URLS=http://127.0.0.1:11434;https://ollama.com
+OLLAMA_API_KEYS=;your key
+```
+Leave the addresses of a service empty if you do not use it.
+
+**An engine “does not answer”.**
+It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
+
+**A model I have is not on the list.**
+The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decide` runs one that is whole on the disk all the same, if you name it.
+
+**A model on the list does not load.**
+The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.
+
+**A job says that an engine “is at work on something else”.**
+Another program is using that engine, such as a picture in ComfyUI or a chat in Unsloth Desktop. OctoductAI never stops it: try again when it is done.
+
+**A job unloaded a model I was using.**
+The graphics cards have room for one heavy job, so a model that waits idle in another engine makes way for it. The next request to that engine loads it again.
+
+**The first answer takes minutes.**
+The model is loading. It stays loaded after the job, so the next one starts sooner; Ollama frees it after 5 minutes unless you set it otherwise there.
+
+**What does a paid job cost?**
+The app shows the highest cost before the job and the real one after it. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+
+**The first `models` takes long.**
+Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.
+
+**Does `status` check my key?**
+For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
+
+**Is anything sent about me?**
+No. OctoductAI talks only to the addresses in your settings. A provider elsewhere gets nothing until you name it with `--provider` or `--model`. Then it gets the question or the job, with your prompt and pictures, and the key you have for that address.
+
+**How do I update or remove it?**
+`uv tool upgrade octoductai` installs the newest version, and `uv tool uninstall octoductai` removes the app. Your settings stay both times; to remove the keys too, delete the folder named under “Where are my settings and keys?”.
+
+## License
+
+Copyright (c) 2026 Infinitinker. OctoductAI is free software under the GNU General Public License, version 3 or later: see [LICENSE](LICENSE).
+
+How it is built is in [docs/architecture.md](docs/architecture.md), and how to work on it in [docs/development.md](docs/development.md). Pull requests go to the `dev` branch.

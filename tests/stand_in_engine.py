@@ -1,0 +1,227 @@
+"""A stand-in for an engine: an HTTP server on this computer that gives the answers a test sets.
+
+It also serves as a proxy, which is how a test reaches an address that is not on this computer. An answer
+that is a function gets the body of the request, so that one can load a model or free the memory.
+"""
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Event, Thread
+from typing import Any
+from urllib.parse import urlsplit
+
+LOCAL_KEY = "made-up-local-key"
+CLOUD_KEY = "made-up-cloud-key"
+
+OLLAMA: dict[str, object] = {
+    "/api/version": {"version": "0.40.1"},
+    "/api/ps": {"models": [{"name": "small:latest"}]},
+    "/api/tags": {
+        "models": [
+            {"name": "small:latest", "capabilities": ["completion", "vision", "tools"]},
+            {"name": "judge:latest", "capabilities": ["decision"]},
+            {"name": "vectors:latest", "capabilities": ["embedding", "vision"]},
+            {"name": "large:cloud", "capabilities": ["completion"], "remote_host": "https://ollama.com:443"},
+        ]
+    },
+}
+UNSLOTH: dict[str, object] = {
+    "/api/health": {"version": "2026.12.1"},
+    "/api/inference/loaded-models": {"data": [{"id": "maker/whole-GGUF"}]},
+    "/api/settings/systemone": {
+        "enabled": True,
+        "loaded_model": "judge-1b",
+        "loading_model": None,
+        "models": [{"name": "judge-1b"}, {"name": "judge-9b"}, {"name": "judge-in-part"}],
+    },
+    "/api/inference/images/status": {"loaded": True, "repo_id": "maker/painter"},
+    "/api/inference/video/status": {"loaded": False, "repo_id": None},
+    "/v1/models": {
+        "data": [
+            {"id": "maker/whole-GGUF", "loaded": True, "capabilities": {"vision": True}},
+            {"id": "maker/plain-GGUF", "loaded": False, "capabilities": {"vision": False}, "quant": "Q4"},
+            {"id": "maker/in-part-GGUF", "loaded": False, "capabilities": {"vision": True}},
+            {"id": "maker/voice-GGUF", "loaded": False, "task": "text-to-speech"},
+            {"id": "connected/cloud-model", "capabilities": {"vision": True}},
+        ]
+    },
+    "/api/models/local": {
+        "models": [
+            {"id": "maker/whole-GGUF", "partial": False},
+            {"id": "maker/in-part-GGUF", "partial": True},
+        ]
+    },
+    "/api/inference/active-generations": {"count": 0},
+    "/api/inference/load-progress": {"phase": "ready"},
+    "/api/train/status": {"is_training_running": False},
+    "/api/inference/images/generate-progress": {"active": False},
+    "/api/inference/video/generate-progress": {"active": False},
+    "/api/inference/images/load-progress": {"phase": "ready"},
+    "/api/inference/video/load-progress": {"phase": None},
+    "/api/models/cached-model-path": {"path": "/models/plain-Q4.gguf"},
+    "/v1/estimate-memory": {"available": True, "total_bytes": 10, "gpu_bytes": 10, "gpu_floor_bytes": 5},
+    "/api/system": {"gpu": {"devices": [{"vram_free_bytes": 10}]}},
+}
+COMFYUI: dict[str, object] = {
+    "/system_stats": {"system": {"comfyui_version": "0.47.0"}, "devices": []},
+    "/queue": {"queue_running": [["job"]], "queue_pending": [["job"], ["job"]]},
+}
+OPENROUTER: dict[str, object] = {
+    "/api/v1/key": {"data": {"label": "made-up", "usage": 0}},
+    "/api/v1/models": {
+        "data": [
+            {
+                "id": "maker/reader:free",
+                "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
+                "pricing": {"prompt": "0", "completion": "0"},
+            },
+            {
+                "id": "maker/writer",
+                "architecture": {"input_modalities": ["text"], "output_modalities": ["text"]},
+                "pricing": {"prompt": "0.000001", "completion": "0.00001"},
+            },
+            {
+                "id": "maker/painter",
+                "architecture": {"input_modalities": ["text"], "output_modalities": ["image"]},
+            },
+        ]
+    },
+}
+
+
+@dataclass(frozen=True)
+class Stream:
+    """An answer sent in parts; `held` keeps the engine at work after the last one."""
+
+    parts: tuple[bytes, ...]
+    held: bool = False
+    broken: bool = False
+    """Whether the connection ends before any answer."""
+
+
+def answer_of(
+    model: str,
+    *pieces: str,
+    end: str | None = "stop",
+    cost: float | None = None,
+    held: bool = False,
+    raw: bytes = b"",
+) -> Stream:
+    """A chat's answer, as the engines stream it; `raw` comes after the pieces, before the end."""
+
+    def event(choices: list[dict[str, object]], **others: object) -> bytes:
+        return (
+            b"data: "
+            + json.dumps({"id": "1", "model": model, "choices": choices, **others}).encode()
+            + b"\n\n"
+        )
+
+    parts = [event([{"index": 0, "delta": {"content": piece}, "finish_reason": None}]) for piece in pieces]
+    if raw:
+        parts.append(raw)
+    if end:
+        parts.append(event([{"index": 0, "delta": {}, "finish_reason": end}]))
+        usage: dict[str, object] = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+        parts.append(event([], usage=usage | ({} if cost is None else {"cost": cost})))
+        parts.append(b"data: [DONE]\n\n")
+    return Stream(tuple(parts), held)
+
+
+@dataclass
+class Engine:
+    """The stand-in's address, its answers by path, and what it was asked."""
+
+    address: str
+    answers: dict[str, object]
+    code: int = 200
+    raw: bytes | None = None
+    """A whole answer in place of the ones by path, from its status line on."""
+    headers: dict[str, str] = field(default_factory=dict)
+    silent: bool = False
+    dripping: bool = False
+    """Whether it sends a little all the time and never ends."""
+    asked: list[tuple[str, str | None]] = field(default_factory=list)
+    """Each request's address as the engine got it, and its Authorization header."""
+    sent: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    """The path and the body of each request that has one."""
+    got: dict[str, str] = field(default_factory=dict)
+    """The headers of the last request."""
+    stopped: Event = field(default_factory=Event)
+
+
+class Handler(BaseHTTPRequestHandler):
+    """Answers for the engine of its server."""
+
+    engine: Engine
+
+    def do_GET(self) -> None:
+        self.reply(None)
+
+    def do_POST(self) -> None:
+        self.reply(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+
+    def reply(self, body: dict[str, Any] | None) -> None:
+        engine = self.engine
+        path = urlsplit(self.path).path
+        engine.asked.append((self.path, self.headers.get("Authorization")))
+        engine.got = dict(self.headers.items())
+        if body is not None:
+            engine.sent.append((path, body))
+        if engine.silent:
+            engine.stopped.wait()
+        elif engine.dripping:
+            self.send_response(200)
+            self.end_headers()
+            with suppress(OSError):
+                while not engine.stopped.wait(0.1):
+                    self.wfile.write(b" ")
+        elif engine.raw is not None:
+            self.wfile.write(engine.raw)
+        else:
+            content = engine.answers.get(path, 404)
+            self.give(content(body) if callable(content) else content)
+
+    def give(self, content: object) -> None:
+        """Send the answer; a number is the code of an error."""
+        if isinstance(content, Stream) and content.broken:
+            return
+        self.send_response(content if isinstance(content, int) else self.engine.code)
+        kind = "text/event-stream" if isinstance(content, Stream) else "application/json"
+        for name, value in ({"Content-Type": kind} | self.engine.headers).items():
+            self.send_header(name, value)
+        self.end_headers()
+        if not isinstance(content, Stream):
+            self.wfile.write(json.dumps(content).encode())
+            return
+        # The reader may be gone, as after Ctrl+C.
+        with suppress(OSError):
+            for part in content.parts:
+                self.wfile.write(part)
+            if content.held:
+                self.engine.stopped.wait()
+
+    def log_message(self, *_: object) -> None:
+        """Keep the test's output to itself."""
+
+
+@contextmanager
+def running_engine(answers: dict[str, object]) -> Iterator[Engine]:
+    """An engine that runs while the block does."""
+
+    class OwnHandler(Handler):
+        """The engine of this server alone."""
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), OwnHandler)
+    engine = OwnHandler.engine = Engine(f"http://127.0.0.1:{server.server_port}", answers)
+    thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+    thread.start()
+    try:
+        yield engine
+    finally:
+        engine.stopped.set()
+        server.shutdown()
+        server.server_close()
+        thread.join()
