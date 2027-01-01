@@ -92,12 +92,12 @@ def check_memory(needed: int) -> None:
 
 
 def load(endpoint: Endpoint, model: str, service: str, order: Callable[[Endpoint, str, str], Load]) -> None:
-    """Load the model as its engine says to; Ctrl+C stops the load."""
+    """Load the model as its engine says to. Whatever ends the wait, Ctrl+C too, stops the load."""
     ordered = ask_one(endpoint, lambda engine: order(engine, model, service))
     check_memory(ordered.memory)
     try:
         ask_one(endpoint, ordered.start)
-    except KeyboardInterrupt:
+    except BaseException:
         with suppress(EngineError):
             ask_one(endpoint, ordered.cancel, CANCEL_SECONDS)
         raise

@@ -7,6 +7,7 @@ import sys
 import sysconfig
 import time
 from pathlib import Path
+from threading import Event
 
 import pytest
 from settings_file import write_settings
@@ -213,6 +214,61 @@ def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> No
         rest, said = process.communicate(timeout=30)
     assert (process.returncode, rest) == (130, b"\n")
     assert said == b"octoductai: stopped with Ctrl+C\n"
+
+
+@pytest.fixture(params=["SIGTERM", "SIGHUP"])
+def ending(request: pytest.FixtureRequest) -> signal.Signals:
+    """A signal that ends the command as Ctrl+C does; Windows has neither."""
+    if sys.platform == "win32":
+        pytest.skip("Windows has no such signals")
+    return signal.Signals[request.param]
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_signal_stops_an_image_in_comfyui_and_leaves_no_prompt(
+    painter: ComfyUI, ending: signal.Signals
+) -> None:
+    painter.held = True
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
+    with subprocess.Popen([COMMAND, "image", "Hi"], stderr=subprocess.PIPE) as process:
+        while not painter.running:
+            time.sleep(0.05)
+        process.send_signal(ending)
+        _, said = process.communicate(timeout=30)
+    assert process.returncode == 128 + ending
+    assert said.decode().endswith(f"octoductai: stopped by the signal {ending.name}\n")
+    assert painter.running == []
+    [order] = painter.orders
+    assert ("/history", {"delete": [order["prompt_id"]]}) in painter.engine.sent
+
+
+def test_a_signal_stops_a_load(unsloth: Engine, ending: signal.Signals) -> None:
+    write_settings(UNSLOTH_BASE_URLS=unsloth.address, DEFAULT_TEXT_MODEL="unsloth:maker/plain-GGUF")
+    begun, canceled = Event(), Event()
+
+    def load(_: object) -> object:
+        begun.set()
+        canceled.wait(30)
+        return 499
+
+    def unload(body: dict[str, object]) -> object:
+        if "cancel_load_request_id" in body:
+            canceled.set()
+        return {}
+
+    unsloth.answers |= {
+        "/api/inference/loaded-models": {"data": []},
+        "/api/settings/systemone": {"loaded_model": None, "loading_model": None},
+        "/api/inference/images/status": {"loaded": False},
+        "/v1/load": load,
+        "/v1/unload": unload,
+    }
+    with subprocess.Popen([COMMAND, "chat", "Hi"], stderr=subprocess.PIPE) as process:
+        assert begun.wait(30)
+        process.send_signal(ending)
+        process.communicate(timeout=30)
+    assert process.returncode == 128 + ending
+    assert canceled.is_set()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")

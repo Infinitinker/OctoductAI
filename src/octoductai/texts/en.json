@@ -48,6 +48,7 @@
     "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
     "leaves": "asking {host}: the question leaves this computer",
     "interrupted": "stopped with Ctrl+C",
+    "signaled": "stopped by the signal {signal}",
     "not_tokens": "it has to be a whole number from 1 to {most}",
     "not_dollars": "it has to be an amount in dollars, such as 0.50, below a million",
     "not_size": "it has to be a width and a height in pixels, such as 1024x768",

@@ -27,6 +27,7 @@ from octoductai.cli.arguments import (
     text_of,
 )
 from octoductai.cli.files import image_path, write_images
+from octoductai.cli.signals import EndedBySignal, signals_end_the_app
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
@@ -200,7 +201,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(given)
     set_up()
     try:
-        code = run_command(args)
+        with signals_end_the_app():
+            code = run_command(args)
         sys.stdout.flush()
     except BrokenPipeError:
         # The reader, such as `head`, has all it wants. The rest goes nowhere, or Python would try once more.
@@ -209,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         log.error(text("command.interrupted"))
         return INTERRUPT_CODE
+    except EndedBySignal as ended:
+        log.error(text("command.signaled", signal=ended.name))
+        raise
     except WrongCommandError as error:
         hint = help_hint(f"{PROGRAM} {args.command}")
         log.error(text("command.with_hint", problem=error, hint=hint))

@@ -13,6 +13,7 @@ from asked import endpoint
 from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import gpu
+from octoductai.asking import waiting
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import TEXT
@@ -353,3 +354,23 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
     assert body == {"model_path": loaded["model_path"], "cancel_load_request_id": loaded["load_request_id"]}
     with gpu.lock():
         pass
+
+
+@pytest.mark.parametrize("ending", [SystemExit(143), RuntimeError()])
+def test_a_load_is_stopped_whatever_ends_the_wait(
+    unsloth: Engine, monkeypatch: pytest.MonkeyPatch, ending: BaseException
+) -> None:
+    holding_unsloth(unsloth)
+    ask_one = waiting.ask_one
+
+    def ended(*arguments: Any) -> object:  # noqa: ANN401 - as `ask_one`
+        told = ask_one(*arguments)
+        if orders(unsloth) == ["/v1/load"]:
+            raise ending
+        return told
+
+    monkeypatch.setattr(gpu, "ask_one", ended)
+    own = endpoint("unsloth", unsloth)
+    with pytest.raises(type(ending)):
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT)
+    assert unsloth.sent[-1][1].keys() == {"model_path", "cancel_load_request_id"}

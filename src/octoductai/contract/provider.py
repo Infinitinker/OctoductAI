@@ -47,7 +47,7 @@ class Load:
     start: Callable[[Endpoint], None] = nothing
     """Ends when the model is loaded."""
     cancel: Callable[[Endpoint], None] = nothing
-    """Stops this load alone, after Ctrl+C."""
+    """Stops this load alone."""
 
 
 @dataclass(frozen=True)
