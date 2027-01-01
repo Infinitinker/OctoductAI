@@ -5,15 +5,21 @@ that is a function gets the body of the request, so that one can load a model or
 """
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from email import message_from_bytes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Event, Thread
 from typing import Any
 from urllib.parse import urlsplit
 
+import address_guard
+
+# A port that no engine has, and no program without the rights of the system.
+NOTHING_RUNS = 1
 LOCAL_KEY = "made-up-local-key"
 CLOUD_KEY = "made-up-cloud-key"
 
@@ -224,6 +230,11 @@ class Handler(BaseHTTPRequestHandler):
         """Keep the test's output to itself."""
 
 
+def allow(port: int) -> None:
+    """Let the test, and what it starts, ask this port of this computer (`guard/address_guard`)."""
+    Path(os.environ[address_guard.FOLDER], str(port)).touch()
+
+
 @contextmanager
 def running_engine(answers: dict[str, object]) -> Iterator[Engine]:
     """An engine that runs while the block does."""
@@ -232,6 +243,7 @@ def running_engine(answers: dict[str, object]) -> Iterator[Engine]:
         """The engine of this server alone."""
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), OwnHandler)
+    allow(server.server_port)
     engine = OwnHandler.engine = Engine(f"http://127.0.0.1:{server.server_port}", answers)
     thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
     thread.start()

@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 from asked import endpoint, status
-from stand_in_engine import Engine
+from stand_in_engine import Engine, allow
 
 from octoductai.asking.waiting import ask_each, ask_one
 from octoductai.contract.answers import State
@@ -20,6 +20,7 @@ def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
     with socket.socket() as taken:
         # Bound and not listening: nothing answers at this port, and no other program can take it.
         taken.bind(("127.0.0.1", 0))
+        allow(taken.getsockname()[1])
         closed = f"http://127.0.0.1:{taken.getsockname()[1]}"
         endpoints = [endpoint("ollama", ollama), replace(endpoint("unsloth", ollama), address=closed)]
         start = time.monotonic()
