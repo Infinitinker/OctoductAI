@@ -140,7 +140,7 @@ octoductai image "make the boat red" --model comfyui:image_qwen_image_edit_2511 
 
 The models are the templates of ComfyUI’s own gallery that make an image from a prompt, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. `models` shows `from-a-picture` beside those that need `--input`.
 
-The command prints the path of the new PNG file. A file that is there is never written over.
+The command prints the path of the new PNG file. A file that is there is never written over. Before it begins, it checks that an image can be written to the folder.
 
 | Option | What it does |
 |---|---|
@@ -151,9 +151,9 @@ The command prints the path of the new PNG file. A file that is there is never w
 | `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
 | `--json` | Prints the result as JSON, for programs. |
 
-`--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, and `octoductai chat --help` the options of one.
+`--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai chat --help` the options of one, and `octoductai --version` tells which version you have.
 
-Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
+Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C. On Linux, a command that a signal ends, as when its terminal closes, stops its job first and ends with 128 and the number of the signal.
 
 ## Questions
 

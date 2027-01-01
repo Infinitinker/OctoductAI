@@ -72,9 +72,9 @@ A placeholder is a name, never a position, since another language may need anoth
 
 No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
 
-`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
+`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job. `tests/guard/` lets a test, and the programs that it starts, ask only the ports of its stand-ins: any other address fails the test.
 
-The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel, installs it as a user gets it, not in editable mode, and checks that it takes itself for the installed app.
+The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel and installs it as a user gets it, with its dependencies into a new environment, then runs its command there. It is the only test that uses the network, to fetch those packages from pypi.org.
 
 What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `chat`, `decide` and `image` on a model that is there.
 
@@ -93,8 +93,8 @@ The pins hold for development and CI. `uv tool install` takes the newest version
 
 A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
 
-- `openai` sends a chat or a decision and reads the answer as it arrives.
-- `filelock` holds the lock of the graphics cards, on both systems.
+- `openai` sends a chat or a decision and reads the answer as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a picture.
+- `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
 
@@ -115,6 +115,14 @@ Nothing is committed in the clone: make changes in the checkout on Windows, comm
 - **Lint:** `ruff check`, `ruff format --check` and `lint-imports`
 - **Linux Python checks:** `mypy` and `pytest`
 - **Linux E2E tests:** `pytest -m e2e`
+
+## Publishing a version
+
+There are no release files: `uv tool install` and `uv tool upgrade` build the package from the newest commit of `main`, so what is merged there is published. To publish:
+
+1. Raise `version` in `pyproject.toml` on `dev`, in the last commit before the pull request. A breaking change raises the first number, or the second one while the first is 0; a new feature raises the second, and anything else the third.
+2. Open the pull request from `dev` to `main`. Merge it when the Checks and the E2E tests have passed: among them is the test that installs the package with its dependencies, as a user does.
+3. Run `uv tool upgrade octoductai`, then `octoductai --version`, which tells the new number.
 
 <!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
 

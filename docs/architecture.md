@@ -19,7 +19,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: with the start of a helper in `programs`, all that differs by system. The texts of the interface, from the catalog of one language. |
 
-The command line is the only way in today. An MCP server and a local server come beside it, over the same `jobs`.
+The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
 
 How the folders are organized:
 
@@ -37,6 +37,8 @@ How the folders are organized:
 2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
 3. **A provider never imports another.**
 4. **`cli/arguments` and `cli/reports` do not import each other.**
+5. **Only `asking/client` imports `openai`,** which takes over a second to load.
+6. **Only the command line imports `argparse`.**
 
 ### A new provider
 
@@ -55,8 +57,9 @@ Nothing else changes: the core asks the contract, and never compares the name of
 - Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
+- On Linux, SIGTERM and SIGHUP are made an exit, so the app stops its job in the engine and cleans up as after Ctrl+C, then ends with 128 and the number of the signal. One that it was started to ignore stays ignored.
 - The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
-- `image` prints the path of the picture, or of each, on a line of its own. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the picture takes the next free name.
+- `image` prints the path of the picture, or of each, on a line of its own. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the picture takes the next free name. Before the job, a trial file in the folder shows that an image can be written there. One that could not be written whole is taken away, and the seed is told all the same, so that the image can be made again.
 
 ## Folders
 
@@ -96,7 +99,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 4. **The request** of a chat or a decision goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
-A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows.
+A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
 
 ### An image
 
@@ -110,7 +113,7 @@ A model of ComfyUI that makes images is a template of its gallery, so a new one 
 
 Ctrl+C, and any error, stops this job alone: one that waits is taken out of the queue by its number, and one that runs is stopped with `/interrupt`, which names the number too. The app waits until the queue no longer has it.
 
-What is left behind: nothing in ComfyUI’s input and output folders. The input picture and the finished one lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every picture, is taken out of both copies, and the job out of ComfyUI’s list of past ones. ComfyUI itself may keep the last job in its memory.
+What is left behind: nothing in ComfyUI’s input and output folders. A picture goes there as a form that `httpx2` writes, which comes with `openai`: no name in it can break the form. The input picture and the finished one lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every picture, is taken out of both copies, and the job out of ComfyUI’s list of past ones. ComfyUI itself may keep the last job in its memory.
 
 ### Helpers
 
@@ -119,6 +122,8 @@ A helper is a separate program that a provider needs, today only comfy-cli. It i
 - **Whole or not there:** the last file written names the list and the Python it was made with. Without it, or with another list, as after an update of the app, the helper counts as missing. An install that breaks off is removed. `setup` also looks whether every file is there and the program starts, and installs a broken one anew. A job takes the same look only when comfy-cli gives no graph: it tells a comfy-cli that does not start, as after the Python it was made with is removed, from a template that it cannot convert.
 - **Nothing of the user’s:** it gets none of the app’s keys and no variable it does not need. Its home is an empty folder, removed after each call, so it is never signed in, changes no settings of a comfy-cli that the user has, and leaves nothing behind.
 - **Ends with the app:** a call that still runs when the app ends, with Ctrl+C too, is ended.
+- **Ends in time:** a conversion has 2 minutes, a start one, and each of the two steps of an install 30. `setup` offers to repair a helper that hangs.
+- **One at a time:** an install and a use hold a lock, a file beside the folder, so neither takes the folder from under the other. Two installs at once come to one: the second finds the helper whole.
 
 ### The graphics cards
 
@@ -128,7 +133,7 @@ One heavy job at a time runs on this computer. A job takes the lock, or says tha
 2. The other engines unload what they hold, and the app looks until nothing is held. ComfyUI, which does not tell all that it holds, is asked to free the cards whenever a model has to be loaded elsewhere. Unsloth Desktop, which loads one text model at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
 3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
 
-The model stays loaded when the job ends, so the next job on it starts at once. Ctrl+C during a load cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
+The model stays loaded when the job ends, so the next job on it starts at once. Whatever ends the wait for a load, Ctrl+C too, cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
 
 | Engine | At work | Holds the cards | Unloading |
 |---|---|---|---|

@@ -53,7 +53,7 @@ The concepts of this project alone. A shared term means something else here only
 | graph | A template in the form that ComfyUI runs: its nodes, each with its inputs. | API format, prompt (as ComfyUI calls it) |
 | node | One step of a graph. | |
 | helper | A separate program that a provider needs and `setup` installs, such as comfy-cli. | plugin, dependency, tool |
-| prompt | What the user asks a model for, in words. | query, instruction |
+| prompt | What the user asks a model for, in words. In Polish “prompt” too, since “polecenie” is a command. | query, instruction |
 | picture, image | An image is what a model makes; a picture is what it is given. In running text, “picture” may stand for either. | photo, graphic |
 | seed | The number that the chance in an image begins from: the same one gives the same image. | noise |
 | decision | What a decision model gives for one question: a choice, a yes or no, or a score, each with probabilities. | classification, verdict (except in the code, for one answer) |

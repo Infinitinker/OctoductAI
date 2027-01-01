@@ -19,7 +19,7 @@ To dopiero początek. Dziś program pokazuje, co działa, prowadzi rozmowę lub 
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
 - **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
-- **Prowadzi rozmowę.** `chat` daje Twoje polecenie modelowi tekstowemu, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
+- **Prowadzi rozmowę.** `chat` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzję.** `decide` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
@@ -65,9 +65,9 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebuje `image`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
 | `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
 | `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
-| `octoductai chat POLECENIE` | Daje polecenie modelowi tekstowemu i pokazuje jego odpowiedź. |
+| `octoductai chat PROMPT` | Daje prompt modelowi tekstowemu i pokazuje jego odpowiedź. |
 | `octoductai decide TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
-| `octoductai image POLECENIE` | Tworzy obraz według polecenia albo zmienia podany. |
+| `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -97,11 +97,11 @@ octoductai chat - --max-tokens 500 < list.txt
 octoductai chat "Cześć" --model openrouter:<model> --max-cost 0.02
 ```
 
-Trzeci przykład czyta polecenie z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai chat - < list.txt"`.
+Trzeci przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai chat - < list.txt"`.
 
 | Opcja | Co robi |
 |---|---|
-| `--system TEKST` | Daje modelowi wskazówki, które czyta przed poleceniem. |
+| `--system TEKST` | Daje modelowi wskazówki, które czyta przed promptem. |
 | `--image PLIK` | Dodaje obraz, jeśli model je czyta: PNG, JPEG lub WebP. Przy kilku obrazach powtórz tę opcję. |
 | `--max-tokens N` | Ogranicza długość odpowiedzi w tokenach (kawałkach słów), razem z „myśleniem” modelu. Płatna odpowiedź ma limit 4096, jeśli nie podasz innego. |
 | `--max-cost DOLARY` | Ogranicza koszt zadania: do 0.10 dolara, jeśli nie podasz innej kwoty. |
@@ -138,22 +138,22 @@ octoductai image "mała łódka origami złożona z papieru" --size 1280x720 --s
 octoductai image "zmień kolor łódki na czerwony" --model comfyui:image_qwen_image_edit_2511 --input lodka.png
 ```
 
-Modele to szablony z galerii samego ComfyUI, które tworzą obraz według polecenia i których pliki masz już na dysku. Żeby dodać kolejny, otwórz jego szablon w ComfyUI i pozwól ComfyUI pobrać to, czego brakuje. Przy modelach, które wymagają `--input`, `models` pokazuje `from-a-picture` (z obrazu).
+Modele to szablony z galerii samego ComfyUI, które tworzą obraz według promptu i których pliki masz już na dysku. Żeby dodać kolejny, otwórz jego szablon w ComfyUI i pozwól ComfyUI pobrać to, czego brakuje. Przy modelach, które wymagają `--input`, `models` pokazuje `from-a-picture` (z obrazu).
 
-Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy nie nadpisuje.
+Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy nie nadpisuje. Zanim zacznie, sprawdza, czy w folderze da się zapisać obraz.
 
 | Opcja | Co robi |
 |---|---|
 | `--model comfyui:MODEL` | Wybiera model, zapisany tak, jak podaje go `models`. Bez tej opcji używany jest `DEFAULT_IMAGE_MODEL` z ustawień. |
 | `--input PLIK` | Wskazuje obraz do zmiany: PNG, JPEG lub WebP. |
 | `--size SZEROKOŚĆxWYSOKOŚĆ` | Ustala rozmiar w pikselach; bez tej opcji jest taki, jaki ma model. Model, który zmienia obraz, zachowuje jego rozmiar i nie przyjmuje innego. |
-| `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym poleceniu i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. |
+| `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym prompcie i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. |
 | `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, a `octoductai chat --help` opcje jednego z nich.
+`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai chat --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
 
-Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C.
+Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C. Na Linuksie program zamknięty sygnałem, na przykład razem z terminalem, najpierw przerywa swoje zadanie i kończy się kodem 128 plus numer sygnału.
 
 Komunikaty programu są po angielsku.
 
@@ -194,10 +194,10 @@ Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się
 Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
 **Na liście brakuje modelu obrazów, który mam w ComfyUI.**
-Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według polecenia. Nie ma na niej Twoich własnych schematów ani szablonów, którym brakuje pliku, które wymagają węzła, którego nie masz, korzystają z płatnej usługi albo nie przyjmują polecenia, na przykład tylko powiększają obraz.
+Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według promptu. Nie ma na niej Twoich własnych schematów ani szablonów, którym brakuje pliku, które wymagają węzła, którego nie masz, korzystają z płatnej usługi albo nie przyjmują promptu, na przykład tylko powiększają obraz.
 
 **Co zostaje w ComfyUI po obrazie?**
-Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść polecenia znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
+Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
 
 **Ile kosztuje płatne zadanie?**
 Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy nic nie kosztują: powstają na tym komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
@@ -209,7 +209,7 @@ Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać
 W Unsloth Desktop i OpenRouter tak. Chmura Ollamy odpowiada na `status` i `models` bez klucza, więc błędny się tam nie ujawni.
 
 **Czy program wysyła coś o mnie?**
-Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień, a z pypi.org wtedy, gdy pozwolisz `setup` zainstalować comfy-cli. Raporty o użyciu, które wysyła comfy-cli, są wyłączone. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim poleceniem i obrazami, i klucz, który masz dla tego adresu.
+Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień, a z pypi.org wtedy, gdy pozwolisz `setup` zainstalować comfy-cli. Raporty o użyciu, które wysyła comfy-cli, są wyłączone. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim promptem i obrazami, i klucz, który masz dla tego adresu.
 
 **Jak zaktualizować lub usunąć program?**
 `uv tool upgrade octoductai` instaluje najnowszą wersję, a `uv tool uninstall octoductai` usuwa program. W obu przypadkach ustawienia i comfy-cli zostają. Żeby usunąć także je, skasuj te foldery:
