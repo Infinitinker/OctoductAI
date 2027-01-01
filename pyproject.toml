@@ -101,6 +101,7 @@ filterwarnings = ["error"]
 
 [tool.importlinter]
 root_package = "octoductai"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers: command line > jobs > cards, costs and settings > providers > asking and programs > contract > folders and texts"
@@ -132,3 +133,17 @@ allowed_importers = ["octoductai.providers"]
 name = "What the command line is given and what it prints know nothing of each other"
 type = "independence"
 modules = ["octoductai.cli.arguments", "octoductai.cli.reports"]
+
+[[tool.importlinter.contracts]]
+name = "Only the client imports openai, which takes over a second to load"
+type = "forbidden"
+source_modules = ["octoductai"]
+forbidden_modules = ["openai"]
+ignored_imports = ["octoductai.asking.client -> openai"]
+
+[[tool.importlinter.contracts]]
+name = "Only the command line knows argparse"
+type = "forbidden"
+source_modules = ["octoductai"]
+forbidden_modules = ["argparse"]
+ignored_imports = ["octoductai.cli -> argparse", "octoductai.cli.** -> argparse"]
