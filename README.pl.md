@@ -153,7 +153,7 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 
 `--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai chat --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
 
-Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C. Na Linuksie program zamknięty sygnałem, na przykład razem z terminalem, najpierw przerywa swoje zadanie i kończy się kodem 128 plus numer sygnału.
+Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C. Gdy program, który czyta odpowiedź z `chat`, zamknie ją wcześniej, jak robi to `head`, zadanie kończy się w tym miejscu, z kodem 0. Na Linuksie program zamknięty sygnałem, na przykład razem z terminalem, najpierw przerywa swoje zadanie i kończy się kodem 128 plus numer sygnału.
 
 Komunikaty programu są po angielsku.
 

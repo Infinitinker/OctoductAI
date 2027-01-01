@@ -148,6 +148,40 @@ def test_the_module_is_the_same_command() -> None:
     assert done.stdout == run("--version").stdout
 
 
+def closed(*arguments: str, both: bool = False) -> tuple[int, str]:
+    """Run the command while nobody reads its output, or what it says either; its code and what it said."""
+    with subprocess.Popen(
+        [COMMAND, *arguments], stdout=subprocess.PIPE, stderr=subprocess.STDOUT if both else subprocess.PIPE
+    ) as process:
+        assert process.stdout
+        process.stdout.close()
+        said = process.stderr.read().decode("utf-8") if process.stderr else ""
+        return process.wait(30), said
+
+
+@pytest.mark.parametrize("arguments", [["--help"], ["chat", "--help"], ["--version"], ["status"], ["models"]])
+def test_a_reader_that_closes_the_output_at_once_is_no_error(ollama: Engine, arguments: list[str]) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    assert closed(*arguments) == (0, "")
+    assert closed(*arguments, both=True) == (0, "")
+
+
+def test_a_closed_output_leaves_the_exit_code_as_it_is(ollama: Engine) -> None:
+    ollama.code = 500
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    for arguments, code in (
+        (["models", "--json"], 1),
+        (["chat", "Hi", "--model", "ollama:small"], 1),
+        (["chat", "--no-such-option"], 2),
+        ([], 2),
+    ):
+        told, said = closed(*arguments)
+        assert told == code
+        assert said
+        assert "Errno" not in said
+        assert closed(*arguments, both=True) == (code, "")
+
+
 def test_a_reader_that_closes_the_output_early_is_no_error(ollama: Engine) -> None:
     listed = [{"name": f"model-{number}", "capabilities": ["completion"]} for number in range(5000)]
     ollama.answers["/api/tags"] = {"models": listed}
@@ -159,6 +193,68 @@ def test_a_reader_that_closes_the_output_early_is_no_error(ollama: Engine) -> No
         process.stdout.close()
         assert process.stderr.read() == b""
         assert process.wait(30) == 0
+
+
+def leave_early(*arguments: str) -> tuple[int, str]:
+    """Read the beginning of a chat's answer and close it; the command's code and what it said."""
+    with subprocess.Popen(
+        [COMMAND, "chat", "Hi", *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    ) as process:
+        assert process.stdout
+        assert process.stderr
+        assert process.stdout.read(3) == b"Hel"
+        process.stdout.close()
+        said = process.stderr.read().decode("utf-8")
+        return process.wait(30), said
+
+
+# More than a pipe holds, so that the command still writes when its reader leaves.
+LONG = ["Hello " * 200] * 200
+
+
+def test_a_chat_ends_when_its_reader_leaves_and_waits_until_the_engine_is_done(unsloth: Engine) -> None:
+    write_settings(UNSLOTH_BASE_URLS=unsloth.address, UNSLOTH_API_KEYS=LOCAL_KEY)
+    chat = "/v1/chat/completions"
+    # The app needs a moment to see that the one who asked has hung up.
+    late = [1, 1, 1]
+
+    def at_work(_: object) -> object:
+        if unsloth.left.is_set():
+            return {"count": late.pop() if late else 0}
+        return {"count": int(any(path == chat for path, _ in unsloth.sent))}
+
+    unsloth.answers |= {
+        chat: answer_of("maker/whole-GGUF", *LONG, end=None, held=True),
+        "/api/inference/active-generations": at_work,
+    }
+    assert leave_early("--model", "unsloth:maker/whole-GGUF") == (0, "")
+    assert unsloth.left.is_set()
+    assert late == []
+
+
+def test_a_paid_chat_whose_reader_leaves_still_tells_its_cost(openrouter: Engine) -> None:
+    write_settings(OPENROUTER_BASE_URLS=CLOUD, OPENROUTER_API_KEYS=CLOUD_KEY)
+    openrouter.answers["/api/v1/chat/completions"] = answer_of("maker/writer", *LONG, end=None, held=True)
+    code, said = leave_early("--model", "openrouter:maker/writer")
+    assert code == 0
+    assert "what the job cost" in said.splitlines()[-1]
+    assert openrouter.left.wait(30)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the outputs of a Linux shell")
+def test_an_output_that_was_never_there_is_no_error_and_a_full_one_is(ollama: Engine) -> None:
+    ollama.answers["/v1/chat/completions"] = answer_of("small:latest", "Hello")
+    write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
+    for arguments in ("--version", "status", "chat Hi"):
+        for output, fine in ((">&-", True), (">/dev/full", False)):
+            done = subprocess.run(
+                ["/bin/sh", "-c", f'"$0" {arguments} {output}', COMMAND],
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+            assert (done.returncode == 0) == fine
+            assert (b"No space left on device" in done.stderr) != fine
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")

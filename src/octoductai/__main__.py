@@ -4,11 +4,11 @@ Results go to standard output and everything else to standard error.
 """
 
 import io
-import os
 import sys
 
 from octoductai.cli.arguments import PROGRAM, help_hint, parser
 from octoductai.cli.commands import run_command
+from octoductai.cli.printing import finish
 from octoductai.cli.reports import problem
 from octoductai.cli.signals import EndedBySignal, signals_end_the_app
 from octoductai.contract.errors import JobError, WrongInputError
@@ -28,7 +28,15 @@ def use_utf8() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the command, and give its exit code, whether or not somebody still reads what it prints."""
     use_utf8()
+    try:
+        return run(argv)
+    finally:
+        finish()
+
+
+def run(argv: list[str] | None) -> int:
     given = sys.argv[1:] if argv is None else argv
     if not given:
         # Nobody asked for the help and nothing was done, so it is an error and no result.
@@ -38,12 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     set_up()
     try:
         with signals_end_the_app():
-            code = run_command(args)
-        sys.stdout.flush()
-    except BrokenPipeError:
-        # The reader, such as `head`, has all it wants. The rest goes nowhere, or Python would try once more.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-        return 0
+            return run_command(args)
     except KeyboardInterrupt:
         log.error(text("command.interrupted"))
         return INTERRUPT_CODE
@@ -53,11 +56,10 @@ def main(argv: list[str] | None = None) -> int:
     except WrongInputError as error:
         hint = help_hint(f"{PROGRAM} {args.command}")
         log.error(text("command.with_hint", problem=problem(error), hint=hint))
-        code = 2
+        return 2
     except (JobError, SettingsError) as error:
         log.error(problem(error))
-        code = 1 if isinstance(error, JobError) else 2
-    return code
+        return 1 if isinstance(error, JobError) else 2
 
 
 if __name__ == "__main__":

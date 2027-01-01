@@ -71,7 +71,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
+# T201: the question of `setup` waits for its answer on the same line, which the logger cannot do.
 "src/octoductai/cli/commands.py" = ["T201"]
 # INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
 "tools/*.py" = ["INP001", "T201"]
@@ -133,7 +133,7 @@ allowed_importers = ["octoductai.providers"]
 name = "The parts of the command line know nothing of each other: the commands put them together"
 type = "layers"
 containers = ["octoductai.cli"]
-layers = ["commands", "arguments | files | inputs | reports | signals"]
+layers = ["commands", "arguments | files | inputs | printing | reports | signals"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]

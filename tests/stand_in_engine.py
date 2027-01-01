@@ -159,7 +159,7 @@ class Engine:
     """The headers of the last request."""
     stopped: Event = field(default_factory=Event)
     left: Event = field(default_factory=Event)
-    """Set when the one who asked for a held answer hangs up."""
+    """Set when the one who asked hangs up before the end of an answer that comes in parts."""
 
 
 def form_of(kind: str, content: bytes) -> dict[str, Any]:
@@ -225,12 +225,14 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(content, Stream):
             self.wfile.write(content if isinstance(content, bytes) else json.dumps(content).encode())
             return
-        # The reader may be gone, as after Ctrl+C.
-        with suppress(OSError):
+        try:
             for part in content.parts:
                 self.wfile.write(part)
             if content.held:
                 self.hold()
+        except OSError:
+            # The one who asked has hung up, as after Ctrl+C.
+            self.engine.left.set()
 
     def hold(self) -> None:
         """Stay at work until the one who asked hangs up, as a real engine does, or the test ends."""

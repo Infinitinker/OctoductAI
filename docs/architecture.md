@@ -9,7 +9,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | Module | Job |
 |---|---|
 | `__main__` | The entry: runs the command that was typed, says what went wrong and gives the exit code. |
-| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `chat`, `decide` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, and `signals` how a signal ends the app. |
+| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `chat`, `decide` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, `printing` how a result is written, and `signals` how a signal ends the app. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
 | `engines` | Which engines there are to ask, what each is doing and which models it can run, with the rule of when one elsewhere is asked: what `status` and `models` show. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
@@ -19,7 +19,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
-| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: with the start of a helper in `programs`, all that differs by system. The texts of the interface, from the catalog of one language. |
+| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
 
@@ -56,7 +56,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 
 - Without arguments the app shows its help on standard error and ends with 2, since nobody asked for the help and nothing was done. `--help` and `--version` are results: standard output and 0.
 - A wrong or incomplete command says what is wrong and which `--help` explains it, the program’s or the command’s own, and ends with 2. So does a setting that cannot be used.
-- Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error.
+- Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error, and the exit code stays the command’s own; any other failed write, such as to a full disk, is an error. A chat whose reader leaves ends at the next piece, with 0: the rest would only hold the graphics cards or cost money. Its job is stopped as by any caller, so the engine is done with it before the cards are free, and its cost is told.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
 - On Linux, SIGTERM and SIGHUP are made an exit, so the app stops its job in the engine and cleans up as after Ctrl+C, then ends with 128 and the number of the signal. One that it was started to ignore stays ignored, and so does a second one, as from a terminal that closes, which would break the cleaning up off.

@@ -9,6 +9,7 @@ import re
 import sys
 from collections.abc import Container
 from pathlib import Path
+from threading import Event
 
 from octoductai import engines, jobs
 from octoductai.cli import reports
@@ -20,8 +21,9 @@ from octoductai.cli.inputs import (
     questions_of,
     text_of,
 )
+from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
-from octoductai.contract.errors import EngineError, JobError
+from octoductai.contract.errors import EngineError, JobError, StoppedError
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
@@ -64,7 +66,7 @@ def set_the_app_up(env: Path | None, install: Container[str]) -> int:
 
 def show_status(settings: Settings, args: argparse.Namespace) -> int:
     told = engines.status(settings, args.provider, args.endpoint, Caller(log.info))
-    print(reports.status_json(told) if args.json else reports.status_lines(told))
+    show(reports.status_json(told) if args.json else reports.status_lines(told))
     return 0
 
 
@@ -84,33 +86,42 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
             answered = True
             found += [(endpoint, model) for model in answer]
     if args.json:
-        print(reports.model_json(found))
+        show(reports.model_json(found))
     elif found:
-        print(reports.model_lines(found, asked))
+        show(reports.model_lines(found, asked))
     elif answered:
         log.info(text("models.none"))
     return 0 if answered else 1
 
 
 def show_chat(settings: Settings, args: argparse.Namespace) -> int:
-    """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off."""
+    """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off.
+
+    Once nobody reads it any more, the job is stopped: the rest would only hold the cards, or cost money.
+    """
     where = jobs.place(settings, args.model, args.endpoint, TEXT)
     prompt = prompt_of(args)
     pieces: list[str] = []
+    nobody_reads = Event()
 
-    def show(piece: str) -> None:
+    def show_piece(piece: str) -> None:
         pieces.append(piece)
-        if not args.json:
-            # What a model writes must not steer the terminal.
-            print(CONTROL.sub("", piece) if sys.stdout.isatty() else piece, end="", flush=True)
+        if args.json:
+            return
+        # What a model writes must not steer the terminal.
+        plain = CONTROL.sub("", piece) if sys.stdout and sys.stdout.isatty() else piece
+        if not show(plain, end=""):
+            nobody_reads.set()
 
     try:
-        end = jobs.chat(where, prompt, limit_of(args), show, Caller(log.info))
+        end = jobs.chat(where, prompt, limit_of(args), show_piece, Caller(log.info, nobody_reads))
+    except StoppedError:
+        return 0
     finally:
         if pieces and not args.json and not pieces[-1].endswith("\n"):
-            print(flush=True)
+            show("")
     if args.json:
-        print(reports.chat_json(where, "".join(pieces), end))
+        show(reports.chat_json(where, "".join(pieces), end))
     if end.limited:
         log.warning(text("job.limited"))
     return 1 if end.limited else 0
@@ -120,7 +131,7 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     where = jobs.place(settings, args.model, args.endpoint, DECISIONS)
     questions = questions_of(args)
     told = jobs.decide(where, text_of(args.about), questions, limit_of(args), Caller(log.info))
-    print(reports.verdict_json(where, told.verdicts) if args.json else reports.verdict_lines(told.verdicts))
+    show(reports.verdict_json(where, told.verdicts) if args.json else reports.verdict_lines(told.verdicts))
     return 0
 
 
@@ -132,7 +143,7 @@ def show_image(settings: Settings, args: argparse.Namespace) -> int:
     made = jobs.image(where, prompt, Caller(log.info))
     try:
         files = write_images(path, made.files)
-        print(reports.image_json(where, files, made.seed) if args.json else "\n".join(map(str, files)))
+        show(reports.image_json(where, files, made.seed) if args.json else "\n".join(map(str, files)))
     finally:
         # Also when the image could not be written: with its seed it can be made again.
         if made.seed is not None:
