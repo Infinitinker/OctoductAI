@@ -7,8 +7,7 @@ from itertools import count
 from pathlib import Path
 from tempfile import TemporaryFile
 
-from octoductai.contract.errors import JobError
-from octoductai.jobs import WrongCommandError
+from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.texts import text
 
 SUFFIX = ".png"
@@ -21,11 +20,11 @@ def image_path(given: Path | None) -> Path:
     if given is None:
         return Path(f"octoductai-{datetime.now().astimezone():%Y%m%d-%H%M%S}{SUFFIX}")
     if given.suffix.lower() != SUFFIX:
-        raise WrongCommandError(text("command.not_png", path=given))
+        raise WrongInputError(text("command.not_png", path=given))
     if given.exists():
-        raise WrongCommandError(text("command.file_exists", path=given))
+        raise WrongInputError(text("command.file_exists", path=given))
     if not given.absolute().parent.is_dir():
-        raise WrongCommandError(text("command.no_folder", path=given.absolute().parent))
+        raise WrongInputError(text("command.no_folder", path=given.absolute().parent))
     return given
 
 

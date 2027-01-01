@@ -13,31 +13,25 @@ from octoductai.asking.waiting import as_it_comes, ask_one
 from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
-from octoductai.contract.endpoint import Endpoint, addresses_name
-from octoductai.contract.errors import CutError, EngineError, told_by
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import CutError, EngineError, WrongInputError, told_by
+from octoductai.contract.prompts import ImagePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISIONS,
     FROM_PICTURE,
     IMAGES,
     READS_PICTURES,
     TEXT,
-    Helper,
-    ImagePrompt,
     Work,
 )
-from octoductai.providers import PROVIDERS, provider_of
+from octoductai.engines import MODELS_SECONDS, one_endpoint, with_models
+from octoductai.providers import provider_of
 from octoductai.settings import DEFAULTS, Settings, SettingsError
 from octoductai.texts import text
 
-# Unsloth Desktop looks through the disk for its first list of models, which took it more than 10 s.
-MODELS_SECONDS = 30
 # Between two looks at whether an engine is done.
 LOOK_SECONDS = 0.5
 CANCEL_SECONDS = 45
-
-
-class WrongCommandError(Exception):
-    """The job or the question cannot be done as it was asked for; the message says what is wrong."""
 
 
 @dataclass(frozen=True)
@@ -48,21 +42,6 @@ class Place:
     model: str
     engines: tuple[Endpoint, ...] = ()
     """Every endpoint of the settings: those on this computer share its graphics cards."""
-
-
-@dataclass(frozen=True)
-class Prompt:
-    """What a chat sends: the text, instructions for the model, and pictures as `data:` addresses."""
-
-    text: str
-    system: str = ""
-    images: Sequence[str] = ()
-
-    def messages(self) -> list[dict[str, object]]:
-        pictures = [{"type": "image_url", "image_url": {"url": image}} for image in self.images]
-        content = [{"type": "text", "text": self.text}, *pictures] if pictures else self.text
-        sent: list[dict[str, object]] = [{"role": "user", "content": content}]
-        return [{"role": "system", "content": self.system}, *sent] if self.system else sent
 
 
 @dataclass(frozen=True)
@@ -82,27 +61,6 @@ class Images:
     cost: Decimal | None = None
 
 
-def with_models() -> dict[str, Callable[[Endpoint], list[Model]]]:
-    """The providers that have models for the jobs, and how each lists them."""
-    return {name: provider.models for name, provider in PROVIDERS.items() if provider.models}
-
-
-def with_helpers() -> list[Helper]:
-    """The separate programs that the providers need."""
-    return [provider.helper for provider in PROVIDERS.values() if provider.helper]
-
-
-def one_endpoint(settings: Settings, provider: str, number: int) -> Endpoint:
-    """The provider's endpoint of this number."""
-    endpoints = settings.of(provider)
-    if not endpoints:
-        raise SettingsError(text("settings.no_address", name=addresses_name(provider)))
-    count = len(endpoints)
-    if not 1 <= number <= count:
-        raise WrongCommandError(text("command.no_endpoint", number=number, provider=provider, count=count))
-    return endpoints[number - 1]
-
-
 def place(settings: Settings, named: str | None, number: int | None, service: str) -> Place:
     """Where the job runs: on the model the user named, else on the default one of this computer."""
     setting, default = DEFAULTS[service], settings.models[service]
@@ -111,8 +69,8 @@ def place(settings: Settings, named: str | None, number: int | None, service: st
     provider, _, model = (named or default).partition(":")
     if provider not in with_models() or not model.strip():
         name, providers = "--model" if named else setting, ", ".join(with_models())
-        problem = text("command.bad_model", name=name, providers=providers)
-        raise WrongCommandError(problem) if named else SettingsError(problem)
+        problem = text("given.bad_model", name=name, providers=providers)
+        raise WrongInputError(problem) if named else SettingsError(problem)
     endpoint = one_endpoint(settings, provider, 1 if number is None else number)
     if not (named or endpoint.local):
         raise SettingsError(text("settings.model_elsewhere", name=setting))
@@ -219,6 +177,9 @@ def decide(
     caller: Caller,
 ) -> Decisions:
     """Have the decision model answer the questions about a text."""
+    check_text(about)
+    if not questions or len({question.name for question in questions}) < len(questions):
+        raise WrongInputError(text("given.no_questions"))
     endpoint = where.endpoint
     with errors_of(endpoint):
         model = find(where, DECISIONS, caller)

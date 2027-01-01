@@ -20,6 +20,10 @@ class JobError(Exception):
     """The job was not done; the message names the engine, says why, and what to do."""
 
 
+class WrongInputError(Exception):
+    """What the caller gave cannot be used, so nothing was asked; the message says what is wrong with it."""
+
+
 class StoppedError(Exception):
     """The caller stopped the job, so there is nothing to tell."""
 

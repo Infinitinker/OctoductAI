@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from octoductai import jobs
+from octoductai import engines
 from octoductai.__main__ import main
 from octoductai.contract.errors import JobError
 from octoductai.contract.provider import Helper
@@ -28,7 +28,7 @@ def helper(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         done.append("installed")
 
     one = Helper("comfy-cli", "what it is", lambda: bool(done), lambda: bool(done), install)
-    monkeypatch.setattr(jobs, "with_helpers", lambda: [replace(one)])
+    monkeypatch.setattr(engines, "with_helpers", lambda: [replace(one)])
     return done
 
 
@@ -60,8 +60,8 @@ def test_one_that_hangs_can_be_repaired(
     def hangs() -> bool:
         raise JobError("it hangs")
 
-    [one] = jobs.with_helpers()
-    monkeypatch.setattr(jobs, "with_helpers", lambda: [replace(one, sound=hangs)])
+    [one] = engines.with_helpers()
+    monkeypatch.setattr(engines, "with_helpers", lambda: [replace(one, sound=hangs)])
     assert main(["setup", "--install", "comfy-cli"]) == 0
     assert "it hangs" in capsys.readouterr().err
     assert helper == ["installed"]

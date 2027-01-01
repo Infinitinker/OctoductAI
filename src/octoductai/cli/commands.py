@@ -10,8 +10,7 @@ import sys
 from collections.abc import Container
 from pathlib import Path
 
-from octoductai import jobs
-from octoductai.asking.waiting import ask_each
+from octoductai import engines, jobs
 from octoductai.cli import reports
 from octoductai.cli.files import check_room, image_path, write_images
 from octoductai.cli.inputs import (
@@ -22,16 +21,12 @@ from octoductai.cli.inputs import (
     text_of,
 )
 from octoductai.contract.caller import Caller
-from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
-from octoductai.jobs import MODELS_SECONDS, WrongCommandError, with_models
 from octoductai.logs import log
-from octoductai.providers import PROVIDERS, provider_of
-from octoductai.settings import Settings, SettingsError, load_settings, make_env
+from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
 
-STATUS_SECONDS = 10
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
@@ -51,7 +46,7 @@ def set_the_app_up(env: Path | None, install: Container[str]) -> int:
     """Make the settings file if there is none, and install the helpers that the user agrees to."""
     path, new = make_env(env)
     log.info(text("setup.made", path=path) if new else text("setup.kept", path=path))
-    for helper in jobs.with_helpers():
+    for helper in engines.with_helpers():
         try:
             if helper.sound():
                 log.info(text("setup.helper_there", name=helper.name))
@@ -67,47 +62,21 @@ def set_the_app_up(env: Path | None, install: Container[str]) -> int:
     return 0
 
 
-def chosen_endpoints(settings: Settings, args: argparse.Namespace) -> tuple[Endpoint, ...]:
-    """The endpoints that `--provider` and `--endpoint` name; without them, every one."""
-    if not args.provider:
-        if args.endpoint is not None:
-            raise WrongCommandError(text("command.endpoint_alone"))
-        if not settings.endpoints:
-            raise SettingsError(text("settings.no_addresses"))
-        return settings.endpoints
-    one = jobs.one_endpoint(settings, args.provider, 1 if args.endpoint is None else args.endpoint)
-    return settings.of(args.provider) if args.endpoint is None else (one,)
-
-
-def to_ask(endpoints: tuple[Endpoint, ...], among: Container[str], *, named: bool) -> tuple[Endpoint, ...]:
-    """The endpoints of these providers that may be asked: one elsewhere only when its provider is named."""
-    asked = tuple(end for end in endpoints if end.provider in among and (named or end.local))
-    for host in dict.fromkeys(endpoint.host for endpoint in asked if not endpoint.local):
-        log.info(text("command.leaves", host=host))
-    return asked
-
-
 def show_status(settings: Settings, args: argparse.Namespace) -> int:
-    endpoints = chosen_endpoints(settings, args)
-    asked = to_ask(endpoints, PROVIDERS, named=bool(args.provider))
-    told = ask_each(asked, lambda one: provider_of(one).status(one), None, STATUS_SECONDS)
-    answers = dict(zip(asked, told, strict=True))
-    lines = [(endpoint, answers.get(endpoint)) for endpoint in endpoints]
-    print(reports.status_json(lines) if args.json else reports.status_lines(lines))
+    told = engines.status(settings, args.provider, args.endpoint, Caller(log.info))
+    print(reports.status_json(told) if args.json else reports.status_lines(told))
     return 0
 
 
 def show_models(settings: Settings, args: argparse.Namespace) -> int:
     """Print what can run now; the code is 1 when no engine answered."""
-    endpoints = chosen_endpoints(settings, args)
-    lists = with_models()
-    asked = to_ask(endpoints, lists, named=bool(args.provider))
+    told = engines.models(settings, args.provider, args.endpoint, Caller(log.info))
+    asked = [endpoint for endpoint, _ in told]
     if not asked:
         log.warning(text("models.none_asked"))
     found = []
     answered = False
-    answers = ask_each(asked, lambda one: lists[one.provider](one), None, MODELS_SECONDS)
-    for endpoint, answer in zip(asked, answers, strict=True):
+    for endpoint, answer in told:
         if isinstance(answer, EngineError):
             name = reports.provider_name(endpoint, asked)
             log.warning(text("status.line", name=name, address=endpoint.address, told=answer))

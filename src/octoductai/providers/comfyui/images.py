@@ -8,7 +8,8 @@ from typing import Any
 
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import ImagePrompt, Work
+from octoductai.contract.prompts import ImagePrompt
+from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.gallery import Gallery, is_paid
@@ -51,7 +52,7 @@ def put_seed(infos: dict[str, Any], graph: Graph, fields: Fields, seed: int | No
     chosen = secrets.randbelow(MOST_SEED) if seed is None else seed
     for number, name in fields.seeds:
         most = limits(infos, graph, number, name).get("max", chosen)
-        if chosen > most:
+        if not 0 <= chosen <= most:
             raise EngineError(text("image.bad_seed", most=most))
         graph[number]["inputs"][name] = chosen
     return chosen

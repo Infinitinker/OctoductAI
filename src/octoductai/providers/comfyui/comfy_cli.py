@@ -65,7 +65,8 @@ def convert(endpoint: Endpoint, name: str, template: object, stop: Event) -> Gra
     with COMFY_CLI.held(CONVERT_SECONDS, stop):
         # An install that held it until now may have ended without one.
         check_installed()
-        answers = at_once(calls, stop)
+        # Each looks at the sign to stop, so none is left running when the environment is free again.
+        answers = at_once(calls, None)
         graph, check = answers[0].get("prompt") or {}, answers[1]
         converted = bool(graph) and check.get("spends_credits") in {True, False}
         # The same look by which `setup` decides to repair it, so the advice always helps.

@@ -12,6 +12,7 @@ from typing import NoReturn
 from octoductai.contract.answers import Cards, End, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.prompts import ImagePrompt
 
 # The services, by the names that `models` shows.
 TEXT = "text"
@@ -51,18 +52,6 @@ class Load:
     """Ends when the model is loaded."""
     cancel: Callable[[Endpoint], None] = nothing
     """Stops this load alone."""
-
-
-@dataclass(frozen=True)
-class ImagePrompt:
-    """What an image is made from; None is what the user left to the model."""
-
-    text: str
-    size: tuple[int, int] | None = None
-    """The width and the height."""
-    seed: int | None = None
-    picture: bytes | None = None
-    """The picture to change, as the whole of its file."""
 
 
 @dataclass(frozen=True)

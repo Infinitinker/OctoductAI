@@ -5,7 +5,7 @@ from stand_in_engine import Engine
 from octoductai.contract.answers import Model, State
 from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
-from octoductai.jobs import with_models
+from octoductai.engines import with_models
 from octoductai.logs import log
 from octoductai.providers import provider_of
 

@@ -11,13 +11,14 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `__main__` | The entry: runs the command that was typed, says what went wrong and gives the exit code. |
 | `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `chat`, `decide` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, and `signals` how a signal ends the app. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
+| `engines` | Which engines there are to ask, what each is doing and which models it can run, with the rule of when one elsewhere is asked: what `status` and `models` show. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
-| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
+| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: with the start of a helper in `programs`, all that differs by system. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
@@ -34,7 +35,7 @@ How the folders are organized:
 
 `lint-imports` holds them, each as a contract in `pyproject.toml`:
 
-1. **Imports run only down the layers:** `cli`, `jobs`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `programs`, `contract`, `logs`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
+1. **Imports run only down the layers:** `cli`, then `jobs` and `logs`, `engines`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `programs`, `contract`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
 2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
 3. **A provider never imports another.**
 4. **The parts of `cli/` do not import each other:** only `commands` puts them together.
@@ -106,6 +107,7 @@ A request to an engine on this computer has no limit of time, since the model ma
 
 A job knows no terminal: whoever has it done gives it a `Caller`, one for each job, so that a program can have several at once.
 
+- **What is given:** a prompt, a question and a limit are checked as they are made, so none that is empty or of another form reaches an engine, whichever way it comes in. Reading files and standard input, and writing a picture, is the command line’s own.
 - **Notices:** `tell` takes each line that is not the result, such as what the job may cost, what it waits for, unloads and loads, and that it leaves the computer. The command line puts them on standard error.
 - **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a chat or a decision the connection is closed, which an engine takes as the end of the job. Closing it takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
 - **Cost:** the result of every job has the cost that the service told, None when it told none.

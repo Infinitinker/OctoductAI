@@ -44,9 +44,6 @@
     "wrong": "{command}: error: {problem}. {hint}",
     "unknown_arguments": "unrecognized arguments: {arguments}",
     "empty_path": "the path is empty",
-    "endpoint_alone": "`--endpoint` needs `--provider`, whose address it picks",
-    "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
-    "leaves": "asking {host}: the question leaves this computer",
     "interrupted": "stopped with Ctrl+C",
     "signaled": "stopped by the signal {signal}",
     "not_tokens": "it has to be a whole number from 1 to {most}",
@@ -58,13 +55,21 @@
     "no_folder": "the folder `{path}` of `--output` does not exist. Make it first",
     "unreadable": "the file `{path}` could not be read: {reason}",
     "not_utf8": "the text is not in UTF-8",
-    "empty_text": "the text is empty",
     "no_picture": "the file `{path}` is not a PNG, JPEG or WebP picture",
     "stray_options": "`--option` goes with `--choice`, and `--level` with `--score`",
     "stdin_twice": "only one part of the command can come from standard input",
+    "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them"
+  },
+  "given": {
+    "endpoint_alone": "`--endpoint` needs `--provider`, whose address it picks",
+    "no_provider": "there is no provider `{provider}`. Providers: {providers}",
+    "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
+    "bad_model": "`{name}` takes `<provider>:<model>`, as `octoductai models` lists them. Providers: {providers}",
+    "empty_text": "the text is empty",
+    "no_picture": "a picture is no PNG, JPEG or WebP file",
     "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
-    "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them",
-    "bad_model": "`{name}` takes `<provider>:<model>`, as `octoductai models` lists them. Providers: {providers}"
+    "no_questions": "there is no question to ask, or two of them have the same name",
+    "bad_limit": "a limit cannot be used: the longest answer has from 1 token up, and the highest cost is from 0 dollars up"
   },
   "setup": {
     "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `octoductai status`",
@@ -105,6 +110,7 @@
     "model_elsewhere": "the model in `{name}` is not on this computer, and such a one is used only when the command names it: add `--model`"
   },
   "engine": {
+    "leaves": "asking {host}: the question leaves this computer",
     "not_running": "does not answer. Start it, or correct its address in `{addresses}`",
     "timed_out": "did not answer within {seconds} s. Try again when it is less busy",
     "key_needed": "asks for a key. Set `{keys}`",
@@ -151,7 +157,7 @@
     "no_size": "takes no size for this model: the picture is as large as the one it comes from, or as the model makes it. Leave `--size` out",
     "bad_size": "takes a width and a height from {least} to {most} for this model, each a multiple of {step}. Correct `--size`",
     "no_seed": "takes no seed for this model, which leaves nothing to chance. Leave `--seed` out",
-    "bad_seed": "takes a seed of up to {most} for this model. Correct `--seed`",
+    "bad_seed": "takes a seed from 0 to {most} for this model. Correct `--seed`",
     "picture_needed": "works from a picture with the model `{model}`. Give one with `--input`",
     "picture_unused": "takes no picture for the model `{model}`. Leave `--input` out, or name a model that `octoductai models` shows with `from-a-picture`",
     "more_pictures": "needs more than one picture for this model. Name another one",

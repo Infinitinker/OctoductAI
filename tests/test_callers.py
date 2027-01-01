@@ -16,8 +16,9 @@ from octoductai import gpu, jobs, programs
 from octoductai.contract.answers import End
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question
-from octoductai.contract.errors import StoppedError
-from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, ImagePrompt
+from octoductai.contract.errors import StoppedError, WrongInputError
+from octoductai.contract.prompts import ImagePrompt, Prompt
+from octoductai.contract.provider import DECISIONS, IMAGES, TEXT
 from octoductai.costs import Limit
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.settings import load_settings
@@ -67,7 +68,7 @@ def asked(engine: Engine, path: str) -> bool:
 def chat(model: str, program: Program) -> tuple[str, End]:
     pieces: list[str] = []
     where = jobs.place(load_settings(), model, None, TEXT)
-    end = jobs.chat(where, jobs.Prompt("Hi"), Limit(), pieces.append, program.caller)
+    end = jobs.chat(where, Prompt("Hi"), Limit(), pieces.append, program.caller)
     return "".join(pieces), end
 
 
@@ -125,6 +126,21 @@ def test_a_decision_is_stopped(ollama: Engine, threads: ThreadPoolExecutor) -> N
     program.caller.stop.set()
     assert is_stopped(job)
     assert ollama.left.wait(SOON)
+
+
+@pytest.mark.parametrize(
+    ("about", "names", "problem"),
+    [(" ", ["wet"], "is empty"), ("It rains", [], "no question"), ("It rains", ["wet", "wet"], "same name")],
+)
+def test_a_decision_about_nothing_is_not_asked(
+    ollama: Engine, about: str, names: list[str], problem: str
+) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    where = jobs.place(load_settings(), "ollama:judge", None, DECISIONS)
+    questions = [Question(name, "Is it wet?") for name in names]
+    with pytest.raises(WrongInputError, match=problem):
+        jobs.decide(where, about, questions, Limit(), Program().caller)
+    assert ollama.asked == []
 
 
 def test_a_load_is_stopped_in_the_engine(unsloth: Engine, threads: ThreadPoolExecutor) -> None:

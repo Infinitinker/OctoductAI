@@ -1,6 +1,6 @@
 """providers: what each engine's answers become, and what is said when one gives none."""
 
-from octoductai.jobs import with_models
+from octoductai.engines import with_models
 from octoductai.providers import PROVIDERS
 
 

@@ -9,7 +9,7 @@ from typing import Any, NoReturn
 
 from octoductai.contract.answers import dollars
 from octoductai.costs import Limit
-from octoductai.jobs import with_helpers, with_models
+from octoductai.engines import with_helpers, with_models
 from octoductai.providers import PROVIDERS
 from octoductai.texts import text
 

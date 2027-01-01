@@ -179,7 +179,7 @@ def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
     [
         (["--size", "1000x1024"], "each a multiple of 16"),
         (["--size", "0x1024"], "from 16 to 4096"),
-        (["--seed", str(2**32 + 1)], f"a seed of up to {2**32}"),
+        (["--seed", str(2**32 + 1)], f"a seed from 0 to {2**32}"),
         (["--input", "old.png"], "takes no picture"),
         (["--model", "comfyui:edit"], "Give one with `--input`"),
         (["--model", "comfyui:edit", "--input", "old.png", "--size", "512x512"], "takes no size"),

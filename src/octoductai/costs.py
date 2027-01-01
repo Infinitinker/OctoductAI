@@ -9,7 +9,7 @@ from decimal import ROUND_UP, Decimal
 
 from octoductai.contract.answers import Price
 from octoductai.contract.caller import Caller
-from octoductai.contract.errors import JobError
+from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.texts import text
 
 DEFAULT_LIMIT = Decimal("0.10")
@@ -23,6 +23,11 @@ class Limit:
 
     dollars: Decimal | None = DEFAULT_LIMIT
     tokens: int | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a limit that holds nothing: with fewer tokens than none, a job would seem to cost less."""
+        if (self.tokens is not None and self.tokens < 1) or not (self.dollars is None or self.dollars >= 0):
+            raise WrongInputError(text("given.bad_limit"))
 
 
 def money(dollars: Decimal) -> str:

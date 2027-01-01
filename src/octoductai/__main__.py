@@ -10,8 +10,7 @@ import sys
 from octoductai.cli.arguments import PROGRAM, help_hint, parser
 from octoductai.cli.commands import run_command
 from octoductai.cli.signals import EndedBySignal, signals_end_the_app
-from octoductai.contract.errors import JobError
-from octoductai.jobs import WrongCommandError
+from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.logs import log, set_up
 from octoductai.settings import SettingsError
 from octoductai.texts import text
@@ -50,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     except EndedBySignal as ended:
         log.error(text("command.signaled", signal=ended.name))
         raise
-    except WrongCommandError as error:
+    except WrongInputError as error:
         hint = help_hint(f"{PROGRAM} {args.command}")
         log.error(text("command.with_hint", problem=error, hint=hint))
         code = 2
