@@ -12,7 +12,16 @@ from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint, addresses_name
 from octoductai.contract.errors import CutError, EngineError, told_by
-from octoductai.contract.provider import DECISIONS, FROM_PICTURE, IMAGES, TEXT, Helper, ImagePrompt, Work
+from octoductai.contract.provider import (
+    DECISIONS,
+    FROM_PICTURE,
+    IMAGES,
+    READS_PICTURES,
+    TEXT,
+    Helper,
+    ImagePrompt,
+    Work,
+)
 from octoductai.logs import log
 from octoductai.providers import PROVIDERS, provider_of
 from octoductai.settings import DEFAULTS, Settings, SettingsError
@@ -135,7 +144,7 @@ def chat(
     endpoint = where.endpoint
     with errors_of(endpoint):
         model = find(where, TEXT)
-        if prompt.images and "images" not in model.can:
+        if prompt.images and READS_PICTURES not in model.can:
             raise EngineError(text("job.no_images", model=model.name))
         messages = prompt.messages()
         sent = json.dumps(messages, ensure_ascii=False).encode()

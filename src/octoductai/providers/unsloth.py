@@ -15,7 +15,7 @@ from octoductai.asking.http import ask, order
 from octoductai.contract.answers import Cards, Model, State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISIONS, TEXT, Load, OnCards, Provider, same_model
+from octoductai.contract.provider import DECISIONS, READS_PICTURES, TEXT, Load, OnCards, Provider, same_model
 from octoductai.texts import text
 
 MEDIA = ("images", "video")
@@ -68,7 +68,7 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
         for model in listed
         if "loaded" in model and "capabilities" in model and model["id"] not in in_part
     ]
-    can = [(TEXT, "images") if model["capabilities"].get("vision") else (TEXT,) for model in kept]
+    can = [(TEXT, READS_PICTURES) if model["capabilities"].get("vision") else (TEXT,) for model in kept]
     return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
 
 

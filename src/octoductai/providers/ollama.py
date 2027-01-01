@@ -7,7 +7,7 @@ from octoductai.asking import client
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import FREE, Cards, Model, State
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.provider import OnCards, Provider
+from octoductai.contract.provider import DECISIONS, READS_PICTURES, TEXT, OnCards, Provider
 
 CLOUD = "ollama.com"
 
@@ -25,8 +25,8 @@ def status(endpoint: Endpoint) -> State:
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
     """What the model can do here; none for one that only makes embeddings."""
     said = model["capabilities"]
-    services = [name for name, word in (("text", "completion"), ("decisions", "decision")) if word in said]
-    return (*services, "images") if services and "vision" in said else tuple(services)
+    services = [name for name, word in ((TEXT, "completion"), (DECISIONS, "decision")) if word in said]
+    return (*services, READS_PICTURES) if services and "vision" in said else tuple(services)
 
 
 def models(endpoint: Endpoint) -> list[Model]:

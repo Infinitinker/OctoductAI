@@ -16,6 +16,8 @@ from octoductai.contract.endpoint import Endpoint
 TEXT = "text"
 DECISIONS = "decisions"
 IMAGES = "makes-images"
+# What a model that answers with text can do besides.
+READS_PICTURES = "images"
 # What a model that makes images needs besides the prompt.
 FROM_PICTURE = "from-a-picture"
 

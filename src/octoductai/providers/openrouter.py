@@ -7,7 +7,7 @@ from octoductai.asking import client
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Model, Price, State, dollars
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.provider import Provider
+from octoductai.contract.provider import READS_PICTURES, TEXT, Provider
 
 # What a token of the prompt and of the answer may be billed as.
 PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache_write_1h")
@@ -52,7 +52,7 @@ def models(endpoint: Endpoint) -> list[Model]:
     return [
         Model(
             model["id"],
-            ("text", "images") if "image" in kinds["input_modalities"] else ("text",),
+            (TEXT, READS_PICTURES) if "image" in kinds["input_modalities"] else (TEXT,),
             price(model.get("pricing")),
         )
         for model in listed

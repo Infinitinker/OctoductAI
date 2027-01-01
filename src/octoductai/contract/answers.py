@@ -71,7 +71,7 @@ FREE = Price(Decimal(0), Decimal(0), Decimal(0), free=True)
 
 @dataclass(frozen=True)
 class Model:
-    """A model that can run now, and what it can do: `text`, `images` that it reads, `decisions`."""
+    """A model that can run now, and what it can do: by the names in `provider`."""
 
     name: str
     can: tuple[str, ...]
