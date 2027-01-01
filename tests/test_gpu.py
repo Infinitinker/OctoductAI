@@ -12,15 +12,15 @@ import pytest
 from asked import endpoint
 from stand_in_engine import LOCAL_KEY, Engine
 
-from switcherooai import gpu
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError, JobError
-from switcherooai.contract.provider import TEXT
-from switcherooai.folders import lock_file
+from octoductai import gpu
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError, JobError
+from octoductai.contract.provider import TEXT
+from octoductai.folders import lock_file
 
 HOLDER = """
 import sys, time
-from switcherooai.gpu import lock
+from octoductai.gpu import lock
 with lock():
     print("held", flush=True)
     time.sleep(60)

@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from switcherooai.contract.answers import FREE, Price
-from switcherooai.contract.errors import JobError
-from switcherooai.costs import DEFAULT_TOKENS, Limit, allow, money
+from octoductai.contract.answers import FREE, Price
+from octoductai.contract.errors import JobError
+from octoductai.costs import DEFAULT_TOKENS, Limit, allow, money
 
 ANY = Limit(dollars=None)
 

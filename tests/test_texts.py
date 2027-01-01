@@ -6,12 +6,12 @@ from collections.abc import Iterator
 from pathlib import Path
 from string import Formatter
 
-import switcherooai
-from switcherooai.texts import catalog, text
+import octoductai
+from octoductai.texts import catalog, text
 
 CATALOG = {f"{group}.{name}": entry for group, names in catalog().items() for name, entry in names.items()}
 SOURCES = {
-    str(path): ast.parse(path.read_text("utf-8")) for path in Path(switcherooai.__path__[0]).rglob("*.py")
+    str(path): ast.parse(path.read_text("utf-8")) for path in Path(octoductai.__path__[0]).rglob("*.py")
 }
 
 

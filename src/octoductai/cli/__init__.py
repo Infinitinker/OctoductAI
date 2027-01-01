@@ -12,18 +12,18 @@ import sys
 from collections.abc import Container
 from pathlib import Path
 
-from switcherooai import jobs
-from switcherooai.asking.waiting import ask_each
-from switcherooai.cli import reports
-from switcherooai.cli.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError, JobError
-from switcherooai.contract.provider import DECISIONS, TEXT
-from switcherooai.jobs import MODELS_SECONDS, WrongCommandError, with_models
-from switcherooai.logs import log, set_up
-from switcherooai.providers import PROVIDERS, provider_of
-from switcherooai.settings import Settings, SettingsError, load_settings, make_env
-from switcherooai.texts import text
+from octoductai import jobs
+from octoductai.asking.waiting import ask_each
+from octoductai.cli import reports
+from octoductai.cli.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError, JobError
+from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.jobs import MODELS_SECONDS, WrongCommandError, with_models
+from octoductai.logs import log, set_up
+from octoductai.providers import PROVIDERS, provider_of
+from octoductai.settings import Settings, SettingsError, load_settings, make_env
+from octoductai.texts import text
 
 # What a shell gives a program that Ctrl+C ended.
 INTERRUPT_CODE = 130

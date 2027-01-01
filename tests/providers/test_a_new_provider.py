@@ -8,15 +8,15 @@ from filelock import FileLock, Timeout
 from settings_file import write_settings
 from stand_in_engine import Engine
 
-from switcherooai import gpu
-from switcherooai.cli import main
-from switcherooai.contract.answers import FREE, Cards, End, Model, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import JobError
-from switcherooai.contract.provider import TEXT, Load, Messages, OnCards, Options, Provider
-from switcherooai.folders import lock_file
-from switcherooai.providers import PROVIDERS
-from switcherooai.settings import load_settings
+from octoductai import gpu
+from octoductai.cli import main
+from octoductai.contract.answers import FREE, Cards, End, Model, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import JobError
+from octoductai.contract.provider import TEXT, Load, Messages, OnCards, Options, Provider
+from octoductai.folders import lock_file
+from octoductai.providers import PROVIDERS
+from octoductai.settings import load_settings
 
 
 class MadeUp:

@@ -2,10 +2,10 @@
 
 from stand_in_engine import Engine
 
-from switcherooai.contract.answers import Model, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.jobs import with_models
-from switcherooai.providers import provider_of
+from octoductai.contract.answers import Model, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.jobs import with_models
+from octoductai.providers import provider_of
 
 
 def endpoint(provider: str, engine: Engine, key: str = "") -> Endpoint:

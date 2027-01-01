@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from switcherooai import folders
+from octoductai import folders
 
 
 @pytest.fixture(autouse=True)
@@ -18,20 +18,20 @@ def test_the_installed_app_uses_the_plain_name_and_ignores_the_tests_variable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, place: str
 ) -> None:
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "other"\n', encoding="utf-8")
-    monkeypatch.setattr(folders, "__file__", str(tmp_path / place / "switcherooai" / "folders.py"))
+    monkeypatch.setattr(folders, "__file__", str(tmp_path / place / "octoductai" / "folders.py"))
     monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
-    assert folders.app_name() == "SwitcherooAI"
-    assert folders.settings_dir().name == "SwitcherooAI"
+    assert folders.app_name() == "OctoductAI"
+    assert folders.settings_dir().name == "OctoductAI"
     assert not folders.settings_dir().is_relative_to(tmp_path)
 
 
 def test_running_from_source_uses_a_folder_of_its_own() -> None:
-    assert folders.settings_dir().name == "SwitcherooAI Dev"
+    assert folders.settings_dir().name == "OctoductAI Dev"
 
 
 def test_the_end_to_end_tests_choose_their_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
-    assert folders.env_file() == tmp_path / "SwitcherooAI E2E" / ".env"
+    assert folders.env_file() == tmp_path / "OctoductAI E2E" / ".env"
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the folders of Windows")
@@ -43,6 +43,6 @@ def test_windows_keeps_the_settings_in_the_local_folder() -> None:
 def test_linux_keeps_the_settings_in_the_xdg_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    assert folders.env_file() == tmp_path / ".config" / "SwitcherooAI Dev" / ".env"
+    assert folders.env_file() == tmp_path / ".config" / "OctoductAI Dev" / ".env"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "chosen"))
-    assert folders.env_file() == tmp_path / "chosen" / "SwitcherooAI Dev" / ".env"
+    assert folders.env_file() == tmp_path / "chosen" / "OctoductAI Dev" / ".env"

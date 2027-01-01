@@ -4,7 +4,7 @@ requires = ["hatchling==1.33.0", "editables==0.6"]
 build-backend = "hatchling.build"
 
 [project]
-name = "switcherooai"
+name = "octoductai"
 version = "0.1.0"
 description = "One command for every AI service you use. Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now."
 readme = "README.md"
@@ -33,13 +33,13 @@ dev = [
 ]
 
 [project.scripts]
-switcherooai = "switcherooai.cli:main"
+octoductai = "octoductai.cli:main"
 
 [project.urls]
-Repository = "https://github.com/Infinitinker/SwitcherooAI"
+Repository = "https://github.com/Infinitinker/OctoductAI"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/switcherooai"]
+packages = ["src/octoductai"]
 
 [tool.ruff]
 line-length = 110
@@ -72,7 +72,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
-"src/switcherooai/cli/__init__.py" = ["T201"]
+"src/octoductai/cli/__init__.py" = ["T201"]
 # INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
 "tools/*.py" = ["INP001", "T201"]
 # INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
@@ -99,35 +99,35 @@ markers = ["e2e: the whole command with stand-in engines (tests/e2e)"]
 filterwarnings = ["error"]
 
 [tool.importlinter]
-root_package = "switcherooai"
+root_package = "octoductai"
 
 [[tool.importlinter.contracts]]
 name = "Layers: command line > jobs > cards, costs and settings > providers > asking > contract > folders and texts"
 type = "layers"
 layers = [
-    "switcherooai.__main__",
-    "switcherooai.cli",
-    "switcherooai.jobs",
-    "switcherooai.gpu | switcherooai.costs | switcherooai.settings",
-    "switcherooai.providers",
-    "switcherooai.asking",
-    "switcherooai.contract",
-    "switcherooai.logs",
-    "switcherooai.folders | switcherooai.texts",
+    "octoductai.__main__",
+    "octoductai.cli",
+    "octoductai.jobs",
+    "octoductai.gpu | octoductai.costs | octoductai.settings",
+    "octoductai.providers",
+    "octoductai.asking",
+    "octoductai.contract",
+    "octoductai.logs",
+    "octoductai.folders | octoductai.texts",
 ]
 
 [[tool.importlinter.contracts]]
 name = "A provider never imports another"
 type = "independence"
-modules = ["switcherooai.providers.*"]
+modules = ["octoductai.providers.*"]
 
 [[tool.importlinter.contracts]]
 name = "The core knows no provider: only the list of the providers imports them"
 type = "protected"
-protected_modules = ["switcherooai.providers.*"]
-allowed_importers = ["switcherooai.providers"]
+protected_modules = ["octoductai.providers.*"]
+allowed_importers = ["octoductai.providers"]
 
 [[tool.importlinter.contracts]]
 name = "What the command line is given and what it prints know nothing of each other"
 type = "independence"
-modules = ["switcherooai.cli.arguments", "switcherooai.cli.reports"]
+modules = ["octoductai.cli.arguments", "octoductai.cli.reports"]

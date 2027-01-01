@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/icon.png" alt="Ikona SwitcherooAI: linia, która rozchodzi się na trzy, z jedną drogą wybraną na pomarańczowo" width="96">
+  <img src="docs/images/icon.png" alt="Ikona OctoductAI: linia, która rozchodzi się na trzy, z jedną drogą wybraną na pomarańczowo" width="96">
 </p>
 
-<h1 align="center">SwitcherooAI</h1>
+<h1 align="center">OctoductAI</h1>
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
@@ -11,7 +11,7 @@
 
 [English](README.md) · Polski
 
-Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. SwitcherooAI to jeden wiersz poleceń do nich wszystkich, dla Ciebie i dla agentów AI, które dla Ciebie pracują.
+Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich, dla Ciebie i dla agentów AI, które dla Ciebie pracują.
 
 To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lub podejmuje decyzję na modelu, który wybierzesz. Następne będą obrazy, a potem dostęp dla agentów AI.
 
@@ -41,19 +41,19 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 1. Zainstaluj [uv](https://docs.astral.sh/uv/getting-started/installation/) (po angielsku), czyli narzędzie, które instaluje programy napisane w Pythonie, a w razie potrzeby także samego Pythona:
    - Windows: `winget install --id=astral-sh.uv -e`
    - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-2. W nowym terminalu zainstaluj SwitcherooAI. Jego repozytorium jest prywatne, więc git musi być zalogowany na konto GitHub, które ma do niego dostęp. Wystarczy zrobić to raz, poleceniem `gh auth login` z [GitHub CLI](https://cli.github.com/) (po angielsku).
+2. W nowym terminalu zainstaluj OctoductAI. Jego repozytorium jest prywatne, więc git musi być zalogowany na konto GitHub, które ma do niego dostęp. Wystarczy zrobić to raz, poleceniem `gh auth login` z [GitHub CLI](https://cli.github.com/) (po angielsku).
    ```text
-   uv tool install git+https://github.com/Infinitinker/SwitcherooAI
+   uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
-   Jeśli terminal nie znajduje potem polecenia `switcherooai`, uruchom `uv tool update-shell` i otwórz nowy terminal.
-3. Uruchom `switcherooai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest.
+   Jeśli terminal nie znajduje potem polecenia `octoductai`, uruchom `uv tool update-shell` i otwórz nowy terminal.
+3. Uruchom `octoductai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest.
 4. Otwórz ten plik i dopisz klucze do usług, które ich wymagają; plik mówi, skąd wziąć każdy z nich. Typowe adresy już w nim są:
-   - Windows, w programie PowerShell: `notepad "$env:LOCALAPPDATA\SwitcherooAI\.env"`
-   - Linux: `nano ~/.config/SwitcherooAI/.env`
-5. Sprawdź, czy działa: `switcherooai status` pokazuje, które silniki odpowiadają, a `switcherooai models`, jakie modele możesz uruchomić.
+   - Windows, w programie PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
+   - Linux: `nano ~/.config/OctoductAI/.env`
+5. Sprawdź, czy działa: `octoductai status` pokazuje, które silniki odpowiadają, a `octoductai models`, jakie modele możesz uruchomić.
 6. Zapytaj o coś jeden z nich, podając jego nazwę z tej listy:
    ```text
-   switcherooai chat "Dlaczego niebo jest niebieskie?" --model ollama:gemma4:e4b
+   octoductai chat "Dlaczego niebo jest niebieskie?" --model ollama:gemma4:e4b
    ```
    Żeby nie podawać `--model` za każdym razem, wpisz tę nazwę w pliku ustawień jako `DEFAULT_TEXT_MODEL`.
 
@@ -61,11 +61,11 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 
 | Polecenie | Co robi |
 |---|---|
-| `switcherooai setup` | Tworzy plik ustawień. Nigdy nie zmienia tego, który już jest. |
-| `switcherooai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
-| `switcherooai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
-| `switcherooai chat POLECENIE` | Daje polecenie modelowi tekstowemu i pokazuje jego odpowiedź. |
-| `switcherooai decide TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
+| `octoductai setup` | Tworzy plik ustawień. Nigdy nie zmienia tego, który już jest. |
+| `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
+| `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
+| `octoductai chat POLECENIE` | Daje polecenie modelowi tekstowemu i pokazuje jego odpowiedź. |
+| `octoductai decide TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -89,13 +89,13 @@ Jeśli zamiast tekstu podasz `-`, oba polecenia odczytają go ze standardowego w
 ### Rozmowa
 
 ```text
-switcherooai chat "Podaj trzy imiona dla kota" --system "Odpowiedz w jednym wierszu."
-switcherooai chat "Co jest na tym obrazie?" --image zdjecie.jpg
-switcherooai chat - --max-tokens 500 < list.txt
-switcherooai chat "Cześć" --model openrouter:<model> --max-cost 0.02
+octoductai chat "Podaj trzy imiona dla kota" --system "Odpowiedz w jednym wierszu."
+octoductai chat "Co jest na tym obrazie?" --image zdjecie.jpg
+octoductai chat - --max-tokens 500 < list.txt
+octoductai chat "Cześć" --model openrouter:<model> --max-cost 0.02
 ```
 
-Trzeci przykład czyta polecenie z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "switcherooai chat - < list.txt"`.
+Trzeci przykład czyta polecenie z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai chat - < list.txt"`.
 
 | Opcja | Co robi |
 |---|---|
@@ -107,9 +107,9 @@ Trzeci przykład czyta polecenie z pliku. PowerShell nie zna znaku `<`; napisz w
 ### Decyzja
 
 ```text
-switcherooai decide "Paczka przyszła uszkodzona." --yes-no "Czy to reklamacja?"
-switcherooai decide "Paczka przyszła uszkodzona." --choice "Kto ma odpowiedzieć?" --option sprzedaż --option "pomoc=towar uszkodzony lub brakujący"
-switcherooai decide "Paczka przyszła uszkodzona." --score "Jak pilna jest sprawa?" --level "może czekać" --level "w tym tygodniu" --level "dziś"
+octoductai decide "Paczka przyszła uszkodzona." --yes-no "Czy to reklamacja?"
+octoductai decide "Paczka przyszła uszkodzona." --choice "Kto ma odpowiedzieć?" --option sprzedaż --option "pomoc=towar uszkodzony lub brakujący"
+octoductai decide "Paczka przyszła uszkodzona." --score "Jak pilna jest sprawa?" --level "może czekać" --level "w tym tygodniu" --level "dziś"
 ```
 
 Odpowiedź podaje prawdopodobieństwo każdej opcji:
@@ -128,7 +128,7 @@ Ocena to miejsce na skali Twoich poziomów, których może być od 2 do 10; pier
 }
 ```
 
-`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `switcherooai --help` wymienia polecenia, a `switcherooai chat --help` opcje jednego z nich.
+`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, a `octoductai chat --help` opcje jednego z nich.
 
 Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C.
 
@@ -138,8 +138,8 @@ Komunikaty programu są po angielsku.
 
 **Gdzie są moje ustawienia i klucze?**
 Tylko na Twoim komputerze, w jednym pliku `.env`. Klucze są w nim zapisane zwykłym tekstem, więc traktuj ten plik jak hasło.
-- Windows: `%LOCALAPPDATA%\SwitcherooAI`
-- Linux: `~/.config/SwitcherooAI`, w pliku, który tylko Ty możesz czytać
+- Windows: `%LOCALAPPDATA%\OctoductAI`
+- Linux: `~/.config/OctoductAI`, w pliku, który tylko Ty możesz czytać
 
 **Jak podać kilka adresów jednej usługi?**
 Rozdziel je średnikiem. Klucz należy do adresu na tym samym miejscu, więc tutaj pierwszy adres nie ma klucza:
@@ -159,7 +159,7 @@ Lista pomija modele, które tworzą tylko wektory (embeddings) lub dźwięk, mod
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.
 
 **Zadanie mówi, że silnik „is at work on something else” (pracuje nad czymś innym).**
-Tego silnika używa inny program, na przykład do obrazu w ComfyUI lub rozmowy w Unsloth Desktop. SwitcherooAI nigdy tego nie przerywa: spróbuj ponownie, gdy tamta praca się skończy.
+Tego silnika używa inny program, na przykład do obrazu w ComfyUI lub rozmowy w Unsloth Desktop. OctoductAI nigdy tego nie przerywa: spróbuj ponownie, gdy tamta praca się skończy.
 
 **Zadanie usunęło z pamięci model, którego używam.**
 Na kartach graficznych jest miejsce na jedno ciężkie zadanie, więc model, który czeka bezczynnie w innym silniku, ustępuje mu miejsca. Następne pytanie do tamtego silnika wczyta go ponownie.
@@ -177,13 +177,13 @@ Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać
 W Unsloth Desktop i OpenRouter tak. Chmura Ollamy odpowiada na `status` i `models` bez klucza, więc błędny się tam nie ujawni.
 
 **Czy program wysyła coś o mnie?**
-Nie. SwitcherooAI łączy się tylko z adresami z Twoich ustawień. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim poleceniem i obrazami, i klucz, który masz dla tego adresu.
+Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim poleceniem i obrazami, i klucz, który masz dla tego adresu.
 
 **Jak zaktualizować lub usunąć program?**
-`uv tool upgrade switcherooai` instaluje najnowszą wersję, a `uv tool uninstall switcherooai` usuwa program. W obu przypadkach ustawienia zostają; żeby usunąć także klucze, skasuj folder podany w odpowiedzi na pytanie „Gdzie są moje ustawienia i klucze?”.
+`uv tool upgrade octoductai` instaluje najnowszą wersję, a `uv tool uninstall octoductai` usuwa program. W obu przypadkach ustawienia zostają; żeby usunąć także klucze, skasuj folder podany w odpowiedzi na pytanie „Gdzie są moje ustawienia i klucze?”.
 
 ## Licencja
 
-Copyright (c) 2026 Infinitinker. SwitcherooAI to wolne oprogramowanie na licencji GNU General Public License w wersji 3 lub nowszej: zobacz [LICENSE](LICENSE).
+Copyright (c) 2026 Infinitinker. OctoductAI to wolne oprogramowanie na licencji GNU General Public License w wersji 3 lub nowszej: zobacz [LICENSE](LICENSE).
 
 Jak program jest zbudowany, opisuje [docs/architecture.md](docs/architecture.md), a jak nad nim pracować, [docs/development.md](docs/development.md) (oba po angielsku). Pull requesty kieruj do gałęzi `dev`.

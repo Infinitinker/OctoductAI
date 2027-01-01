@@ -7,10 +7,10 @@ import pytest
 from asked import models, status
 from stand_in_engine import CLOUD_KEY
 
-from switcherooai.asking.waiting import ask_each
-from switcherooai.contract.answers import FREE, Model, Price, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.providers.openrouter import limits, price
+from octoductai.asking.waiting import ask_each
+from octoductai.contract.answers import FREE, Model, Price, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.providers.openrouter import limits, price
 
 
 @pytest.mark.usefixtures("openrouter")

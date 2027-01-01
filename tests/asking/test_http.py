@@ -4,10 +4,10 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
-from switcherooai.asking.waiting import ask_each
-from switcherooai.contract.answers import State
-from switcherooai.contract.errors import EngineError
-from switcherooai.providers import PROVIDERS
+from octoductai.asking.waiting import ask_each
+from octoductai.contract.answers import State
+from octoductai.contract.errors import EngineError
+from octoductai.providers import PROVIDERS
 
 
 def test_a_request_to_this_computer_never_goes_through_a_proxy(ollama: Engine, openrouter: Engine) -> None:

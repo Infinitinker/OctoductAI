@@ -1,4 +1,4 @@
-"""End to end: the built package, installed as a user gets it, is SwitcherooAI and no checkout."""
+"""End to end: the built package, installed as a user gets it, is OctoductAI and no checkout."""
 
 import os
 import subprocess
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from switcherooai.folders import E2E_KEY
+from octoductai.folders import E2E_KEY
 
 pytestmark = pytest.mark.e2e
 
@@ -38,15 +38,15 @@ def run(installed: Path, *arguments: str | Path) -> str:
 
 def test_an_installed_package_uses_the_folders_of_the_installed_app(installed: Path, tmp_path: Path) -> None:
     assert os.environ[E2E_KEY] == str(tmp_path)
-    code = "from switcherooai import folders; print(folders.__file__); print(folders.env_file())"
+    code = "from octoductai import folders; print(folders.__file__); print(folders.env_file())"
     module, env = map(Path, run(installed, "-c", code).splitlines())
     assert module.is_relative_to(installed)
-    assert env.parent.name == "SwitcherooAI"
+    assert env.parent.name == "OctoductAI"
     assert not env.is_relative_to(tmp_path)
 
 
 def test_an_installed_package_brings_the_example_and_the_texts(installed: Path, tmp_path: Path) -> None:
     chosen = tmp_path / "chosen.env"
-    run(installed, "-m", "switcherooai", "--env", chosen, "setup")
-    example = CHECKOUT / "src" / "switcherooai" / ".env.example"
+    run(installed, "-m", "octoductai", "--env", chosen, "setup")
+    example = CHECKOUT / "src" / "octoductai" / ".env.example"
     assert chosen.read_text(encoding="utf-8") == example.read_text(encoding="utf-8")

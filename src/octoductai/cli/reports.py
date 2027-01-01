@@ -4,12 +4,12 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict
 
-from switcherooai.contract.answers import End, Model, State
-from switcherooai.contract.decisions import Verdict
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError
-from switcherooai.jobs import Place
-from switcherooai.texts import text
+from octoductai.contract.answers import End, Model, State
+from octoductai.contract.decisions import Verdict
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.jobs import Place
+from octoductai.texts import text
 
 
 def provider_name(endpoint: Endpoint, among: Sequence[Endpoint]) -> str:

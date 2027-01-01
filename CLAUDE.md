@@ -1,4 +1,4 @@
-# SwitcherooAI
+# OctoductAI
 
 A Python command-line tool that runs a job on any AI service the user has: `chat` on a text model, `decide` on a decision model, `image` on ComfyUI. AI agents reach the same jobs through `mcp`, and other programs through the local server of `serve`.
 
@@ -18,8 +18,8 @@ The developer docs are `docs/architecture.md` (modules, folders, providers), `do
 - Each concept has one name, used in the interface, the code, file names, storage keys, the docs and commit messages: the terms in `docs/terms.md`.
 <!-- shared-end -->
 
-- In prose and the interface: SwitcherooAI. Command, package and import package: `switcherooai`.
-- Instances and their folders: SwitcherooAI (installed), SwitcherooAI Dev (from source), SwitcherooAI E2E (end-to-end tests). Python files and modules are in snake_case.
+- In prose and the interface: OctoductAI. Command, package and import package: `octoductai`.
+- Instances and their folders: OctoductAI (installed), OctoductAI Dev (from source), OctoductAI E2E (end-to-end tests). Python files and modules are in snake_case.
 
 <!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
 - Files and folders are named in words joined by hyphens, never underscores: lowercase (`interface-texts.md`), and uppercase for the documents at the root (`THIRD-PARTY-NOTICES.md`). Names that a language, a tool or the forge fixes keep their form, such as GitHub’s `.github/ISSUE_TEMPLATE` and its forms.
@@ -80,7 +80,7 @@ Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `set
 - Ruff with every rule and mypy strict. A rule that is off has its reason beside it.
 
 <!-- shared-start: the text up to shared-end is the same in every project; change it only where all projects change together. -->
-- SwitcherooAI’s own code builds with free compilers and tools, never MSVC or Visual Studio: build files, CI and docs offer no MSVC route, not even as an alternative. Prebuilt dependencies and tools, such as Inno Setup, may be built with any compiler, with the runtime they need. Where a free tool does the job, the docs suggest it rather than a proprietary one.
+- OctoductAI’s own code builds with free compilers and tools, never MSVC or Visual Studio: build files, CI and docs offer no MSVC route, not even as an alternative. Prebuilt dependencies and tools, such as Inno Setup, may be built with any compiler, with the runtime they need. Where a free tool does the job, the docs suggest it rather than a proprietary one.
 <!-- shared-end -->
 
 - Before committing: `ruff check`, `ruff format --check`, `mypy`, `lint-imports` and `pytest`. Of the tests, run only those of what the change touches: CI runs the full set for every push. When some fail, fix them all first, then repeat only those.

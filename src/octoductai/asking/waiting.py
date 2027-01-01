@@ -5,10 +5,10 @@ import time
 from collections.abc import Callable, Iterator, Sequence
 from threading import Thread
 
-from switcherooai.asking.http import unknown_answer
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError
-from switcherooai.texts import text
+from octoductai.asking.http import unknown_answer
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.texts import text
 
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
 WAIT_STEP_SECONDS = 0.2

@@ -2,7 +2,7 @@
 
 # Development
 
-How to set up SwitcherooAI from source, run it, and run the checks and tests that every pull request must pass. [architecture.md](architecture.md) explains how the code is organized.
+How to set up OctoductAI from source, run it, and run the checks and tests that every pull request must pass. [architecture.md](architecture.md) explains how the code is organized.
 
 <!-- shared-end -->
 
@@ -26,13 +26,13 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -e .[dev] -c tools/constraints.txt --build-constraint tools/constraints.txt
 ```
 
-To check a computer against the pins, run the last command again with `--dry-run`: what it would install, apart from SwitcherooAI itself, differs from the pins or is missing.
+To check a computer against the pins, run the last command again with `--dry-run`: what it would install, apart from OctoductAI itself, differs from the pins or is missing.
 
 The commands below need the environment: activate it with `.venv\Scripts\activate`, or `. .venv/bin/activate` on Linux.
 
 ## Running from source
 
-`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then SwitcherooAI Dev, with a settings folder of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file.
+`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then OctoductAI Dev, with a settings folder of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file.
 
 ## Checks
 
@@ -59,7 +59,7 @@ After a change to the icon’s drawing in `tools/draw_icon.py`, run `python tool
 
 ## Texts
 
-The texts of the interface are in `src/switcherooai/texts/en.json`, in one group for each command or module, and follow [interface-texts.md](interface-texts.md). To change one, edit it there. To add one, write it into its group and ask for it in the code by its key, with a value for each placeholder:
+The texts of the interface are in `src/octoductai/texts/en.json`, in one group for each command or module, and follow [interface-texts.md](interface-texts.md). To change one, edit it there. To add one, write it into its group and ask for it in the code by its key, with a value for each placeholder:
 
 ```text
 "timed_out": "did not answer within {seconds} s"        in the group "engine"
@@ -72,7 +72,7 @@ A placeholder is a name, never a position, since another language may need anoth
 
 No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
 
-`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then SwitcherooAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
+`tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
 
 The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel, installs it as a user gets it, not in editable mode, and checks that it takes itself for the installed app.
 
@@ -102,7 +102,7 @@ For a change that touches Linux: the folders, the settings file’s rights, the 
 ```text
 sudo add-apt-repository ppa:deadsnakes/ppa
 sudo apt-get install python3.13-venv
-git clone --branch dev <the checkout on Windows, below /mnt> ~/SwitcherooAI
+git clone --branch dev <the checkout on Windows, below /mnt> ~/OctoductAI
 ```
 
 Nothing is committed in the clone: make changes in the checkout on Windows, commit them there, and bring them over with `git pull --ff-only`, which needs no push. Set it up as above, then run what the jobs run:

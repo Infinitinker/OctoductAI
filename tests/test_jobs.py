@@ -10,8 +10,8 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, Stream, answer_of
 
-from switcherooai import gpu
-from switcherooai.cli import main
+from octoductai import gpu
+from octoductai.cli import main
 
 CLOUD = "http://cloud.example/api"
 CHAT = "/v1/chat/completions"
@@ -313,7 +313,7 @@ def test_a_request_has_only_what_the_settings_say(
         "content-length",
         "user-agent",
     }
-    assert chatting.got["User-Agent"] == "switcherooai"
+    assert chatting.got["User-Agent"] == "octoductai"
     assert "made/up" not in chatting.got.values()
     assert capsys.readouterr().err == ""
 
@@ -380,7 +380,7 @@ def test_ctrl_c_ends_the_answer_and_frees_the_lock(
     interrupt(lambda: bool(chats(chatting)))
     assert main(["chat", "Hi", "--model", "ollama:small"]) == 130
     said = capsys.readouterr()
-    assert said.err.endswith("switcherooai: stopped with Ctrl+C\n")
+    assert said.err.endswith("octoductai: stopped with Ctrl+C\n")
     with gpu.lock():
         pass
     assert "another job" not in capsys.readouterr().err

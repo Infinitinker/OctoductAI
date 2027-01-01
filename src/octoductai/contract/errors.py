@@ -1,7 +1,7 @@
 """What can go wrong with an engine and with a job, as errors whose message is for the user."""
 
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.texts import text
+from octoductai.contract.endpoint import Endpoint
+from octoductai.texts import text
 
 
 class EngineError(Exception):

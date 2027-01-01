@@ -1,4 +1,4 @@
-"""End to end: the whole `switcherooai` command, in a process of its own, against stand-in engines."""
+"""End to end: the whole `octoductai` command, in a process of its own, against stand-in engines."""
 
 import json
 import signal
@@ -12,12 +12,12 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, answer_of
 
-from switcherooai.folders import env_file
+from octoductai.folders import env_file
 
 pytestmark = pytest.mark.e2e
 
 COMMAND = Path(sysconfig.get_path("scripts")) / (
-    "switcherooai.exe" if sys.platform == "win32" else "switcherooai"
+    "octoductai.exe" if sys.platform == "win32" else "octoductai"
 )
 CLOUD = "http://cloud.example/api"
 
@@ -97,8 +97,8 @@ def test_a_setting_that_cannot_be_used_is_named_without_its_value(tmp_path: Path
 
 def test_a_command_that_does_nothing_leaves_standard_output_empty() -> None:
     for arguments, line in (
-        ((), "usage: switcherooai [-h]"),
-        (("status", "--bad"), "For help, run `switcherooai status --help`"),
+        ((), "usage: octoductai [-h]"),
+        (("status", "--bad"), "For help, run `octoductai status --help`"),
     ):
         done = run(*arguments)
         assert (done.returncode, done.stdout) == (2, "")
@@ -111,7 +111,7 @@ def test_a_command_that_does_nothing_leaves_standard_output_empty() -> None:
 
 def test_the_module_is_the_same_command() -> None:
     done = subprocess.run(
-        [sys.executable, "-P", "-m", "switcherooai", "--version"], capture_output=True, text=True, check=True
+        [sys.executable, "-P", "-m", "octoductai", "--version"], capture_output=True, text=True, check=True
     )
     assert done.stdout == run("--version").stdout
 
@@ -142,7 +142,7 @@ def test_ctrl_c_ends_the_wait_at_once(ollama: Engine, request: pytest.FixtureReq
         start = time.monotonic()
         process.send_signal(signal.SIGINT)
         assert process.stderr
-        assert process.stderr.read() == b"switcherooai: stopped with Ctrl+C\n"
+        assert process.stderr.read() == b"octoductai: stopped with Ctrl+C\n"
         assert process.wait(30) == 130
     assert time.monotonic() - start < 3
 
@@ -182,4 +182,4 @@ def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> No
         process.send_signal(signal.SIGINT)
         rest, said = process.communicate(timeout=30)
     assert (process.returncode, rest) == (130, b"\n")
-    assert said == b"switcherooai: stopped with Ctrl+C\n"
+    assert said == b"octoductai: stopped with Ctrl+C\n"

@@ -13,15 +13,15 @@ from pathlib import Path
 
 from platformdirs import user_config_path
 
-NAME = "SwitcherooAI"
-# The end-to-end tests set it to the folder that holds their own `SwitcherooAI E2E`.
-E2E_KEY = "SWITCHEROOAI_E2E"
+NAME = "OctoductAI"
+# The end-to-end tests set it to the folder that holds their own `OctoductAI E2E`.
+E2E_KEY = "OCTODUCTAI_E2E"
 # The line of the project's own pyproject.toml that no other project has.
-PROJECT_LINE = 'name = "switcherooai"'
+PROJECT_LINE = 'name = "octoductai"'
 
 
 def from_checkout() -> bool:
-    """Whether the app runs from the project's checkout, as `src/switcherooai` below its `pyproject.toml`.
+    """Whether the app runs from the project's checkout, as `src/octoductai` below its `pyproject.toml`.
 
     An installed package lies elsewhere, or in the folder `src` of another project.
     """
@@ -58,9 +58,9 @@ def env_file() -> Path:
 
 def lock_file() -> Path:
     """The file that a heavy job locks; on Linux, where users share the folder, each has their own."""
-    name = "switcherooai.lock"
+    name = "octoductai.lock"
     if sys.platform != "win32":
-        name = f"switcherooai-{os.getuid()}.lock"
+        name = f"octoductai-{os.getuid()}.lock"
     return Path(e2e_folder() or tempfile.gettempdir()) / name
 
 

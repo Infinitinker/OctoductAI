@@ -10,13 +10,13 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import uuid4
 
-from switcherooai.asking import client
-from switcherooai.asking.http import ask, order
-from switcherooai.contract.answers import Cards, Model, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError
-from switcherooai.contract.provider import DECISIONS, TEXT, Load, OnCards, Provider, same_model
-from switcherooai.texts import text
+from octoductai.asking import client
+from octoductai.asking.http import ask, order
+from octoductai.contract.answers import Cards, Model, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.contract.provider import DECISIONS, TEXT, Load, OnCards, Provider, same_model
+from octoductai.texts import text
 
 MEDIA = ("images", "video")
 # A load that is over, or none.
@@ -163,7 +163,7 @@ def load(endpoint: Endpoint, model: str, service: str) -> Load:
         return Load()
     path = file_of(endpoint, model)
     # With the number of the load, a cancel stops this one alone: a model that is already loaded stays.
-    attempt = f"switcherooai-{uuid4()}"
+    attempt = f"octoductai-{uuid4()}"
     ordered: dict[str, object] = {"model_path": path, "require_idle": True, "load_request_id": attempt}
     canceled: dict[str, object] = {"model_path": path, "cancel_load_request_id": attempt}
     return Load(

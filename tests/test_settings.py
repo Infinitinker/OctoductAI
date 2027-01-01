@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from switcherooai import settings
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.providers import PROVIDERS
-from switcherooai.settings import EXAMPLE, SettingsError, load_settings, make_env
+from octoductai import settings
+from octoductai.contract.endpoint import Endpoint
+from octoductai.providers import PROVIDERS
+from octoductai.settings import EXAMPLE, SettingsError, load_settings, make_env
 
 
 @pytest.fixture

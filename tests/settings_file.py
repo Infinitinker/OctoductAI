@@ -1,8 +1,8 @@
-"""The settings file of a test, in the folder of `SwitcherooAI E2E`."""
+"""The settings file of a test, in the folder of `OctoductAI E2E`."""
 
-from switcherooai.contract.endpoint import addresses_name
-from switcherooai.folders import env_file
-from switcherooai.providers import PROVIDERS
+from octoductai.contract.endpoint import addresses_name
+from octoductai.folders import env_file
+from octoductai.providers import PROVIDERS
 
 
 def write_settings(**values: str) -> None:

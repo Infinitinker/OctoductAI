@@ -11,13 +11,13 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, cast
 
-from switcherooai.asking.http import http_problem, not_running, unknown_answer
-from switcherooai.contract.answers import End, dollars
-from switcherooai.contract.decisions import Question, Verdict, as_sent, verdict
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import CutError, EngineError
-from switcherooai.contract.provider import Messages, Options, same_model
-from switcherooai.texts import text
+from octoductai.asking.http import http_problem, not_running, unknown_answer
+from octoductai.contract.answers import End, dollars
+from octoductai.contract.decisions import Question, Verdict, as_sent, verdict
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import CutError, EngineError
+from octoductai.contract.provider import Messages, Options, same_model
+from octoductai.texts import text
 
 if TYPE_CHECKING:
     from openai import APIError, OpenAI
@@ -40,7 +40,7 @@ def connect(endpoint: Endpoint) -> "OpenAI":
     def only_ours(request: Any) -> None:  # noqa: ANN401 - a class of the package's own client package
         for name in set(request.headers) - HEADERS:
             del request.headers[name]
-        request.headers["User-Agent"] = "switcherooai"
+        request.headers["User-Agent"] = "octoductai"
         if endpoint.key:
             request.headers["Authorization"] = f"Bearer {endpoint.key}"
 

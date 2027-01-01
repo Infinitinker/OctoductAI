@@ -1,11 +1,11 @@
 """ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken."""
 
-from switcherooai.asking.http import ask, order
-from switcherooai.contract.answers import Cards, Queue, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError
-from switcherooai.contract.provider import OnCards, Provider
-from switcherooai.texts import text
+from octoductai.asking.http import ask, order
+from octoductai.contract.answers import Cards, Queue, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.contract.provider import OnCards, Provider
+from octoductai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.
 KEPT_BYTES = 512 * 1024**2

@@ -1,6 +1,6 @@
-"""Check that every package of the environment is under a license that lets SwitcherooAI use it.
+"""Check that every package of the environment is under a license that lets OctoductAI use it.
 
-SwitcherooAI is under the GPL, version 3 or later, so a package needs a license that fits it. A new one goes
+OctoductAI is under the GPL, version 3 or later, so a package needs a license that fits it. A new one goes
 on the list only after a look at whether it does. Run it in the environment of docs/development.md, from the
 repository root: python tools/licenses.py
 """
@@ -41,7 +41,7 @@ def allowed(expression: str) -> bool:
 def main() -> None:
     refused = []
     for package in sorted(distributions(), key=lambda package: package.name.lower()):
-        if package.name == "switcherooai":
+        if package.name == "octoductai":
             continue
         expression = license_of(package)
         print(f"{package.name}: {expression or '?'}")

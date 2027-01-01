@@ -12,15 +12,15 @@ from urllib.parse import urlsplit
 import psutil
 from filelock import FileLock, Timeout
 
-from switcherooai.asking.waiting import ask_each, ask_one
-from switcherooai.contract.answers import Cards
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.errors import EngineError, JobError, NotRunningError, told_by
-from switcherooai.contract.provider import Load, OnCards
-from switcherooai.folders import lock_file
-from switcherooai.logs import log
-from switcherooai.providers import provider_of
-from switcherooai.texts import text
+from octoductai.asking.waiting import ask_each, ask_one
+from octoductai.contract.answers import Cards
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError, JobError, NotRunningError, told_by
+from octoductai.contract.provider import Load, OnCards
+from octoductai.folders import lock_file
+from octoductai.logs import log
+from octoductai.providers import provider_of
+from octoductai.texts import text
 
 STEP_SECONDS = 0.3
 # Windows frees the lock of a program that ended a moment late, which is no reason to speak of waiting.

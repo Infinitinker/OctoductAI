@@ -10,14 +10,14 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, NoReturn
 
-from switcherooai.contract.answers import dollars
-from switcherooai.contract.decisions import Question
-from switcherooai.costs import Limit
-from switcherooai.jobs import Prompt, WrongCommandError, with_models
-from switcherooai.providers import PROVIDERS
-from switcherooai.texts import text
+from octoductai.contract.answers import dollars
+from octoductai.contract.decisions import Question
+from octoductai.costs import Limit
+from octoductai.jobs import Prompt, WrongCommandError, with_models
+from octoductai.providers import PROVIDERS
+from octoductai.texts import text
 
-PROGRAM = "switcherooai"
+PROGRAM = "octoductai"
 # In place of a text or a file: standard input.
 STDIN = "-"
 # How the files of the pictures that models read begin.

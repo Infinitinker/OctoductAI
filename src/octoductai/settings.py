@@ -14,11 +14,11 @@ from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 
-from switcherooai.contract.endpoint import Endpoint, addresses_name, keys_name
-from switcherooai.contract.provider import DECISIONS, TEXT
-from switcherooai.folders import env_file, others_can_read
-from switcherooai.providers import PROVIDERS
-from switcherooai.texts import text
+from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
+from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.folders import env_file, others_can_read
+from octoductai.providers import PROVIDERS
+from octoductai.texts import text
 
 # The setting that holds the default model of each service.
 DEFAULTS = {TEXT: "DEFAULT_TEXT_MODEL", DECISIONS: "DEFAULT_DECISION_MODEL"}

@@ -7,10 +7,10 @@ answer's limit, which holds the model's thinking too, at the highest prices the 
 from dataclasses import dataclass
 from decimal import ROUND_UP, Decimal
 
-from switcherooai.contract.answers import Price
-from switcherooai.contract.errors import JobError
-from switcherooai.logs import log
-from switcherooai.texts import text
+from octoductai.contract.answers import Price
+from octoductai.contract.errors import JobError
+from octoductai.logs import log
+from octoductai.texts import text
 
 DEFAULT_LIMIT = Decimal("0.10")
 # The limit of a paid answer when the user gives none.

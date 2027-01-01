@@ -3,13 +3,13 @@
 import logging
 import sys
 
-log = logging.getLogger("switcherooai")
+log = logging.getLogger("octoductai")
 
 
 def set_up() -> None:
     if log.handlers:
         return
     handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(logging.Formatter("switcherooai: %(message)s"))
+    handler.setFormatter(logging.Formatter("octoductai: %(message)s"))
     log.addHandler(handler)
     log.setLevel(logging.INFO)

@@ -11,9 +11,9 @@ from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
 
-from switcherooai.contract.endpoint import Endpoint, addresses_name, keys_name
-from switcherooai.contract.errors import EngineError, NotRunningError
-from switcherooai.texts import text
+from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
+from octoductai.contract.errors import EngineError, NotRunningError
+from octoductai.texts import text
 
 UNAUTHORIZED = {401, 403}
 # No question may wait for longer; `ask_each` gives up on one much earlier.
@@ -49,7 +49,7 @@ def unknown_answer(endpoint: Endpoint) -> EngineError:
 
 def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None) -> bytes:
     """What the engine sends back; `seconds` is the longest silence, None for as long as it takes."""
-    headers = {"User-Agent": "switcherooai", "Content-Type": "application/json"}
+    headers = {"User-Agent": "octoductai", "Content-Type": "application/json"}
     request = urllib.request.Request(endpoint.address + path, body, headers)  # noqa: S310 - settings takes only http and https
     if endpoint.key:
         # Not a plain header: urllib would send that on with a redirect, were one ever followed.

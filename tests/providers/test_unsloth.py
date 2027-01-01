@@ -4,11 +4,11 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
-from switcherooai.asking.waiting import ask_each
-from switcherooai.contract.answers import Model, State
-from switcherooai.contract.errors import EngineError
-from switcherooai.contract.provider import DECISIONS, TEXT
-from switcherooai.providers.unsloth import check_loaded, decision_model, file_of, find
+from octoductai.asking.waiting import ask_each
+from octoductai.contract.answers import Model, State
+from octoductai.contract.errors import EngineError
+from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.providers.unsloth import check_loaded, decision_model, file_of, find
 
 
 def test_unsloth(unsloth: Engine) -> None:

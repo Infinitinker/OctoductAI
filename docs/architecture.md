@@ -1,10 +1,10 @@
 # Architecture
 
-SwitcherooAI is one small package, `switcherooai`, in `src/switcherooai/`. It asks the engines the user has over HTTP, has them do a job, and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file and the lock of the graphics cards. The words used here are in [terms.md](terms.md).
+OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the engines the user has over HTTP, has them do a job, and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file and the lock of the graphics cards. The words used here are in [terms.md](terms.md).
 
 ## Modules
 
-`src/switcherooai/`, from the top down:
+`src/octoductai/`, from the top down:
 
 | Module | Job |
 |---|---|
@@ -60,17 +60,17 @@ Nothing else changes: the core asks the contract, and never compares the name of
 
 | Instance | Windows, below `%LOCALAPPDATA%` | Linux |
 |---|---|---|
-| installed | `SwitcherooAI` | `~/.config/SwitcherooAI` |
-| from source | `SwitcherooAI Dev` | `~/.config/SwitcherooAI Dev` |
-| end-to-end tests | `SwitcherooAI E2E`, in the folder that `SWITCHEROOAI_E2E` names | the same |
+| installed | `OctoductAI` | `~/.config/OctoductAI` |
+| from source | `OctoductAI Dev` | `~/.config/OctoductAI Dev` |
+| end-to-end tests | `OctoductAI E2E`, in the folder that `OCTODUCTAI_E2E` names | the same |
 
-The lock of the graphics cards is `switcherooai.lock` in the system’s temporary folder, one for all instances, since they share the cards; on Linux, where users share that folder, the user’s number is in its name. The end-to-end tests have one of their own, in their folder.
+The lock of the graphics cards is `octoductai.lock` in the system’s temporary folder, one for all instances, since they share the cards; on Linux, where users share that folder, the user’s number is in its name. The end-to-end tests have one of their own, in their folder.
 
-The folder of the instance holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/switcherooai` below the `pyproject.toml` of SwitcherooAI; an installed package never does, and it ignores `SWITCHEROOAI_E2E`.
+The folder of the instance holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/octoductai` below the `pyproject.toml` of OctoductAI; an installed package never does, and it ignores `OCTODUCTAI_E2E`.
 
 ## Settings
 
-Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/switcherooai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
+Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
 `DEFAULT_TEXT_MODEL` and `DEFAULT_DECISION_MODEL` name the model of a `chat` or a `decide` whose command names none. Without either the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
 

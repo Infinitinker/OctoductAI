@@ -10,7 +10,7 @@ Each concept has one name, used in the interface, the code, file names, storage 
 |---|---|---|
 | user | The human who uses the app. The interface may address the user as “you”. | person, customer |
 | app | The program itself. “Apps” still means programs in general where the system’s own words say so, as in Smart App Control. A project’s own table may give the word a meaning of its own. | |
-| instance | One of the app’s three forms, each with its own name and folders: the installed app; SwitcherooAI Dev, run from source; and SwitcherooAI E2E, which the end-to-end tests run. | copy, mode, variant |
+| instance | One of the app’s three forms, each with its own name and folders: the installed app; OctoductAI Dev, run from source; and OctoductAI E2E, which the end-to-end tests run. | copy, mode, variant |
 | the system | What the app runs on: Windows, macOS or Linux. “Platform” is only for the target of a release and for the code that differs by system: the platform module and the README’s platform badge. | OS, operating system |
 | quit | Ending the app: **Quit** in the interface. “Close” is for a window. | exit |
 | interface | The visible part of the app. In the code, `ui` may still name it. | UI, GUI |
@@ -43,7 +43,7 @@ The concepts of this project alone. A shared term means something else here only
 
 | Term | Meaning | Not |
 |---|---|---|
-| provider | A service that SwitcherooAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
+| provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
 | endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
 | service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |

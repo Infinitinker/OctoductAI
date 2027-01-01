@@ -1,8 +1,8 @@
 """The providers: each a module of its own, which the rest of the app reaches through this list alone."""
 
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.provider import Provider
-from switcherooai.providers import comfyui, ollama, openrouter, unsloth
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.provider import Provider
+from octoductai.providers import comfyui, ollama, openrouter, unsloth
 
 # In the order they are shown.
 PROVIDERS = {

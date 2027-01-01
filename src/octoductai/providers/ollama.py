@@ -3,11 +3,11 @@
 from functools import partial
 from typing import Any
 
-from switcherooai.asking import client
-from switcherooai.asking.http import ask, order
-from switcherooai.contract.answers import FREE, Cards, Model, State
-from switcherooai.contract.endpoint import Endpoint
-from switcherooai.contract.provider import OnCards, Provider
+from octoductai.asking import client
+from octoductai.asking.http import ask, order
+from octoductai.contract.answers import FREE, Cards, Model, State
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.provider import OnCards, Provider
 
 CLOUD = "ollama.com"
 

@@ -7,8 +7,8 @@ from dataclasses import replace
 from asked import endpoint, status
 from stand_in_engine import Engine
 
-from switcherooai.asking.waiting import ask_each
-from switcherooai.contract.answers import State
+from octoductai.asking.waiting import ask_each
+from octoductai.contract.answers import State
 
 
 def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(

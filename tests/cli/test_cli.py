@@ -9,9 +9,9 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
-from switcherooai import cli
-from switcherooai.cli import main
-from switcherooai.folders import env_file
+from octoductai import cli
+from octoductai.cli import main
+from octoductai.folders import env_file
 
 CLOUD = "http://cloud.example/api"
 NOT_ASKED = "not asked, since it is not on this computer. To ask it, add"
@@ -84,7 +84,7 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
     assert main(["models", "--provider", "openrouter"]) == 0
     said = capsys.readouterr()
     assert said.out == "openrouter:maker/reader:free  text, images\nopenrouter:maker/writer       text\n"
-    assert said.err == "switcherooai: asking cloud.example: the question leaves this computer\n"
+    assert said.err == "octoductai: asking cloud.example: the question leaves this computer\n"
     assert openrouter.asked == [(f"{CLOUD}/v1/models", f"Bearer {CLOUD_KEY}")]
 
 
@@ -95,7 +95,7 @@ def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(
     assert main(["models"]) == 0
     said = capsys.readouterr()
     assert said.out.splitlines()[1] == "ollama:judge:latest  decisions  endpoint 2"
-    assert said.err.startswith(f"switcherooai: ollama 1 ({unsloth.address}): answered with HTTP error 404.")
+    assert said.err.startswith(f"octoductai: ollama 1 ({unsloth.address}): answered with HTTP error 404.")
     asked = len(unsloth.asked)
     assert main(["models", "--provider", "ollama", "--endpoint", "2", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)[1] == {
@@ -160,7 +160,7 @@ def test_without_arguments_the_whole_help_is_an_error(
     assert stop.value.code == 0
     asked = capsys.readouterr()
     assert asked.err == ""
-    monkeypatch.setattr(sys, "argv", ["switcherooai"])
+    monkeypatch.setattr(sys, "argv", ["octoductai"])
     assert main() == 2
     given = capsys.readouterr()
     assert (given.out, given.err) == ("", asked.out)
@@ -176,7 +176,7 @@ def test_help_that_is_asked_for_is_a_result(
         main([*command, flag])
     assert stop.value.code == 0
     printed = capsys.readouterr()
-    assert printed.out.startswith(" ".join(["usage: switcherooai", *command]))
+    assert printed.out.startswith(" ".join(["usage: octoductai", *command]))
     assert printed.err == ""
 
 
@@ -184,25 +184,25 @@ def test_the_version_is_the_one_of_the_project(capsys: pytest.CaptureFixture[str
     with pytest.raises(SystemExit) as stop:
         main(["--version"])
     assert stop.value.code == 0
-    assert capsys.readouterr().out == f"switcherooai {version('switcherooai')}\n"
+    assert capsys.readouterr().out == f"octoductai {version('octoductai')}\n"
 
 
 @pytest.mark.parametrize(
     ("arguments", "wrong", "program"),
     [
-        (["modles"], "modles", "switcherooai"),
-        (["--bad"], "command", "switcherooai"),
-        (["--env"], "--env", "switcherooai"),
-        (["--env", " ", "status"], "the path is empty", "switcherooai"),
-        (["status", "--bad"], "--bad", "switcherooai status"),
-        (["status", "--provider", "other"], "other", "switcherooai status"),
-        (["models", "--provider", "comfyui"], "comfyui", "switcherooai models"),
-        (["models", "--endpoint", "one"], "one", "switcherooai models"),
-        (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "switcherooai chat"),
-        (["chat", "Hi", "--max-tokens", "9" * 41], "from 1 to", "switcherooai chat"),
-        (["chat", "Hi", "--max-cost", "-1"], "amount in dollars", "switcherooai chat"),
-        (["chat", "Hi", "--max-cost", "1e41"], "amount in dollars", "switcherooai chat"),
-        (["decide", "Hi"], "--yes-no", "switcherooai decide"),
+        (["modles"], "modles", "octoductai"),
+        (["--bad"], "command", "octoductai"),
+        (["--env"], "--env", "octoductai"),
+        (["--env", " ", "status"], "the path is empty", "octoductai"),
+        (["status", "--bad"], "--bad", "octoductai status"),
+        (["status", "--provider", "other"], "other", "octoductai status"),
+        (["models", "--provider", "comfyui"], "comfyui", "octoductai models"),
+        (["models", "--endpoint", "one"], "one", "octoductai models"),
+        (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "octoductai chat"),
+        (["chat", "Hi", "--max-tokens", "9" * 41], "from 1 to", "octoductai chat"),
+        (["chat", "Hi", "--max-cost", "-1"], "amount in dollars", "octoductai chat"),
+        (["chat", "Hi", "--max-cost", "1e41"], "amount in dollars", "octoductai chat"),
+        (["decide", "Hi"], "--yes-no", "octoductai decide"),
     ],
 )
 def test_a_wrong_command_says_what_is_wrong_and_names_the_help(
@@ -225,7 +225,7 @@ def test_a_stop_with_ctrl_c_is_said_in_a_line(
 
     monkeypatch.setattr(cli, "show_status", interrupted)
     assert main(["status"]) == 130
-    assert capsys.readouterr().err == "switcherooai: stopped with Ctrl+C\n"
+    assert capsys.readouterr().err == "octoductai: stopped with Ctrl+C\n"
 
 
 def test_results_are_utf8_even_through_a_pipe(monkeypatch: pytest.MonkeyPatch, ollama: Engine) -> None:

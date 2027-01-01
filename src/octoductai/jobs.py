@@ -5,17 +5,17 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 
-from switcherooai import costs, gpu
-from switcherooai.asking.waiting import as_it_comes, ask_one
-from switcherooai.contract.answers import End, Model, Price
-from switcherooai.contract.decisions import Question, Verdict
-from switcherooai.contract.endpoint import Endpoint, addresses_name
-from switcherooai.contract.errors import CutError, EngineError, told_by
-from switcherooai.contract.provider import DECISIONS, TEXT
-from switcherooai.logs import log
-from switcherooai.providers import PROVIDERS, provider_of
-from switcherooai.settings import DEFAULTS, Settings, SettingsError
-from switcherooai.texts import text
+from octoductai import costs, gpu
+from octoductai.asking.waiting import as_it_comes, ask_one
+from octoductai.contract.answers import End, Model, Price
+from octoductai.contract.decisions import Question, Verdict
+from octoductai.contract.endpoint import Endpoint, addresses_name
+from octoductai.contract.errors import CutError, EngineError, told_by
+from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.logs import log
+from octoductai.providers import PROVIDERS, provider_of
+from octoductai.settings import DEFAULTS, Settings, SettingsError
+from octoductai.texts import text
 
 # Unsloth Desktop looks through the disk for its first list of models, which took it more than 10 s.
 MODELS_SECONDS = 30

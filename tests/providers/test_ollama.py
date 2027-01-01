@@ -4,9 +4,9 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import CLOUD_KEY, Engine
 
-from switcherooai.asking.waiting import ask_each
-from switcherooai.contract.answers import Model, State
-from switcherooai.contract.endpoint import Endpoint
+from octoductai.asking.waiting import ask_each
+from octoductai.contract.answers import Model, State
+from octoductai.contract.endpoint import Endpoint
 
 
 def test_ollama(ollama: Engine) -> None:

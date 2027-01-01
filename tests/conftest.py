@@ -11,8 +11,8 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import COMFYUI, OLLAMA, OPENROUTER, UNSLOTH, Engine, running_engine
 
-from switcherooai import folders
-from switcherooai.logs import log
+from octoductai import folders
+from octoductai.logs import log
 
 
 @pytest.fixture(autouse=True)

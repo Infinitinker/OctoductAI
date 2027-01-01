@@ -8,9 +8,9 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import NoReturn
 
-from switcherooai.contract.answers import Cards, End, Model, Price, State
-from switcherooai.contract.decisions import Question, Verdict
-from switcherooai.contract.endpoint import Endpoint
+from octoductai.contract.answers import Cards, End, Model, Price, State
+from octoductai.contract.decisions import Question, Verdict
+from octoductai.contract.endpoint import Endpoint
 
 # The services, by the names that `models` shows.
 TEXT = "text"

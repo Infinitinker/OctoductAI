@@ -13,7 +13,7 @@
     "number": "N",
     "chat": "Have a text model answer a prompt.",
     "decide": "Have a decision model answer questions about a text, with the probability of each answer.",
-    "model": "the model, as `switcherooai models` lists it; without it, the default one of the settings, which has to be on this computer",
+    "model": "the model, as `octoductai models` lists it; without it, the default one of the settings, which has to be on this computer",
     "job_endpoint": "run on this one of the provider’s addresses, counted from 1 in the settings; without it, on the first",
     "no_cap": "run the job even when its cost cannot be known beforehand, or is over the limit",
     "prompt": "what to ask; `-` reads it from standard input",
@@ -50,10 +50,10 @@
     "stdin_twice": "only one part of the command can come from standard input",
     "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
     "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them",
-    "bad_model": "`{name}` takes `<provider>:<model>`, as `switcherooai models` lists them. Providers: {providers}"
+    "bad_model": "`{name}` takes `<provider>:<model>`, as `octoductai models` lists them. Providers: {providers}"
   },
   "setup": {
-    "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `switcherooai status`",
+    "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `octoductai status`",
     "kept": "the settings file `{path}` is already there and stays as it is. To change a key or an address, edit it"
   },
   "settings": {
@@ -61,14 +61,14 @@
     "bad_key": "`{name}` has a key with a space or another character that no key has: copy the key again. Separate several with `;`",
     "more_keys": "`{name}` has more keys than `{addresses}` has addresses: a key belongs to the address at the same place",
     "no_address": "there is no address to ask: set `{name}` in the settings file",
-    "no_addresses": "the settings name no address to ask: run `switcherooai setup` to see where they are, and fill one in",
+    "no_addresses": "the settings name no address to ask: run `octoductai setup` to see where they are, and fill one in",
     "folder": "the settings file `{path}` is a folder: name a file",
     "open_to_others": "other users can open the settings file `{path}`, which holds keys: run `chmod 600` on it",
     "not_utf8": "the settings file `{path}` is not in UTF-8: save it in that encoding",
     "unreadable": "the settings file `{path}` could not be read: {reason}",
     "not_made": "the settings file `{path}` could not be made: {reason}",
     "missing": "the settings file `{path}` does not exist: check the path, or make the file with `setup`",
-    "no_model": "the command names no model, and the settings have no default one. Add `--model`, or set `{name}` in the settings file; `switcherooai models` lists the models",
+    "no_model": "the command names no model, and the settings have no default one. Add `--model`, or set `{name}` in the settings file; `octoductai models` lists the models",
     "model_elsewhere": "the model in `{name}` is not on this computer, and such a one is used only when the command names it: add `--model`"
   },
   "engine": {
@@ -99,8 +99,8 @@
   },
   "job": {
     "leaves": "the work goes to {host}: it leaves this computer",
-    "no_model": "has no model `{model}` for {service} that can run now. `switcherooai models --provider {provider}` lists those it has",
-    "no_images": "the model `{model}` does not read images. `switcherooai models` shows which do",
+    "no_model": "has no model `{model}` for {service} that can run now. `octoductai models --provider {provider}` lists those it has",
+    "no_images": "the model `{model}` does not read images. `octoductai models` shows which do",
     "not_taken": "did not take the job. The prompt may be too long for the model, or have something that it does not read",
     "no_credit": "has no credit left on your account. Add some there, or name another model",
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
