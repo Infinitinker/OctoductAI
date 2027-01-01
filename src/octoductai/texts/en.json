@@ -41,6 +41,8 @@
   "command": {
     "hint": "For help, run `{command} --help`",
     "with_hint": "{problem}. {hint}",
+    "with_options": "{problem} ({options})",
+    "models": "`octoductai models`",
     "wrong": "{command}: error: {problem}. {hint}",
     "unknown_arguments": "unrecognized arguments: {arguments}",
     "empty_path": "the path is empty",
@@ -61,10 +63,10 @@
     "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them"
   },
   "given": {
-    "endpoint_alone": "`--endpoint` needs `--provider`, whose address it picks",
+    "endpoint_alone": "an endpoint needs its provider, whose address it picks. Name the provider too",
     "no_provider": "there is no provider `{provider}`. Providers: {providers}",
     "no_endpoint": "`{provider}` has no endpoint {number}. Addresses in the settings: {count}",
-    "bad_model": "`{name}` takes `<provider>:<model>`, as `octoductai models` lists them. Providers: {providers}",
+    "bad_model": "a model is named as `<provider>:<model>`. The providers are {providers}, and the list of models has every name",
     "empty_text": "the text is empty",
     "no_picture": "a picture is no PNG, JPEG or WebP file",
     "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
@@ -106,8 +108,9 @@
     "unreadable": "the settings file `{path}` could not be read: {reason}",
     "not_made": "the settings file `{path}` could not be made: {reason}",
     "missing": "the settings file `{path}` does not exist: check the path, or make the file with `setup`",
-    "no_model": "the command names no model, and the settings have no default one. Add `--model`, or set `{name}` in the settings file; `octoductai models` lists the models",
-    "model_elsewhere": "the model in `{name}` is not on this computer, and such a one is used only when the command names it: add `--model`"
+    "bad_model": "`{name}` takes `<provider>:<model>`. The providers are {providers}, and the list of models has every name",
+    "no_model": "no model is named, and the settings have no default one. Name one from the list of models, or set `{name}` in the settings file",
+    "model_elsewhere": "the model in `{name}` is not on this computer, and such a one is used only when a job names it: name it"
   },
   "engine": {
     "leaves": "asking {host}: the question leaves this computer",
@@ -138,8 +141,8 @@
   },
   "job": {
     "leaves": "the work goes to {host}: it leaves this computer",
-    "no_model": "has no model `{model}` for {service} that can run now. `octoductai models --provider {provider}` lists those it has",
-    "no_images": "the model `{model}` does not read images. `octoductai models` shows which do",
+    "no_model": "has no model `{model}` for {service} that can run now. The list of the models of `{provider}` shows those it has",
+    "no_images": "the model `{model}` does not read images. The list of models shows which do",
     "not_taken": "did not take the job. The prompt may be too long for the model, or have something that it does not read",
     "no_credit": "has no credit left on your account. Add some there, or name another model",
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
@@ -154,12 +157,12 @@
     "not_converted": "has the model `{model}` in a form that comfy-cli cannot read. Update ComfyUI, or name another model",
     "paid": "has paid nodes in the model `{model}`, and those are never run. Name another model",
     "no_prompt": "does not say for certain where the model `{model}` takes its prompt, so it is not run on a guess. Use it in ComfyUI itself, or name another model",
-    "no_size": "takes no size for this model: the picture is as large as the one it comes from, or as the model makes it. Leave `--size` out",
-    "bad_size": "takes a width and a height from {least} to {most} for this model, each a multiple of {step}. Correct `--size`",
-    "no_seed": "takes no seed for this model, which leaves nothing to chance. Leave `--seed` out",
-    "bad_seed": "takes a seed from 0 to {most} for this model. Correct `--seed`",
-    "picture_needed": "works from a picture with the model `{model}`. Give one with `--input`",
-    "picture_unused": "takes no picture for the model `{model}`. Leave `--input` out, or name a model that `octoductai models` shows with `from-a-picture`",
+    "no_size": "takes no size for this model: the picture is as large as the one it comes from, or as the model makes it. Leave the size out",
+    "bad_size": "takes a width and a height from {least} to {most} for this model, each a multiple of {step}. Correct the size",
+    "no_seed": "takes no seed for this model, which leaves nothing to chance. Leave the seed out",
+    "bad_seed": "takes a seed from 0 to {most} for this model. Correct the seed",
+    "picture_needed": "works from a picture with the model `{model}`. Give it one",
+    "picture_unused": "takes no picture for the model `{model}`. Leave the picture out, or name a model that the list shows with `from-a-picture`",
     "more_pictures": "needs more than one picture for this model. Name another one",
     "gone": "no longer has this job: something took it out of the queue. Try again",
     "not_made": "could not make the image, or was stopped. Its own log says why",
@@ -178,10 +181,10 @@
     "no_memory": "there is too little free memory to load the model. Needed: {needed} GB, free: {free} GB. Close some programs, or choose a smaller model"
   },
   "costs": {
-    "no_price": "what this job would cost cannot be known beforehand. To run it at any price, add `--no-cap`",
+    "no_price": "what this job would cost cannot be known beforehand. To run it at any price, lift its limit",
     "unknown_price": "what this job costs cannot be known beforehand, and it runs without a limit",
     "before": "the model takes {prompt} for a million tokens read and {completion} for a million written. This job can cost {highest} at most, with an answer of up to {tokens} tokens",
-    "too_much": "this job could cost {highest}, over the limit of {limit}. Raise `--max-cost`, or lower `--max-tokens`",
+    "too_much": "this job could cost {highest}, over the limit of {limit}. Raise the limit, or ask for a shorter answer",
     "after": "the job cost {cost}",
     "not_told": "the service did not say what the job cost. Your account there shows it"
   }

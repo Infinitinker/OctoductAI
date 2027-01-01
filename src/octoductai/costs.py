@@ -9,7 +9,7 @@ from decimal import ROUND_UP, Decimal
 
 from octoductai.contract.answers import Price
 from octoductai.contract.caller import Caller
-from octoductai.contract.errors import JobError, WrongInputError
+from octoductai.contract.errors import JobError, Part, WrongInputError
 from octoductai.texts import text
 
 DEFAULT_LIMIT = Decimal("0.10")
@@ -45,7 +45,7 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, b
         return limit.tokens
     if not price or not bounded:
         if limit.dollars is not None:
-            raise JobError(text("costs.no_price"))
+            raise JobError(text("costs.no_price"), Part.ANY_PRICE)
         caller.tell(text("costs.unknown_price"))
         return limit.tokens
     tokens = limit.tokens or DEFAULT_TOKENS
@@ -56,7 +56,11 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, b
     )
     caller.tell(said)
     if limit.dollars is not None and highest > limit.dollars:
-        raise JobError(text("costs.too_much", highest=money(highest), limit=money(limit.dollars)))
+        raise JobError(
+            text("costs.too_much", highest=money(highest), limit=money(limit.dollars)),
+            Part.DOLLARS,
+            Part.TOKENS,
+        )
     return tokens
 
 

@@ -7,7 +7,7 @@ from threading import Event
 from typing import Any
 
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import EngineError
+from octoductai.contract.errors import EngineError, Part
 from octoductai.contract.prompts import ImagePrompt
 from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
@@ -33,13 +33,13 @@ def limits(infos: dict[str, Any], graph: Graph, number: str, name: str) -> dict[
 
 def put_size(infos: dict[str, Any], graph: Graph, nodes: tuple[str, ...], size: tuple[int, int]) -> None:
     if not nodes:
-        raise EngineError(text("image.no_size"))
+        raise EngineError(text("image.no_size"), Part.SIZE)
     for number in nodes:
         for name, value in zip(("width", "height"), size, strict=True):
             can = limits(infos, graph, number, name)
             least, most, step = can.get("min", 1), can.get("max", value), can.get("step", 1)
             if not least <= value <= most or value % step:
-                raise EngineError(text("image.bad_size", least=least, most=most, step=step))
+                raise EngineError(text("image.bad_size", least=least, most=most, step=step), Part.SIZE)
             graph[number]["inputs"][name] = value
 
 
@@ -47,13 +47,13 @@ def put_seed(infos: dict[str, Any], graph: Graph, fields: Fields, seed: int | No
     """Set every seed to the one given, or to one by chance; None when the template has none."""
     if not fields.seeds:
         if seed is not None:
-            raise EngineError(text("image.no_seed"))
+            raise EngineError(text("image.no_seed"), Part.SEED)
         return None
     chosen = secrets.randbelow(MOST_SEED) if seed is None else seed
     for number, name in fields.seeds:
         most = limits(infos, graph, number, name).get("max", chosen)
         if not 0 <= chosen <= most:
-            raise EngineError(text("image.bad_seed", most=most))
+            raise EngineError(text("image.bad_seed", most=most), Part.SEED)
         graph[number]["inputs"][name] = chosen
     return chosen
 

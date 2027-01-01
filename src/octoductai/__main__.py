@@ -9,6 +9,7 @@ import sys
 
 from octoductai.cli.arguments import PROGRAM, help_hint, parser
 from octoductai.cli.commands import run_command
+from octoductai.cli.reports import problem
 from octoductai.cli.signals import EndedBySignal, signals_end_the_app
 from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.logs import log, set_up
@@ -51,10 +52,10 @@ def main(argv: list[str] | None = None) -> int:
         raise
     except WrongInputError as error:
         hint = help_hint(f"{PROGRAM} {args.command}")
-        log.error(text("command.with_hint", problem=error, hint=hint))
+        log.error(text("command.with_hint", problem=problem(error), hint=hint))
         code = 2
     except (JobError, SettingsError) as error:
-        log.error(str(error))
+        log.error(problem(error))
         code = 1 if isinstance(error, JobError) else 2
     return code
 

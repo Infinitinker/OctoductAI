@@ -18,7 +18,7 @@ def paid(prompt: str = "0.000001", completion: str = "0.00001", request: str = "
 
 def test_a_price_nobody_knows_runs_only_without_a_limit() -> None:
     for told, bounded in ((None, True), (paid(), False)):
-        with pytest.raises(JobError, match="--no-cap"):
+        with pytest.raises(JobError, match="lift its limit"):
             allow(told, b"", Limit(), CALLER, bounded=bounded)
         assert allow(told, b"", ANY, CALLER, bounded=bounded) is None
         assert allow(told, b"", Limit(None, 7), CALLER, bounded=bounded) == 7

@@ -40,6 +40,21 @@ def test_the_code_uses_every_text_of_the_catalog_and_no_other() -> None:
     assert {key for key, _ in calls()} == set(CATALOG)
 
 
+def test_only_the_command_line_names_its_options() -> None:
+    package = Path(octoductai.__path__[0])
+    core = {
+        str(node.args[0].value)
+        for path, tree in SOURCES.items()
+        if not Path(path).is_relative_to(package / "cli")
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "text"
+        and isinstance(node.args[0], ast.Constant)
+    }
+    assert [key for key in core if re.search(r"`-|`octoductai (?!setup)", CATALOG[key])] == []
+
+
 def test_every_text_gets_the_values_it_names() -> None:
     for key, values in calls():
         parts = [part[1:] for part in Formatter().parse(CATALOG[key]) if part[1] is not None]

@@ -8,15 +8,34 @@ from pathlib import Path
 from octoductai.contract.answers import End, Model, State
 from octoductai.contract.decisions import Verdict
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import EngineError
+from octoductai.contract.errors import EngineError, Part, ToldError
 from octoductai.jobs import Place
 from octoductai.texts import text
+
+# What the command line calls each part of a job.
+OPTIONS = {
+    Part.MODEL: "`--model`",
+    Part.MODELS: text("command.models"),
+    Part.PROVIDER: "`--provider`",
+    Part.SIZE: "`--size`",
+    Part.SEED: "`--seed`",
+    Part.PICTURE: "`--input`",
+    Part.DOLLARS: "`--max-cost`",
+    Part.ANY_PRICE: "`--no-cap`",
+    Part.TOKENS: "`--max-tokens`",
+}
 
 
 def provider_name(endpoint: Endpoint, among: Sequence[Endpoint]) -> str:
     """The provider, with the endpoint's number where the provider has more than one."""
     several = sum(other.provider == endpoint.provider for other in among) > 1
     return f"{endpoint.provider} {endpoint.number}" if several else endpoint.provider
+
+
+def problem(error: ToldError) -> str:
+    """What is wrong, with the options that its advice is about."""
+    options = ", ".join(OPTIONS[part] for part in error.parts)
+    return text("command.with_options", problem=error, options=options) if options else str(error)
 
 
 def in_json(content: object) -> str:

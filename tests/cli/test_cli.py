@@ -10,7 +10,8 @@ from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
 from octoductai.__main__ import main
-from octoductai.cli import commands
+from octoductai.cli import commands, reports
+from octoductai.contract.errors import Part
 from octoductai.folders import env_file
 
 CLOUD = "http://cloud.example/api"
@@ -136,7 +137,7 @@ def test_settings_with_nothing_to_ask_are_said_plainly(capsys: pytest.CaptureFix
 @pytest.mark.parametrize(
     ("arguments", "wrong"),
     [
-        (["status", "--endpoint", "1"], "`--endpoint` needs `--provider`"),
+        (["status", "--endpoint", "1"], "an endpoint needs its provider"),
         (["status", "--provider", "ollama", "--endpoint", "0"], "`ollama` has no endpoint 0"),
         (["models", "--provider", "ollama", "--endpoint", "2"], "Addresses in the settings: 1"),
         (["status", "--provider", "comfyui"], "set `COMFYUI_BASE_URLS`"),
@@ -239,3 +240,7 @@ def test_results_are_utf8_even_through_a_pipe(monkeypatch: pytest.MonkeyPatch, o
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(printed, encoding="cp1250", write_through=True))
     assert main(["models"]) == 0
     assert "ollama:zażółć" in printed.getvalue().decode("utf-8")
+
+
+def test_every_part_of_a_job_has_a_name_on_the_command_line() -> None:
+    assert reports.OPTIONS.keys() == set(Part)

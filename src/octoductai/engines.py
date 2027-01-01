@@ -9,7 +9,7 @@ from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import Model, State
 from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint, addresses_name
-from octoductai.contract.errors import EngineError, WrongInputError
+from octoductai.contract.errors import EngineError, Part, WrongInputError
 from octoductai.contract.provider import Helper
 from octoductai.providers import PROVIDERS, provider_of
 from octoductai.settings import Settings, SettingsError
@@ -49,7 +49,7 @@ def chosen(settings: Settings, provider: str | None, number: int | None) -> tupl
         one = one_endpoint(settings, provider, 1 if number is None else number)
         return settings.of(provider) if number is None else (one,)
     if number is not None:
-        raise WrongInputError(text("given.endpoint_alone"))
+        raise WrongInputError(text("given.endpoint_alone"), Part.PROVIDER)
     if not settings.endpoints:
         raise SettingsError(text("settings.no_addresses"))
     return settings.endpoints

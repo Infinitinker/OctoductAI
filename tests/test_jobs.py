@@ -163,7 +163,7 @@ def test_a_paid_job_over_the_limit_or_of_no_known_price_is_not_sent(
     for price in ({"prompt": "-1", "completion": "-1"}, {}, None):
         cloud.answers["/api/v1/models"] = {"data": [{**listed["data"][1], "pricing": price}]}
         assert main(command) == 1
-        assert "add `--no-cap`" in capsys.readouterr().err
+        assert "lift its limit (`--no-cap`)" in capsys.readouterr().err
     assert chats(cloud) == []
     assert main([*command, "--no-cap"]) == 0
     [body] = chats(cloud)
@@ -485,9 +485,9 @@ def test_an_answer_of_another_form_is_no_decision(
     ("arguments", "wrong"),
     [
         (["chat", " "], "the text is empty"),
-        (["chat", "Hi", "--model", "small"], "`--model` takes"),
+        (["chat", "Hi", "--model", "small"], "a model is named as `<provider>:<model>`"),
         (["chat", "-", "--system", "-"], "only one part"),
-        (["chat", "Hi", "--model", "ollama:"], "`--model` takes"),
+        (["chat", "Hi", "--model", "ollama:"], "a model is named as `<provider>:<model>`"),
         (["chat", "Hi", "--model", "ollama:small", "--endpoint", "2"], "has no endpoint 2"),
         (["chat", "Hi", "--model", "ollama:small", "--image", "missing.png"], "could not be read"),
         (

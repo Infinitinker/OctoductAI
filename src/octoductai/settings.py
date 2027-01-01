@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from dotenv import dotenv_values
 
 from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
+from octoductai.contract.errors import ToldError
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT
 from octoductai.folders import env_file, others_can_read
 from octoductai.providers import PROVIDERS
@@ -25,7 +26,7 @@ DEFAULTS = {TEXT: "DEFAULT_TEXT_MODEL", DECISIONS: "DEFAULT_DECISION_MODEL", IMA
 EXAMPLE = Path(__file__).with_name(".env.example")
 
 
-class SettingsError(ValueError):
+class SettingsError(ToldError):
     """A setting in .env has a value the app cannot use; the message names only the setting."""
 
 

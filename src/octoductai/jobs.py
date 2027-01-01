@@ -14,7 +14,7 @@ from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import CutError, EngineError, WrongInputError, told_by
+from octoductai.contract.errors import CutError, EngineError, Part, WrongInputError, told_by
 from octoductai.contract.prompts import ImagePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISIONS,
@@ -65,15 +65,16 @@ def place(settings: Settings, named: str | None, number: int | None, service: st
     """Where the job runs: on the model the user named, else on the default one of this computer."""
     setting, default = DEFAULTS[service], settings.models[service]
     if not named and not default:
-        raise SettingsError(text("settings.no_model", name=setting))
+        raise SettingsError(text("settings.no_model", name=setting), Part.MODEL, Part.MODELS)
     provider, _, model = (named or default).partition(":")
     if provider not in with_models() or not model.strip():
-        name, providers = "--model" if named else setting, ", ".join(with_models())
-        problem = text("given.bad_model", name=name, providers=providers)
-        raise WrongInputError(problem) if named else SettingsError(problem)
+        providers = ", ".join(with_models())
+        if named:
+            raise WrongInputError(text("given.bad_model", providers=providers), Part.MODEL, Part.MODELS)
+        raise SettingsError(text("settings.bad_model", name=setting, providers=providers), Part.MODELS)
     endpoint = one_endpoint(settings, provider, 1 if number is None else number)
     if not (named or endpoint.local):
-        raise SettingsError(text("settings.model_elsewhere", name=setting))
+        raise SettingsError(text("settings.model_elsewhere", name=setting), Part.MODEL)
     return Place(endpoint, model, settings.endpoints)
 
 
@@ -101,7 +102,8 @@ def find(where: Place, service: str, caller: Caller) -> Model:
     model = ask_one(endpoint, lambda one: look_up(one, where.model, service), caller.stop, MODELS_SECONDS)
     if model:
         return model
-    raise EngineError(text("job.no_model", model=where.model, service=service, provider=endpoint.provider))
+    said = text("job.no_model", model=where.model, service=service, provider=endpoint.provider)
+    raise EngineError(said, Part.MODELS, Part.PROVIDER)
 
 
 @contextmanager
@@ -129,7 +131,7 @@ def chat(
     with errors_of(endpoint):
         model = find(where, TEXT, caller)
         if prompt.images and READS_PICTURES not in model.can:
-            raise EngineError(text("job.no_images", model=model.name))
+            raise EngineError(text("job.no_images", model=model.name), Part.MODELS)
         messages = prompt.messages()
         sent = json.dumps(messages, ensure_ascii=False).encode()
         tokens = costs.allow(model.price, sent, limit, caller, bounded=not prompt.images)
@@ -198,14 +200,10 @@ def image(where: Place, prompt: ImagePrompt, caller: Caller) -> Images:
     endpoint = where.endpoint
     with errors_of(endpoint):
         model = find(where, IMAGES, caller)
-        if (FROM_PICTURE in model.can) != (prompt.picture is not None):
-            needs = FROM_PICTURE in model.can
-            said = (
-                text("image.picture_needed", model=model.name)
-                if needs
-                else text("image.picture_unused", model=model.name)
-            )
-            raise EngineError(said)
+        if FROM_PICTURE in model.can and prompt.picture is None:
+            raise EngineError(text("image.picture_needed", model=model.name), Part.PICTURE)
+        if prompt.picture is not None and FROM_PICTURE not in model.can:
+            raise EngineError(text("image.picture_unused", model=model.name), Part.PICTURE, Part.MODELS)
         make = provider_of(endpoint).image
         work = ask_one(endpoint, lambda one: make(one, model.name, prompt, caller.stop), caller.stop)
         with ready(where, model.name, IMAGES, caller):
