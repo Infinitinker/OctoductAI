@@ -53,5 +53,6 @@ def test_an_installed_package_brings_the_example_and_the_texts(installed: Path, 
 
 
 def test_an_installed_package_brings_the_list_of_comfy_cli(installed: Path) -> None:
-    pins = Path("octoductai", "providers", "comfyui", "comfy-cli.txt")
-    assert (installed / pins).read_bytes() == (CHECKOUT / "src" / pins).read_bytes()
+    folder = Path("octoductai", "providers", "comfyui")
+    for name in ("comfy-cli.txt", "prompts.json"):
+        assert (installed / folder / name).read_bytes() == (CHECKOUT / "src" / folder / name).read_bytes()

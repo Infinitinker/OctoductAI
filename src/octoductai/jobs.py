@@ -1,8 +1,9 @@
 """The jobs, the same for every way in: find the model, see to the cost and the cards, and run it."""
 
 import json
+import time
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 
 from octoductai import costs, gpu
@@ -11,7 +12,7 @@ from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint, addresses_name
 from octoductai.contract.errors import CutError, EngineError, told_by
-from octoductai.contract.provider import DECISIONS, TEXT, Helper
+from octoductai.contract.provider import DECISIONS, FROM_PICTURE, IMAGES, TEXT, Helper, ImagePrompt, Work
 from octoductai.logs import log
 from octoductai.providers import PROVIDERS, provider_of
 from octoductai.settings import DEFAULTS, Settings, SettingsError
@@ -19,6 +20,9 @@ from octoductai.texts import text
 
 # Unsloth Desktop looks through the disk for its first list of models, which took it more than 10 s.
 MODELS_SECONDS = 30
+# Between two looks at whether an engine is done.
+LOOK_SECONDS = 0.5
+CANCEL_SECONDS = 45
 
 
 class WrongCommandError(Exception):
@@ -181,3 +185,34 @@ def decide(
             verdicts = ask_one(endpoint, lambda one: ask(one, model.name, about, questions))
         costs.tell(model.price, None)
         return verdicts
+
+
+def image(settings: Settings, where: Place, prompt: ImagePrompt) -> tuple[list[bytes], int | None]:
+    """Have the model make an image: its files, and the seed it came from."""
+    endpoint = where.endpoint
+    with errors_of(endpoint):
+        model = find(where, IMAGES)
+        if (FROM_PICTURE in model.can) != (prompt.picture is not None):
+            needs = FROM_PICTURE in model.can
+            said = (
+                text("image.picture_needed", model=model.name)
+                if needs
+                else text("image.picture_unused", model=model.name)
+            )
+            raise EngineError(said)
+        work = ask_one(endpoint, lambda one: provider_of(one).image(one, model.name, prompt))
+        with ready(settings, endpoint, model.name, IMAGES):
+            return finish(endpoint, work), work.seed
+
+
+def finish(endpoint: Endpoint, work: Work) -> list[bytes]:
+    """Order the work and wait for its files. Whatever goes wrong, Ctrl+C too, stops it in the engine."""
+    try:
+        ask_one(endpoint, work.start)
+        while (made := ask_one(endpoint, work.made)) is None:
+            time.sleep(LOOK_SECONDS)
+    except BaseException:
+        with suppress(EngineError):
+            ask_one(endpoint, work.cancel, CANCEL_SECONDS)
+        raise
+    return made

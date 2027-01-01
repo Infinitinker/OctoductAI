@@ -6,14 +6,14 @@
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
-  Prowadzi rozmowę lub podejmuje decyzję na wybranym przez Ciebie modelu, na tym komputerze lub w chmurze, i pokazuje, które silniki odpowiadają i jakie modele możesz teraz uruchomić.
+  Prowadzi rozmowę lub podejmuje decyzję na wybranym przez Ciebie modelu, na tym komputerze lub w chmurze, tworzy obrazy w ComfyUI i pokazuje, które silniki odpowiadają i jakie modele możesz teraz uruchomić.
 </p>
 
 [English](README.md) · Polski
 
 Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich, dla Ciebie i dla agentów AI, które dla Ciebie pracują.
 
-To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lub podejmuje decyzję na modelu, który wybierzesz. Następne będą obrazy, a potem dostęp dla agentów AI.
+To dopiero początek. Dziś program pokazuje, co działa, prowadzi rozmowę lub podejmuje decyzję na modelu, który wybierzesz, i tworzy obrazy. Następny będzie dostęp dla agentów AI.
 
 ## Co robi
 
@@ -21,18 +21,19 @@ To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lu
 - **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Prowadzi rozmowę.** `chat` daje Twoje polecenie modelowi tekstowemu, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzję.** `decide` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
+- **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do obrazów, pobiera `setup`, jeśli się zgodzisz.
 
-| Usługa | Nazwa w poleceniach | `status` | `models` | `chat` | `decide` |
-|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), na tym komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak |
-| [ComfyUI](https://www.comfy.org) | `comfyui` | tak | tak | nie | nie |
-| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie |
+| Usługa | Nazwa w poleceniach | `status` | `models` | `chat` | `decide` | `image` |
+|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), na tym komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie |
+| [ComfyUI](https://www.comfy.org), na tym komputerze | `comfyui` | tak | tak | nie | nie | tak |
+| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie |
 
 ## Pierwsze kroki
 
@@ -66,6 +67,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
 | `octoductai chat POLECENIE` | Daje polecenie modelowi tekstowemu i pokazuje jego odpowiedź. |
 | `octoductai decide TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
+| `octoductai image POLECENIE` | Tworzy obraz według polecenia albo zmienia podany. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -84,7 +86,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `--no-cap` | Uruchamia zadanie także wtedy, gdy jego kosztu nie da się poznać z góry lub gdy przekracza limit. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-Jeśli zamiast tekstu podasz `-`, oba polecenia odczytają go ze standardowego wejścia.
+Jeśli zamiast tekstu podasz `-`, `chat`, `decide` i `image` odczytają go ze standardowego wejścia.
 
 ### Rozmowa
 
@@ -128,6 +130,27 @@ Ocena to miejsce na skali Twoich poziomów, których może być od 2 do 10; pier
 }
 ```
 
+### Obraz
+
+```text
+octoductai image "mała łódka origami złożona z papieru" --model comfyui:image_z_image_turbo
+octoductai image "mała łódka origami złożona z papieru" --size 1280x720 --seed 7 --output lodka.png
+octoductai image "zmień kolor łódki na czerwony" --model comfyui:image_qwen_image_edit_2511 --input lodka.png
+```
+
+Modele to szablony z galerii samego ComfyUI, które tworzą obraz według polecenia i których pliki masz już na dysku. Żeby dodać kolejny, otwórz jego szablon w ComfyUI i pozwól ComfyUI pobrać to, czego brakuje. Przy modelach, które wymagają `--input`, `models` pokazuje `from-a-picture` (z obrazu).
+
+Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy nie nadpisuje.
+
+| Opcja | Co robi |
+|---|---|
+| `--model comfyui:MODEL` | Wybiera model, zapisany tak, jak podaje go `models`. Bez tej opcji używany jest `DEFAULT_IMAGE_MODEL` z ustawień. |
+| `--input PLIK` | Wskazuje obraz do zmiany: PNG, JPEG lub WebP. |
+| `--size SZEROKOŚĆxWYSOKOŚĆ` | Ustala rozmiar w pikselach; bez tej opcji jest taki, jaki ma model. Model, który zmienia obraz, zachowuje jego rozmiar i nie przyjmuje innego. |
+| `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym poleceniu i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. |
+| `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
+| `--json` | Podaje wynik jako JSON, dla programów. |
+
 `--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, a `octoductai chat --help` opcje jednego z nich.
 
 Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C.
@@ -167,8 +190,17 @@ Na kartach graficznych jest miejsce na jedno ciężkie zadanie, więc model, kt�
 **Pierwsza odpowiedź trwa kilka minut.**
 Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się szybciej; Ollama zwalnia go po 5 minutach, chyba że ustawisz w niej inaczej.
 
+**ComfyUI „needs comfy-cli for images” (potrzebuje comfy-cli do obrazów).**
+Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli.
+
+**Na liście brakuje modelu obrazów, który mam w ComfyUI.**
+Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według polecenia. Nie ma na niej Twoich własnych schematów ani szablonów, którym brakuje pliku, które wymagają węzła, którego nie masz, korzystają z płatnej usługi albo nie przyjmują polecenia, na przykład tylko powiększają obraz.
+
+**Co zostaje w ComfyUI po obrazie?**
+Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść polecenia znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
+
 **Ile kosztuje płatne zadanie?**
-Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
+Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy nic nie kosztują: powstają na tym komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
 
 **Pierwsze `models` trwa długo.**
 Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej. Po 30 sekundach `models` pokazuje to, co ma od pozostałych; spróbuj ponownie nieco później.

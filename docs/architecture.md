@@ -8,7 +8,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 
 | Module | Job |
 |---|---|
-| `__main__`, `cli/` | The command line: `setup`, `status`, `models`, `chat` and `decide`. `arguments` is what each command takes, with the files it names read in, and `reports` what the commands print, as lines or as JSON. |
+| `__main__`, `cli/` | The command line: `setup`, `status`, `models`, `chat`, `decide` and `image`. `arguments` is what each command takes, with the files it names read in, `reports` what the commands print, as lines or as JSON, and `files` where an image is written. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
 | `costs` | What a paid job may cost, and did cost. |
@@ -17,7 +17,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, and `errors` what can go wrong. |
-| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
+| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: with the start of a helper in `programs`, all that differs by system. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and a local server come beside it, over the same `jobs`.
 
@@ -26,7 +26,7 @@ How the folders are organized:
 - **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
 - **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui` did.
 - **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
-- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands. The end-to-end tests are in `tests/e2e/`.
+- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `providers/comfyui/images.py`. The end-to-end tests are in `tests/e2e/`.
 - **`tools/`** holds the license check, the drawing of the icon and the pins.
 
 ### Import directions
@@ -40,7 +40,7 @@ How the folders are organized:
 
 ### A new provider
 
-Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat or a decision, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
+Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat, a decision or an image, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
 - its two settings in `.env.example`;
@@ -56,6 +56,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
 - The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
+- `image` prints the path of the picture, or of each, on a line of its own. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the picture takes the next free name.
 
 ## Folders
 
@@ -73,7 +74,7 @@ The folder of the instance holds `.env`, and on Windows the helpers, each in a f
 
 Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
-`DEFAULT_TEXT_MODEL` and `DEFAULT_DECISION_MODEL` name the model of a `chat` or a `decide` whose command names none. Without either the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
+`DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` and `DEFAULT_IMAGE_MODEL` name the model of a `chat`, a `decide` or an `image` whose command names none. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
 
 A value that cannot be used gives an error that names the setting, never the value. A key is held to printable ASCII without spaces, since a request could not carry another and its error would quote it. On Linux a settings file that others can read or change is refused, and a new one is open to its owner alone from the moment it exists.
 
@@ -92,10 +93,24 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** of a chat or a decision goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows.
+
+### An image
+
+A model of ComfyUI that makes images is a template of its gallery, so a new one needs no change here. The provider’s folder takes it from the template to the picture:
+
+1. **`gallery`** decides what is a model: a template of an image, whose model files are all on the disk, whose nodes ComfyUI knows, with none of them paid, and with a node that reads a text. One without such a node, such as an upscaler, takes no prompt and is left out.
+2. **`comfy_cli`** has [comfy-cli](https://github.com/Comfy-Org/comfy-cli) turn the template, which is made for ComfyUI’s page, into the graph that ComfyUI runs (`run --print-prompt`), and say whether it has paid nodes (`workflow validate`). Each call says `--where local`. Nothing else is asked of it, and it never sees the prompt.
+3. **`graph`** passes over the switches that are set and keeps only what the image comes from. The nodes that would save a file are replaced by ones that show it.
+4. **`fields`** finds the prompt, the size, the seeds and the picture by what the nodes do. The prompt is the text on the `positive` side of the sampler. One that is not certain is never guessed: the job is refused, or `prompts.json` names the field. That table holds only the templates where the rule is no help.
+5. **`images`** fills the graph in, looks once more that none of its nodes is paid, and orders the job itself, under a number that the app chose. It then looks at the queue until the job is over, and fetches the picture.
+
+Ctrl+C, and any error, stops this job alone: one that waits is taken out of the queue by its number, and one that runs is stopped with `/interrupt`, which names the number too. The app waits until the queue no longer has it.
+
+What is left behind: nothing in ComfyUI’s input and output folders. The input picture and the finished one lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every picture, is taken out of both copies, and the job out of ComfyUI’s list of past ones. ComfyUI itself may keep the last job in its memory.
 
 ### Helpers
 
@@ -151,5 +166,7 @@ What is known of these answers and not in the engines’ documentation:
 - Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.
 - Unsloth Desktop answers a load that takes longer than 15 s with 200 before it is done, so an error may come inside that answer. The list of loaded models says how the load ended.
+- ComfyUI takes the number of a job from the one who orders it, as `prompt_id` beside the graph. It has to be a UUID.
+- ComfyUI loads a picture from its temporary folder when the name ends with ` [temp]`. `/upload/image` puts one there with `type=temp`.
 - ComfyUI marks a paid node with `api_node` in `/object_info`, and files it under `partner`.
 - `/object_info` names the files of ComfyUI’s input folder, so it is never shown or kept.

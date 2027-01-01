@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from settings_file import write_settings
-from stand_in_comfyui import ComfyUI
+from stand_in_comfyui import PICTURE, ComfyUI
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, answer_of
 
 from octoductai.folders import env_file
@@ -61,6 +61,25 @@ def test_from_setup_to_the_list_of_models(ollama: Engine) -> None:
     done = run("models")
     assert (done.returncode, done.stderr) == (0, "")
     assert done.stdout == "ollama:small:latest  text, images\nollama:judge:latest  decisions\n"
+
+
+def test_a_picture_from_a_prompt_through_a_pipe(painter: ComfyUI, comfy_cli: Path, tmp_path: Path) -> None:
+    assert comfy_cli.parent.exists()
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
+    made = tmp_path / "boat.png"
+    done = subprocess.run(
+        [COMMAND, "image", "-", "--output", made],
+        input="a boat \N{SAILBOAT}\n",
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+        check=True,
+    )
+    assert done.stdout == f"{made}\n"
+    assert "a boat" not in done.stderr
+    assert made.read_bytes() == PICTURE
+    [order] = painter.orders
+    assert order["prompt"]["2"]["inputs"]["text"] == "a boat \N{SAILBOAT}"
 
 
 def test_setup_without_a_terminal_installs_nothing() -> None:
@@ -194,3 +213,20 @@ def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> No
         rest, said = process.communicate(timeout=30)
     assert (process.returncode, rest) == (130, b"\n")
     assert said == b"octoductai: stopped with Ctrl+C\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")
+@pytest.mark.usefixtures("comfy_cli")
+def test_ctrl_c_ends_an_image_in_comfyui_too(painter: ComfyUI, request: pytest.FixtureRequest) -> None:
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    request.addfinalizer(lambda: signal.signal(signal.SIGINT, before))
+    painter.held = True
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
+    with subprocess.Popen([COMMAND, "image", "Hi"], stderr=subprocess.PIPE) as process:
+        while not painter.running:
+            time.sleep(0.05)
+        process.send_signal(signal.SIGINT)
+        _, said = process.communicate(timeout=30)
+    assert process.returncode == 130
+    assert said.endswith(b"octoductai: stopped with Ctrl+C\n")
+    assert painter.running == []

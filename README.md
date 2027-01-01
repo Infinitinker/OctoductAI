@@ -6,14 +6,14 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Runs a chat or a decision on the model you choose, on this computer or in the cloud, and shows which engines answer and which models you can run now.
+  Runs a chat or a decision on the model you choose, on this computer or in the cloud, makes images in ComfyUI, and shows which engines answer and which models you can run now.
 </p>
 
 English · [Polski](README.pl.md)
 
 You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all, for you and for the AI agents that work for you.
 
-It is at its beginning. Today it shows what runs, and runs a chat or a decision on the model you choose. Images come next, then a way in for AI agents.
+It is at its beginning. Today it shows what runs, runs a chat or a decision on the model you choose, and makes images. A way in for AI agents comes next.
 
 ## What it does
 
@@ -21,18 +21,19 @@ It is at its beginning. Today it shows what runs, and runs a chat or a decision 
 - **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions, make images. A model that would have to be downloaded first is not listed.
 - **Runs a chat.** `chat` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Runs a decision.** `decide` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
+- **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves the computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for images, is downloaded by `setup` if you agree.
 
-| Service | Its name in the commands | `status` | `models` | `chat` | `decide` |
-|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes |
-| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | yes | no | no |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no |
+| Service | Its name in the commands | `status` | `models` | `chat` | `decide` | `image` |
+|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes | no |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no |
+| [ComfyUI](https://www.comfy.org), on this computer | `comfyui` | yes | yes | no | no | yes |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no |
 
 ## Getting started
 
@@ -66,6 +67,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
 | `octoductai chat PROMPT` | Has a text model answer the prompt. |
 | `octoductai decide TEXT` | Has a decision model answer questions about the text. |
+| `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
 
 `status` and `models` take these options:
 
@@ -84,7 +86,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
 | `--json` | Prints the result as JSON, for programs. |
 
-With `-` in place of the text, both read it from standard input.
+With `-` in place of the text, `chat`, `decide` and `image` read it from standard input.
 
 ### Chat
 
@@ -128,6 +130,27 @@ A score is a place on the scale of your levels, of which there can be 2 to 10; t
 }
 ```
 
+### Image
+
+```text
+octoductai image "a tiny folded origami paper boat" --model comfyui:image_z_image_turbo
+octoductai image "a tiny folded origami paper boat" --size 1280x720 --seed 7 --output boat.png
+octoductai image "make the boat red" --model comfyui:image_qwen_image_edit_2511 --input boat.png
+```
+
+The models are the templates of ComfyUI’s own gallery that make an image from a prompt, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. `models` shows `from-a-picture` beside those that need `--input`.
+
+The command prints the path of the new PNG file. A file that is there is never written over.
+
+| Option | What it does |
+|---|---|
+| `--model comfyui:MODEL` | Runs on this model, as `models` names it. Without it, on `DEFAULT_IMAGE_MODEL` of the settings. |
+| `--input FILE` | The picture to change: PNG, JPEG or WebP. |
+| `--size WIDTHxHEIGHT` | The size in pixels; without it, the model’s own. A model that changes a picture keeps that one’s size and takes none. |
+| `--seed N` | The number that the chance begins from: the same one, with the same prompt and size, gives the same picture. Without it each picture is new, and the command says which seed it had. |
+| `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
+| `--json` | Prints the result as JSON, for programs. |
+
 `--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, and `octoductai chat --help` the options of one.
 
 Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C.
@@ -165,8 +188,17 @@ The graphics cards have room for one heavy job, so a model that waits idle in an
 **The first answer takes minutes.**
 The model is loading. It stays loaded after the job, so the next one starts sooner; Ollama frees it after 5 minutes unless you set it otherwise there.
 
+**ComfyUI “needs comfy-cli for images”.**
+Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli.
+
+**An image model I have in ComfyUI is not on the list.**
+The list holds the templates of ComfyUI’s gallery that make an image from a prompt. A workflow of your own is not among them, and neither is a template that lacks a file, needs a node you do not have, uses a paid service, or takes no prompt, such as one that only enlarges a picture.
+
+**What stays in ComfyUI after an image?**
+Nothing in its input and output folders. The picture you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of the picture, where ComfyUI would write it.
+
 **What does a paid job cost?**
-The app shows the highest cost before the job and the real one after it. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+The app shows the highest cost before the job and the real one after it. Images cost nothing: they are made on this computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.

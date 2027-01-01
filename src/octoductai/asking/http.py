@@ -10,6 +10,7 @@ import urllib.request
 from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
+from uuid import uuid4
 
 from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
 from octoductai.contract.errors import EngineError, NotRunningError
@@ -47,9 +48,11 @@ def unknown_answer(endpoint: Endpoint) -> EngineError:
     return EngineError(text("engine.unknown_answer", addresses=addresses_name(endpoint.provider)))
 
 
-def fetch(endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None) -> bytes:
+def fetch(
+    endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None, kind: str = "application/json"
+) -> bytes:
     """What the engine sends back; `seconds` is the longest silence, None for as long as it takes."""
-    headers = {"User-Agent": "octoductai", "Content-Type": "application/json"}
+    headers = {"User-Agent": "octoductai", "Content-Type": kind}
     request = urllib.request.Request(endpoint.address + path, body, headers)  # noqa: S310 - settings takes only http and https
     if endpoint.key:
         # Not a plain header: urllib would send that on with a redirect, were one ever followed.
@@ -89,3 +92,27 @@ def ask(endpoint: Endpoint, path: str, body: dict[str, object] | None = None) ->
 def order(endpoint: Endpoint, path: str, body: dict[str, object]) -> None:
     """Have the engine do something, such as load a model, however long that takes."""
     fetch(endpoint, path, json.dumps(body).encode(), None)
+
+
+def download(endpoint: Endpoint, path: str) -> bytes:
+    """A file that the engine has made."""
+    return fetch(endpoint, path, None, LONGEST_SECONDS)
+
+
+def upload(endpoint: Endpoint, path: str, name: str, content: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
+    """Send a file as a form does, in the field `image`; gives the engine's answer."""
+    edge = uuid4().hex
+
+    def part(described: str) -> bytes:
+        return f"--{edge}\r\nContent-Disposition: form-data; {described}".encode()
+
+    given = b"".join(part(f'name="{key}"\r\n\r\n{value}\r\n') for key, value in fields.items())
+    kind = "Content-Type: application/octet-stream"
+    file = part(f'name="image"; filename="{name}"\r\n{kind}\r\n\r\n') + content
+    body = given + file + f"\r\n--{edge}--\r\n".encode()
+    try:
+        return json.loads(
+            fetch(endpoint, path, body, LONGEST_SECONDS, f"multipart/form-data; boundary={edge}")
+        )
+    except (ValueError, RecursionError):
+        raise unknown_answer(endpoint) from None

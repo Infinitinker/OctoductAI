@@ -12,6 +12,7 @@ from typing import Any, NoReturn
 
 from octoductai.contract.answers import dollars
 from octoductai.contract.decisions import Question
+from octoductai.contract.provider import ImagePrompt
 from octoductai.costs import Limit
 from octoductai.jobs import Prompt, WrongCommandError, with_helpers, with_models
 from octoductai.providers import PROVIDERS
@@ -25,6 +26,11 @@ PICTURES = {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEB
 FEWEST = 2
 MOST_LEVELS = 10
 MOST_TOKENS = 10**9
+# The greatest seed that an engine takes.
+MOST_SEED = 2**64 - 1
+# A size has two numbers, each of fewer digits than this.
+PAIR = 2
+DIGITS = 7
 
 
 def help_hint(command: str) -> str:
@@ -68,8 +74,29 @@ def amount(given: str) -> Decimal:
         raise argparse.ArgumentTypeError(text("command.not_dollars")) from None
 
 
+def size(given: str) -> tuple[int, int]:
+    """A width and a height, as in `1024x768`."""
+    parts = given.lower().split("x")
+    if len(parts) != PAIR or not all(
+        part.isascii() and part.isdecimal() and len(part) < DIGITS for part in parts
+    ):
+        raise argparse.ArgumentTypeError(text("command.not_size"))
+    return int(parts[0]), int(parts[1])
+
+
+def seed(given: str) -> int:
+    if not (
+        given.isascii()
+        and given.isdecimal()
+        and int(given[:20]) <= MOST_SEED
+        and len(given) <= len(str(MOST_SEED))
+    ):
+        raise argparse.ArgumentTypeError(text("command.not_seed", most=MOST_SEED))
+    return int(given)
+
+
 def add_job(command: argparse.ArgumentParser) -> None:
-    """The options that every job has."""
+    """The options of the jobs that answer with text."""
     command.add_argument("--model", help=text("help.model"))
     command.add_argument("--endpoint", type=int, metavar=text("help.number"), help=text("help.job_endpoint"))
     command.add_argument("--no-cap", action="store_true", help=text("help.no_cap"))
@@ -84,6 +111,16 @@ def add_chat(command: argparse.ArgumentParser) -> None:
     most = text("help.max_cost", limit=Limit.dollars)
     command.add_argument("--max-cost", type=amount, default=Limit.dollars, help=most)
     add_job(command)
+
+
+def add_image(command: argparse.ArgumentParser) -> None:
+    command.add_argument("prompt", help=text("help.image_prompt"))
+    command.add_argument("--model", help=text("help.model"))
+    command.add_argument("--input", type=given_path, metavar=text("help.file"), help=text("help.input"))
+    command.add_argument("--size", type=size, metavar=text("help.size_form"), help=text("help.size"))
+    command.add_argument("--seed", type=seed, metavar=text("help.number"), help=text("help.seed"))
+    command.add_argument("--output", type=given_path, metavar=text("help.file"), help=text("help.output"))
+    command.add_argument("--json", action="store_true", help=text("help.json"))
 
 
 def add_decide(command: argparse.ArgumentParser) -> None:
@@ -119,6 +156,9 @@ def parser() -> Parser:
         command.add_argument("--json", action="store_true", help=text("help.json"))
     add_chat(commands.add_parser("chat", help=text("help.chat"), description=text("help.chat")))
     add_decide(commands.add_parser("decide", help=text("help.decide"), description=text("help.decide")))
+    add_image(
+        commands.add_parser("image", help=text("help.image_command"), description=text("help.image_command"))
+    )
     return main
 
 
@@ -148,13 +188,19 @@ def text_of(given: str) -> str:
     return said
 
 
-def picture(path: Path) -> str:
-    """The picture as an address that holds the whole of it."""
+def picture(path: Path) -> tuple[str, bytes]:
+    """The picture's kind, and the whole of its file."""
     content = read(path)
     for kind, beginning in PICTURES.items():
         if re.match(beginning, content, re.DOTALL):
-            return f"data:image/{kind};base64,{b64encode(content).decode()}"
+            return kind, content
     raise WrongCommandError(text("command.no_picture", path=path))
+
+
+def as_address(path: Path) -> str:
+    """The picture as an address that holds the whole of it."""
+    kind, content = picture(path)
+    return f"data:image/{kind};base64,{b64encode(content).decode()}"
 
 
 def once(*given: object) -> None:
@@ -166,7 +212,14 @@ def once(*given: object) -> None:
 def prompt_of(args: argparse.Namespace) -> Prompt:
     once(args.prompt, args.system, *args.image)
     system = text_of(args.system) if args.system else ""
-    return Prompt(text_of(args.prompt), system, [picture(path) for path in args.image])
+    return Prompt(text_of(args.prompt), system, [as_address(path) for path in args.image])
+
+
+def image_prompt_of(args: argparse.Namespace) -> ImagePrompt:
+    once(args.prompt, args.input)
+    given = picture(args.input)[1] if args.input else None
+    # A file ends with a line break, which would make another picture from the same words and seed.
+    return ImagePrompt(text_of(args.prompt).rstrip("\r\n"), args.size, args.seed, given)
 
 
 def checked(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file

@@ -13,6 +13,7 @@ from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import FROM_PICTURE, IMAGES
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
+from octoductai.providers.comfyui.images import without_words
 
 
 def fields(graph: dict[str, Any], *known: str) -> Fields:
@@ -114,3 +115,7 @@ def test_a_comfyui_elsewhere_is_not_asked(openrouter: Engine) -> None:
     with pytest.raises(EngineError, match="is not on this computer"):
         models(Endpoint("comfyui", 1, "http://cloud.example"))
     assert openrouter.asked == []
+
+
+def test_what_is_no_png_keeps_all_it_has() -> None:
+    assert without_words(b"\xff\xd8\xff and the rest") == b"\xff\xd8\xff and the rest"

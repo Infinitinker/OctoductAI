@@ -4,6 +4,7 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
+from octoductai.asking.http import download, upload
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import State
 from octoductai.contract.errors import EngineError
@@ -74,3 +75,12 @@ def test_a_name_that_is_no_text_for_one_line_is_no_answer(ollama: Engine, name: 
 def test_json_too_deep_to_read_is_no_answer(ollama: Engine) -> None:
     ollama.raw = b"HTTP/1.0 200 OK\r\n\r\n" + b"[" * 200_000
     assert "cannot be read" in problem("ollama", ollama)
+
+
+def test_a_file_goes_as_a_form_and_comes_back_whole(comfyui: Engine) -> None:
+    content = bytes(range(256)) + b"\r\n--\r\n"
+    comfyui.answers |= {"/upload": {"name": "kept"}, "/view": lambda _: content}
+    asked = endpoint("comfyui", comfyui)
+    assert upload(asked, "/upload", "picture", content, {"type": "temp"}) == {"name": "kept"}
+    assert comfyui.sent == [("/upload", {"type": "temp", "image": content, "filename": "picture"})]
+    assert download(asked, "/view?filename=kept") == content

@@ -3,6 +3,7 @@
 import json
 from collections.abc import Sequence
 from dataclasses import asdict
+from pathlib import Path
 
 from octoductai.contract.answers import End, Model, State
 from octoductai.contract.decisions import Verdict
@@ -98,6 +99,10 @@ def chat_json(where: Place, answer: str, end: End) -> str:
     """The whole answer; `cost` is in dollars, and null when the service told none."""
     cost = None if end.cost is None else float(end.cost)
     return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})
+
+
+def image_json(where: Place, files: Sequence[Path], seed: int | None) -> str:
+    return in_json({**ran_on(where), "files": [str(file) for file in files], "seed": seed})
 
 
 def verdict_lines(verdicts: Sequence[Verdict]) -> str:

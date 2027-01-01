@@ -51,6 +51,31 @@ class Load:
 
 
 @dataclass(frozen=True)
+class ImagePrompt:
+    """What an image is made from; None is what the user left to the model."""
+
+    text: str
+    size: tuple[int, int] | None = None
+    """The width and the height."""
+    seed: int | None = None
+    picture: bytes | None = None
+    """The picture to change, as the whole of its file."""
+
+
+@dataclass(frozen=True)
+class Work:
+    """A job that an engine does by itself once it has it, for `jobs` to order, wait for and stop."""
+
+    seed: int | None
+    """What the chance in it begins from: the same seed gives the same result. None when it has none."""
+    start: Callable[[Endpoint], None]
+    made: Callable[[Endpoint], list[bytes] | None]
+    """The files that it gave, or None while it goes on."""
+    cancel: Callable[[Endpoint], None]
+    """Stops this job alone, whether it waits, runs, or is on its way to the engine."""
+
+
+@dataclass(frozen=True)
 class OnCards:
     """What an engine that uses the graphics cards does with them."""
 
@@ -89,6 +114,8 @@ class Provider:
     """The answer in pieces and then its end; it refuses to pass on the answer of another model."""
     decide: Callable[[Endpoint, str, str, Sequence[Question]], list[Verdict]] = not_offered
     """The answers to the questions about a text, from this model and no other."""
+    image: Callable[[Endpoint, str, ImagePrompt], Work] = not_offered
+    """The job that makes an image, checked as far as it can be before it begins."""
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps a chat to the price that the user was told."""
     cards: OnCards | None = None

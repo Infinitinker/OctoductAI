@@ -1,7 +1,7 @@
-"""The command line: `setup`, `status`, `models`, `chat` and `decide`.
+"""The command line: `setup`, `status`, `models`, `chat`, `decide` and `image`.
 
 `setup` makes the settings file and installs what a provider needs. `status` tells what each engine is doing,
-and `models` which models can run now. `chat` and `decide` run a job. Results go to standard output
+and `models` which models can run now. `chat`, `decide` and `image` run a job. Results go to standard output
 and everything else to standard error.
 """
 
@@ -19,15 +19,17 @@ from octoductai.cli import reports
 from octoductai.cli.arguments import (
     PROGRAM,
     help_hint,
+    image_prompt_of,
     limit_of,
     parser,
     prompt_of,
     questions_of,
     text_of,
 )
+from octoductai.cli.files import image_path, write_images
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
-from octoductai.contract.provider import DECISIONS, TEXT, Helper
+from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
 from octoductai.jobs import MODELS_SECONDS, WrongCommandError, with_models
 from octoductai.logs import log, set_up
 from octoductai.providers import PROVIDERS, provider_of
@@ -163,6 +165,18 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def show_image(settings: Settings, args: argparse.Namespace) -> int:
+    """Print the path of the image, or of each, when the model makes several."""
+    where = jobs.place(settings, args.model, None, IMAGES)
+    path, prompt = image_path(args.output), image_prompt_of(args)
+    images, seed = jobs.image(settings, where, prompt)
+    files = write_images(path, images)
+    print(reports.image_json(where, files, seed) if args.json else "\n".join(map(str, files)))
+    if seed is not None:
+        log.info(text("image.seed", seed=seed))
+    return 0
+
+
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "setup":
         return set_the_app_up(args.env, args.install)
@@ -171,6 +185,7 @@ def run_command(args: argparse.Namespace) -> int:
         "models": show_models,
         "chat": show_chat,
         "decide": show_decisions,
+        "image": show_image,
     }
     return commands[args.command](load_settings(args.env), args)
 
