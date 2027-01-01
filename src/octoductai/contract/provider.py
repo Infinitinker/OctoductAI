@@ -15,6 +15,9 @@ from octoductai.contract.endpoint import Endpoint
 # The services, by the names that `models` shows.
 TEXT = "text"
 DECISIONS = "decisions"
+IMAGES = "makes-images"
+# What a model that makes images needs besides the prompt.
+FROM_PICTURE = "from-a-picture"
 
 type Messages = Sequence[dict[str, object]]
 # What a request carries besides the model and the messages.

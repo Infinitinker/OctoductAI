@@ -18,7 +18,7 @@ To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lu
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Prowadzi rozmowę.** `chat` daje Twoje polecenie modelowi tekstowemu, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzję.** `decide` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
@@ -31,7 +31,7 @@ To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lu
 |---|---|---|---|---|---|
 | [Ollama](https://ollama.com), na tym komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak |
-| [ComfyUI](https://www.comfy.org) | `comfyui` | tak | jeszcze nie | nie | nie |
+| [ComfyUI](https://www.comfy.org) | `comfyui` | tak | tak | nie | nie |
 | [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie |
 
 ## Pierwsze kroki

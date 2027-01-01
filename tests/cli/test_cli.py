@@ -196,7 +196,6 @@ def test_the_version_is_the_one_of_the_project(capsys: pytest.CaptureFixture[str
         (["--env", " ", "status"], "the path is empty", "octoductai"),
         (["status", "--bad"], "--bad", "octoductai status"),
         (["status", "--provider", "other"], "other", "octoductai status"),
-        (["models", "--provider", "comfyui"], "comfyui", "octoductai models"),
         (["setup", "--install", "other"], "other", "octoductai setup"),
         (["models", "--endpoint", "one"], "one", "octoductai models"),
         (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "octoductai chat"),

@@ -18,7 +18,7 @@ It is at its beginning. Today it shows what runs, and runs a chat or a decision 
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions, make images. A model that would have to be downloaded first is not listed.
 - **Runs a chat.** `chat` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Runs a decision.** `decide` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
@@ -31,7 +31,7 @@ It is at its beginning. Today it shows what runs, and runs a chat or a decision 
 |---|---|---|---|---|---|
 | [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes |
-| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | not yet | no | no |
+| [ComfyUI](https://www.comfy.org) | `comfyui` | yes | yes | no | no |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no |
 
 ## Getting started

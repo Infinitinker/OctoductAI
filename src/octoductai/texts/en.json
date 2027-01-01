@@ -64,6 +64,7 @@
     "installed": "{name} is installed"
   },
   "helper": {
+    "missing": "needs {name} for images, which is not installed, or is an older one. Run `octoductai setup`",
     "comfy_cli": "for images, OctoductAI needs comfy-cli, the command line of ComfyUI: a separate, free program (GPL-3.0). It comes from the Python Package Index (pypi.org), with the packages it needs: a download of about 80 MB, which takes about 260 MB on the disk, in OctoductAI’s own folder. Without it, everything but images works",
     "no_environment": "{name} could not be installed: Python could not make an environment for it. On Ubuntu and Debian, install the package `python3-venv`, then try again",
     "not_installed": "{name} could not be installed: its download did not end as it should. Check the connection to pypi.org, then try again",
@@ -123,6 +124,9 @@
     "cut": "broke off in the middle of the answer. Try again",
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model"
+  },
+  "image": {
+    "elsewhere": "is not on this computer, where images are made. Name the ComfyUI of this computer first in `COMFYUI_BASE_URLS`"
   },
   "gpu": {
     "waiting": "another job is using the graphics cards. This one waits for its turn",

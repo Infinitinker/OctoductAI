@@ -141,7 +141,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 | `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text) or `decision`, and `vision` as images read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, and `/api/inference/images/status` and `video/status` | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. The loaded decision model. |
-| `comfyui` | `/system_stats`, `/queue` | none yet |
+| `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of an image, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
 | `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text |
 
 What is known of these answers and not in the engines’ documentation:
@@ -151,3 +151,5 @@ What is known of these answers and not in the engines’ documentation:
 - Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.
 - Unsloth Desktop answers a load that takes longer than 15 s with 200 before it is done, so an error may come inside that answer. The list of loaded models says how the load ended.
+- ComfyUI marks a paid node with `api_node` in `/object_info`, and files it under `partner`.
+- `/object_info` names the files of ComfyUI’s input folder, so it is never shown or kept.

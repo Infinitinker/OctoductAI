@@ -70,7 +70,7 @@ A placeholder is a name, never a position, since another language may need anoth
 
 ## Tests
 
-No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too.
+No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
 
 `tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job.
 

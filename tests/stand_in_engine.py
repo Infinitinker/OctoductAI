@@ -8,6 +8,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
+from email import message_from_bytes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Thread
 from typing import Any
@@ -152,6 +153,20 @@ class Engine:
     stopped: Event = field(default_factory=Event)
 
 
+def form_of(kind: str, content: bytes) -> dict[str, Any]:
+    """The fields of a form, and the name of its file as `filename`."""
+    form: dict[str, Any] = {}
+    message = message_from_bytes(b"Content-Type: " + kind.encode() + b"\r\n\r\n" + content)
+    for part in message.walk():
+        if part.is_multipart():
+            continue
+        value = part.get_payload(decode=True)
+        assert isinstance(value, bytes)
+        name = str(part.get_param("name", header="Content-Disposition"))
+        form |= {name: value, "filename": file} if (file := part.get_filename()) else {name: value.decode()}
+    return form
+
+
 class Handler(BaseHTTPRequestHandler):
     """Answers for the engine of its server."""
 
@@ -161,7 +176,9 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(None)
 
     def do_POST(self) -> None:
-        self.reply(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        content = self.rfile.read(int(self.headers["Content-Length"]))
+        kind = self.headers["Content-Type"]
+        self.reply(form_of(kind, content) if kind.startswith("multipart/") else json.loads(content))
 
     def reply(self, body: dict[str, Any] | None) -> None:
         engine = self.engine
@@ -194,7 +211,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
         if not isinstance(content, Stream):
-            self.wfile.write(json.dumps(content).encode())
+            self.wfile.write(content if isinstance(content, bytes) else json.dumps(content).encode())
             return
         # The reader may be gone, as after Ctrl+C.
         with suppress(OSError):

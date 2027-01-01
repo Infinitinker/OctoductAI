@@ -9,6 +9,7 @@ from threading import Thread
 
 import pytest
 from settings_file import write_settings
+from stand_in_comfyui import ComfyUI, install_comfy_cli
 from stand_in_engine import COMFYUI, OLLAMA, OPENROUTER, UNSLOTH, Engine, running_engine
 
 from octoductai import folders
@@ -50,6 +51,18 @@ def unsloth() -> Iterator[Engine]:
 def comfyui() -> Iterator[Engine]:
     with running_engine(dict(COMFYUI)) as engine:
         yield engine
+
+
+@pytest.fixture
+def painter(comfyui: Engine) -> ComfyUI:
+    """ComfyUI with image models."""
+    return ComfyUI(comfyui)
+
+
+@pytest.fixture
+def comfy_cli() -> Path:
+    """comfy-cli is installed; gives the file where it notes each call."""
+    return install_comfy_cli()
 
 
 @pytest.fixture

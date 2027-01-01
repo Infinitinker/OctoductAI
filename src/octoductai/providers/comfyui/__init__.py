@@ -1,4 +1,7 @@
-"""ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken."""
+"""ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken.
+
+What it can make is in `gallery`, which reads a template with `fields` and `graph`.
+"""
 
 import time
 
@@ -8,6 +11,7 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import OnCards, Provider
 from octoductai.providers.comfyui.comfy_cli import HELPER
+from octoductai.providers.comfyui.gallery import find, models
 from octoductai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.
@@ -52,4 +56,4 @@ def unload(endpoint: Endpoint) -> None:
             most, grew = free, time.monotonic()
 
 
-PROVIDER = Provider("comfyui", status, cards=OnCards(cards, unload), helper=HELPER)
+PROVIDER = Provider("comfyui", status, models, find, cards=OnCards(cards, unload), helper=HELPER)

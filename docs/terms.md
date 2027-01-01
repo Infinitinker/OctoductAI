@@ -48,7 +48,10 @@ The concepts of this project alone. A shared term means something else here only
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
 | service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |
 | job | One piece of work that a service does on a model. | task, request, run |
-| model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. | checkpoint, network |
+| model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. In ComfyUI, a template. | checkpoint, network |
+| template | A ready workflow of ComfyUI’s gallery, which names its model files. One that makes an image from a prompt is a model. | workflow, preset |
+| graph | A template in the form that ComfyUI runs: its nodes, each with its inputs. | API format, prompt (as ComfyUI calls it) |
+| node | One step of a graph. | |
 | helper | A separate program that a provider needs and `setup` installs, such as comfy-cli. | plugin, dependency, tool |
 | decision | What a decision model gives for one question: a choice, a yes or no, or a score, each with probabilities. | classification, verdict (except in the code, for one answer) |
 | lock | What keeps heavy jobs on this computer apart: the file that one job at a time holds. | mutex, semaphore |

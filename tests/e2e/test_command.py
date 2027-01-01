@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from settings_file import write_settings
+from stand_in_comfyui import ComfyUI
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, answer_of
 
 from octoductai.folders import env_file
@@ -33,8 +34,12 @@ def run(*arguments: str) -> subprocess.CompletedProcess[str]:
 
 
 @pytest.fixture
-def engines(ollama: Engine, unsloth: Engine, comfyui: Engine, openrouter: Engine) -> list[Engine]:
+def engines(
+    ollama: Engine, unsloth: Engine, painter: ComfyUI, comfy_cli: Path, openrouter: Engine
+) -> list[Engine]:
     """Every provider with a stand-in; Ollama has a second address elsewhere, and keys are set."""
+    assert comfy_cli.parent.exists()
+    comfyui = painter.engine
     write_settings(
         OLLAMA_BASE_URLS=f"{ollama.address};{CLOUD}",
         OLLAMA_API_KEYS=f";{CLOUD_KEY}",
