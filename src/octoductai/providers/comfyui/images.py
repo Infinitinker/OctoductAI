@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import uuid4
 
-from octoductai.asking.http import ask, download, order, upload
+from octoductai.asking.http import ask, download, order, send
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import ImagePrompt, Work
@@ -97,6 +97,18 @@ def without_words(image: bytes) -> bytes:
     return b"".join(kept)
 
 
+def upload(endpoint: Endpoint, name: str, image: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
+    """Put a picture into one of ComfyUI's folders; gives what it was named there.
+
+    The form is written by the package that `openai` brings: it takes what a name has in it that would break
+    a form, which ComfyUI chooses for its own images.
+    """
+    from httpx2 import Request  # noqa: PLC0415 - takes half a second to load, which only this needs
+
+    form = Request("POST", endpoint.address, data=fields, files={"image": (name, image)})
+    return send(endpoint, "/upload/image", form.read(), form.headers["Content-Type"])
+
+
 class Painting:
     """One job in ComfyUI, under a number of its own."""
 
@@ -115,7 +127,7 @@ class Painting:
             node, content = self.picture
             # Among the files that ComfyUI clears when it starts and ends, under a name that tells nothing.
             name = f"octoductai-{sha256(content).hexdigest()[:32]}"
-            kept = upload(endpoint, "/upload/image", name, content, {"type": TEMPORARY})
+            kept = upload(endpoint, name, content, {"type": TEMPORARY})
             self.graph[node]["inputs"]["image"] = f"{kept['name']} [{TEMPORARY}]"
         with self.turn:
             if self.canceled:
@@ -169,7 +181,7 @@ class Painting:
         image = without_words(download(endpoint, f"/view?{urlencode(place)}"))
         if file["type"] == TEMPORARY:
             fields = {"type": TEMPORARY, "subfolder": file["subfolder"], "overwrite": "true"}
-            upload(endpoint, "/upload/image", file["filename"], image, fields)
+            upload(endpoint, file["filename"], image, fields)
         return image
 
     def forget(self, endpoint: Endpoint) -> None:

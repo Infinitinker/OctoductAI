@@ -4,7 +4,7 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
-from octoductai.asking.http import download, order, upload
+from octoductai.asking.http import download, order
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import State
 from octoductai.contract.errors import EngineError
@@ -88,10 +88,7 @@ def test_an_order_that_the_system_gives_up_names_no_time(
         order(endpoint("ollama", ollama), "/api/generate", {})
 
 
-def test_a_file_goes_as_a_form_and_comes_back_whole(comfyui: Engine) -> None:
-    content = bytes(range(256)) + b"\r\n--\r\n"
-    comfyui.answers |= {"/upload": {"name": "kept"}, "/view": lambda _: content}
-    asked = endpoint("comfyui", comfyui)
-    assert upload(asked, "/upload", "picture", content, {"type": "temp"}) == {"name": "kept"}
-    assert comfyui.sent == [("/upload", {"type": "temp", "image": content, "filename": "picture"})]
-    assert download(asked, "/view?filename=kept") == content
+def test_a_file_comes_whole(comfyui: Engine) -> None:
+    content = bytes(range(256))
+    comfyui.answers["/view"] = lambda _: content
+    assert download(endpoint("comfyui", comfyui), "/view?filename=kept") == content

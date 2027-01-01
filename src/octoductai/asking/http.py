@@ -10,7 +10,6 @@ import urllib.request
 from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
-from uuid import uuid4
 
 from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
 from octoductai.contract.errors import EngineError, NotRunningError
@@ -85,9 +84,13 @@ def fetch(
 
 def ask(endpoint: Endpoint, path: str, body: dict[str, object] | None = None) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
     """The engine's answer to a question that changes nothing; a few questions need a body."""
-    content = None if body is None else json.dumps(body).encode()
+    return send(endpoint, path, None if body is None else json.dumps(body).encode(), "application/json")
+
+
+def send(endpoint: Endpoint, path: str, content: bytes | None, kind: str) -> Any:  # noqa: ANN401 - as in `ask`
+    """The engine's answer to content of this kind, such as a form with a file."""
     try:
-        return json.loads(fetch(endpoint, path, content, LONGEST_SECONDS))
+        return json.loads(fetch(endpoint, path, content, LONGEST_SECONDS, kind))
     except (ValueError, RecursionError):
         raise unknown_answer(endpoint) from None
 
@@ -100,22 +103,3 @@ def order(endpoint: Endpoint, path: str, body: dict[str, object]) -> None:
 def download(endpoint: Endpoint, path: str) -> bytes:
     """A file that the engine has made."""
     return fetch(endpoint, path, None, LONGEST_SECONDS)
-
-
-def upload(endpoint: Endpoint, path: str, name: str, content: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
-    """Send a file as a form does, in the field `image`; gives the engine's answer."""
-    edge = uuid4().hex
-
-    def part(described: str) -> bytes:
-        return f"--{edge}\r\nContent-Disposition: form-data; {described}".encode()
-
-    given = b"".join(part(f'name="{key}"\r\n\r\n{value}\r\n') for key, value in fields.items())
-    kind = "Content-Type: application/octet-stream"
-    file = part(f'name="image"; filename="{name}"\r\n{kind}\r\n\r\n') + content
-    body = given + file + f"\r\n--{edge}--\r\n".encode()
-    try:
-        return json.loads(
-            fetch(endpoint, path, body, LONGEST_SECONDS, f"multipart/form-data; boundary={edge}")
-        )
-    except (ValueError, RecursionError):
-        raise unknown_answer(endpoint) from None
