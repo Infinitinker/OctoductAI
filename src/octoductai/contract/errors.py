@@ -20,6 +20,10 @@ class JobError(Exception):
     """The job was not done; the message names the engine, says why, and what to do."""
 
 
+class StoppedError(Exception):
+    """The caller stopped the job, so there is nothing to tell."""
+
+
 def told_by(endpoint: Endpoint, error: EngineError) -> JobError:
     """The error with the name of its engine, which ends the job."""
     return JobError(text("status.line", name=endpoint.provider, address=endpoint.address, told=error))

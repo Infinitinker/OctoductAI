@@ -10,7 +10,7 @@ from octoductai.providers.comfyui.painting import upload
 
 
 def test_comfyui(comfyui: Engine) -> None:
-    assert ask_each([endpoint("comfyui", comfyui)], status, 10) == [State("0.47.0", queue=Queue(1, 2))]
+    assert ask_each([endpoint("comfyui", comfyui)], status, None, 10) == [State("0.47.0", queue=Queue(1, 2))]
 
 
 @pytest.mark.parametrize("name", ["made.png", 'a".png', "a\r\nX-Made-Up: 1\r\n\r\nb.png", "łódka.png"])

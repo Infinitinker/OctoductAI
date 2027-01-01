@@ -7,6 +7,7 @@ a prompt: the app puts that in afterwards, and orders the job itself. Both calls
 import json
 from functools import partial
 from pathlib import Path
+from threading import Event
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -34,7 +35,7 @@ def check_installed() -> None:
         raise EngineError(text("helper.missing", name=COMFY_CLI.name))
 
 
-def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
+def told(endpoint: Endpoint, template: bytes, stop: Event, *command: str) -> dict[str, Any]:
     """What comfy-cli says about the template; nothing when it could not do what it was asked."""
     at = urlsplit(endpoint.address)
     where = ("--host", at.hostname or "", "--port", str(at.port or 80))
@@ -45,6 +46,7 @@ def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
             *where,
             files={FILE: template},
             seconds=CONVERT_SECONDS,
+            stop=stop,
         )
         said = json.loads(answer)
         return dict(said["data"]) if said["ok"] else {}
@@ -52,18 +54,18 @@ def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
         return {}
 
 
-def convert(endpoint: Endpoint, name: str, template: object) -> Graph:
+def convert(endpoint: Endpoint, name: str, template: object, stop: Event) -> Graph:
     """The template as a graph that ComfyUI runs; one that would cost money is refused."""
-    asked = partial(told, endpoint, json.dumps(template).encode())
+    asked = partial(told, endpoint, json.dumps(template).encode(), stop)
     # Each call takes about two seconds to start, so both go at once.
     calls = (
         partial(asked, "run", "--workflow", FILE, "--print-prompt"),
         partial(asked, "workflow", "validate", "--workflow", FILE),
     )
-    with COMFY_CLI.held(CONVERT_SECONDS):
+    with COMFY_CLI.held(CONVERT_SECONDS, stop):
         # An install that held it until now may have ended without one.
         check_installed()
-        answers = at_once(calls)
+        answers = at_once(calls, stop)
         graph, check = answers[0].get("prompt") or {}, answers[1]
         converted = bool(graph) and check.get("spends_credits") in {True, False}
         # The same look by which `setup` decides to repair it, so the advice always helps.

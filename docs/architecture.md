@@ -17,7 +17,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
-| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, and `errors` what can go wrong. |
+| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: with the start of a helper in `programs`, all that differs by system. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
@@ -101,6 +101,16 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
+
+### The caller
+
+A job knows no terminal: whoever has it done gives it a `Caller`, one for each job, so that a program can have several at once.
+
+- **Notices:** `tell` takes each line that is not the result, such as what the job may cost, what it waits for, unloads and loads, and that it leaves the computer. The command line puts them on standard error.
+- **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a chat or a decision the connection is closed, which an engine takes as the end of the job. Closing it takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
+- **Cost:** the result of every job has the cost that the service told, None when it told none.
+
+Ctrl+C and the signals need no sign: they raise an error in the main thread, which ends the wait there, and what cleans up is the same.
 
 ### An image
 

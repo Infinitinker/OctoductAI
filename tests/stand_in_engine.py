@@ -105,6 +105,7 @@ class Stream:
 
     parts: tuple[bytes, ...]
     held: bool = False
+    """Without parts, it does not even begin."""
     broken: bool = False
     """Whether the connection ends before any answer."""
 
@@ -157,6 +158,8 @@ class Engine:
     got: dict[str, str] = field(default_factory=dict)
     """The headers of the last request."""
     stopped: Event = field(default_factory=Event)
+    left: Event = field(default_factory=Event)
+    """Set when the one who asked for a held answer hangs up."""
 
 
 def form_of(kind: str, content: bytes) -> dict[str, Any]:
@@ -211,6 +214,9 @@ class Handler(BaseHTTPRequestHandler):
         """Send the answer; a number is the code of an error."""
         if isinstance(content, Stream) and content.broken:
             return
+        if isinstance(content, Stream) and content.held and not content.parts:
+            self.hold()
+            return
         self.send_response(content if isinstance(content, int) else self.engine.code)
         kind = "text/event-stream" if isinstance(content, Stream) else "application/json"
         for name, value in ({"Content-Type": kind} | self.engine.headers).items():
@@ -224,7 +230,21 @@ class Handler(BaseHTTPRequestHandler):
             for part in content.parts:
                 self.wfile.write(part)
             if content.held:
-                self.engine.stopped.wait()
+                self.hold()
+
+    def hold(self) -> None:
+        """Stay at work until the one who asked hangs up, as a real engine does, or the test ends."""
+        self.connection.settimeout(0.05)
+        while not self.engine.stopped.is_set():
+            try:
+                gone = not self.connection.recv(1)
+            except TimeoutError:
+                continue
+            except OSError:
+                gone = True
+            if gone:
+                self.engine.left.set()
+                return
 
     def log_message(self, *_: object) -> None:
         """Keep the test's output to itself."""

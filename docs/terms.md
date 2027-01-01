@@ -48,6 +48,8 @@ The concepts of this project alone. A shared term means something else here only
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
 | service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |
 | job | One piece of work that a service does on a model. | task, request, run |
+| caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
+| notice | A line that a job tells while it runs and that is not its result, such as what it waits for. | event, message, log line |
 | model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. In ComfyUI, a template. | checkpoint, network |
 | template | A ready workflow of ComfyUI’s gallery, which names its model files. One that makes an image from a prompt is a model. | workflow, preset |
 | graph | A template in the form that ComfyUI runs: its nodes, each with its inputs. | API format, prompt (as ComfyUI calls it) |

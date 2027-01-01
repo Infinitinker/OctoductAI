@@ -23,11 +23,12 @@ from importlib.metadata import distributions
 from pathlib import Path
 from shutil import rmtree
 from tempfile import TemporaryDirectory
+from threading import Event
 
 import psutil
 from filelock import FileLock, Timeout
 
-from octoductai.contract.errors import JobError
+from octoductai.contract.errors import JobError, StoppedError
 from octoductai.folders import data_dir
 from octoductai.texts import text
 
@@ -81,15 +82,18 @@ def end_all() -> None:
         rmtree(home, ignore_errors=True)
 
 
-def run(
+def run(  # noqa: PLR0913 - each run sets a few of them, by name
     command: Sequence[str | Path],
     *,
     env: Mapping[str, str],
     files: Mapping[str, bytes] | None = None,
     shown: bool = False,
     seconds: float = math.inf,
+    stop: Event | None = None,
 ) -> tuple[int, bytes]:
-    """Run a program to its end: its exit code, and what it put out. Ctrl+C ends it too, and so does its time.
+    """Run a program to its end: its exit code, and what it put out.
+
+    Ctrl+C ends it too, and so do its time and the caller's sign to stop.
 
     It runs in its home, where it finds the `files`. What it says about itself is lost, unless `shown`.
     """
@@ -97,11 +101,18 @@ def run(
         home = Path(folder)
         for name, content in (files or {}).items():
             (home / name).write_bytes(content)
-        return run_in(home, command, {**env, **dict.fromkeys(HOMES, folder)}, shown=shown, seconds=seconds)
+        surrounded = {**env, **dict.fromkeys(HOMES, folder)}
+        return run_in(home, command, surrounded, shown=shown, seconds=seconds, stop=stop)
 
 
-def run_in(
-    home: Path, command: Sequence[str | Path], env: Mapping[str, str], *, shown: bool, seconds: float
+def run_in(  # noqa: PLR0913 - as in `run`
+    home: Path,
+    command: Sequence[str | Path],
+    env: Mapping[str, str],
+    *,
+    shown: bool,
+    seconds: float,
+    stop: Event | None,
 ) -> tuple[int, bytes]:
     with subprocess.Popen(  # noqa: S603 - a list of arguments, never a shell, and none of them from an engine
         command,
@@ -118,6 +129,8 @@ def run_in(
         last = time.monotonic() + seconds
         try:
             while True:
+                if stop and stop.is_set():
+                    raise StoppedError  # noqa: TRY301 - ended below
                 if time.monotonic() > last:
                     raise subprocess.TimeoutExpired([*command], seconds)  # noqa: TRY301 - ended below
                 with suppress(subprocess.TimeoutExpired):
@@ -166,13 +179,17 @@ class Environment:
         return False
 
     @contextmanager
-    def held(self, seconds: float) -> Iterator[None]:
+    def held(self, seconds: float, stop: Event | None = None) -> Iterator[None]:
         """Keep the environment for an install or for a use, so that neither takes it from under the other."""
         path = self.folder.with_suffix(".lock")
         lock = FileLock(path)
         try:
-            lock.acquire(timeout=seconds, poll_interval=STEP_SECONDS)
+            lock.acquire(
+                timeout=seconds, poll_interval=STEP_SECONDS, cancel_check=stop.is_set if stop else None
+            )
         except Timeout:
+            if stop and stop.is_set():
+                raise StoppedError from None
             raise JobError(text("helper.in_use", name=self.name)) from None
         except OSError as error:
             raise JobError(text("helper.no_lock", path=path, name=self.name, reason=error.strerror)) from None
@@ -253,11 +270,12 @@ class Environment:
         *arguments: str,
         files: Mapping[str, bytes] | None = None,
         seconds: float = math.inf,
+        stop: Event | None = None,
     ) -> tuple[int, bytes]:
         """Run the program, with these files in its home: its exit code, and what it put out."""
         command: list[str | Path] = [self.python, "-I", "-X", "utf8", "-m", self.module, *arguments]
         env = {**surroundings(KEPT), **self.env}
         try:
-            return run(command, env=env, files=files, seconds=seconds)
+            return run(command, env=env, files=files, seconds=seconds, stop=stop)
         except subprocess.TimeoutExpired:
             raise TooSlowError(text("helper.hangs", name=self.name, seconds=seconds)) from None

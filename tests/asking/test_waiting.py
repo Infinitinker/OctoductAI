@@ -24,7 +24,7 @@ def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
         closed = f"http://127.0.0.1:{taken.getsockname()[1]}"
         endpoints = [endpoint("ollama", ollama), replace(endpoint("unsloth", ollama), address=closed)]
         start = time.monotonic()
-        hung, stopped, running = ask_each([*endpoints, endpoint("comfyui", comfyui)], status, 3)
+        hung, stopped, running = ask_each([*endpoints, endpoint("comfyui", comfyui)], status, None, 3)
     assert time.monotonic() - start < 5
     assert "did not answer within 3 s" in str(hung)
     assert str(stopped).startswith("does not answer. Start it, or correct its address in `UNSLOTH_BASE_URLS`")
@@ -37,18 +37,18 @@ def test_a_fault_of_the_app_comes_out_as_what_it_is(ollama: Engine) -> None:
 
     asked = endpoint("ollama", ollama)
     with pytest.raises(RuntimeError, match="made up"):
-        ask_one(asked, broken)
+        ask_one(asked, broken, None)
     with pytest.raises(RuntimeError, match="made up"):
-        ask_each([asked], broken, 10)
+        ask_each([asked], broken, None, 10)
 
 
 def test_no_endpoint_is_no_answer() -> None:
-    assert ask_each([], status, 10) == []
+    assert ask_each([], status, None, 10) == []
 
 
 def test_an_engine_that_never_ends_its_answer_is_late(ollama: Engine) -> None:
     ollama.dripping = True
     start = time.monotonic()
-    [late] = ask_each([endpoint("ollama", ollama)], status, 1)
+    [late] = ask_each([endpoint("ollama", ollama)], status, None, 1)
     assert "did not answer within 1 s" in str(late)
     assert time.monotonic() - start < 3

@@ -21,6 +21,7 @@ from octoductai.cli.inputs import (
     questions_of,
     text_of,
 )
+from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
@@ -89,7 +90,7 @@ def to_ask(endpoints: tuple[Endpoint, ...], among: Container[str], *, named: boo
 def show_status(settings: Settings, args: argparse.Namespace) -> int:
     endpoints = chosen_endpoints(settings, args)
     asked = to_ask(endpoints, PROVIDERS, named=bool(args.provider))
-    told = ask_each(asked, lambda one: provider_of(one).status(one), STATUS_SECONDS)
+    told = ask_each(asked, lambda one: provider_of(one).status(one), None, STATUS_SECONDS)
     answers = dict(zip(asked, told, strict=True))
     lines = [(endpoint, answers.get(endpoint)) for endpoint in endpoints]
     print(reports.status_json(lines) if args.json else reports.status_lines(lines))
@@ -105,7 +106,7 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
         log.warning(text("models.none_asked"))
     found = []
     answered = False
-    answers = ask_each(asked, lambda one: lists[one.provider](one), MODELS_SECONDS)
+    answers = ask_each(asked, lambda one: lists[one.provider](one), None, MODELS_SECONDS)
     for endpoint, answer in zip(asked, answers, strict=True):
         if isinstance(answer, EngineError):
             name = reports.provider_name(endpoint, asked)
@@ -135,7 +136,7 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
             print(CONTROL.sub("", piece) if sys.stdout.isatty() else piece, end="", flush=True)
 
     try:
-        end = jobs.chat(settings, where, prompt, limit_of(args), show)
+        end = jobs.chat(where, prompt, limit_of(args), show, Caller(log.info))
     finally:
         if pieces and not args.json and not pieces[-1].endswith("\n"):
             print(flush=True)
@@ -149,8 +150,8 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
 def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     where = jobs.place(settings, args.model, args.endpoint, DECISIONS)
     questions = questions_of(args)
-    verdicts = jobs.decide(settings, where, text_of(args.about), questions, limit_of(args))
-    print(reports.verdict_json(where, verdicts) if args.json else reports.verdict_lines(verdicts))
+    told = jobs.decide(where, text_of(args.about), questions, limit_of(args), Caller(log.info))
+    print(reports.verdict_json(where, told.verdicts) if args.json else reports.verdict_lines(told.verdicts))
     return 0
 
 
@@ -159,14 +160,14 @@ def show_image(settings: Settings, args: argparse.Namespace) -> int:
     where = jobs.place(settings, args.model, None, IMAGES)
     path, prompt = image_path(args.output), image_prompt_of(args)
     check_room(path)
-    images, seed = jobs.image(settings, where, prompt)
+    made = jobs.image(where, prompt, Caller(log.info))
     try:
-        files = write_images(path, images)
-        print(reports.image_json(where, files, seed) if args.json else "\n".join(map(str, files)))
+        files = write_images(path, made.files)
+        print(reports.image_json(where, files, made.seed) if args.json else "\n".join(map(str, files)))
     finally:
         # Also when the image could not be written: with its seed it can be made again.
-        if seed is not None:
-            log.info(text("image.seed", seed=seed))
+        if made.seed is not None:
+            log.info(text("image.seed", seed=made.seed))
     return 0
 
 

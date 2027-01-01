@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from asked import CALLER
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, Stream, answer_of
 
@@ -381,7 +382,7 @@ def test_ctrl_c_ends_the_answer_and_frees_the_lock(
     assert main(["chat", "Hi", "--model", "ollama:small"]) == 130
     said = capsys.readouterr()
     assert said.err.endswith("octoductai: stopped with Ctrl+C\n")
-    with gpu.lock():
+    with gpu.lock(CALLER):
         pass
     assert "another job" not in capsys.readouterr().err
 

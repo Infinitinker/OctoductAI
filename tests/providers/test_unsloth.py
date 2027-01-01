@@ -13,11 +13,11 @@ from octoductai.providers.unsloth import check_loaded, decision_model, file_of, 
 
 def test_unsloth(unsloth: Engine) -> None:
     asked = [endpoint("unsloth", unsloth, LOCAL_KEY)]
-    assert ask_each(asked, status, 10) == [
+    assert ask_each(asked, status, None, 10) == [
         State("2026.12.1", ("maker/whole-GGUF", "judge-1b", "maker/painter"))
     ]
     # Not the one that is on the disk in part, the one for sound, the connected one, nor `judge-9b`.
-    assert ask_each(asked, models, 10) == [
+    assert ask_each(asked, models, None, 10) == [
         [
             Model("maker/whole-GGUF", ("text", "images")),
             Model("maker/plain-GGUF", ("text",)),

@@ -9,7 +9,7 @@ from typing import Any
 
 import psutil
 import pytest
-from asked import endpoint
+from asked import CALLER, endpoint
 from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import gpu
@@ -22,8 +22,9 @@ from octoductai.providers import comfyui as comfyui_provider
 
 HOLDER = """
 import sys, time
+from octoductai.contract.caller import Caller
 from octoductai.gpu import lock
-with lock():
+with lock(Caller(print)):
     print("held", flush=True)
     time.sleep(60)
 """
@@ -78,7 +79,7 @@ def test_a_second_program_waits_until_the_first_one_ends(capsys: pytest.CaptureF
         got = Event()
 
         def wait_for_it() -> None:
-            with gpu.lock():
+            with gpu.lock(CALLER):
                 got.set()
 
         waiting = Thread(target=wait_for_it)
@@ -92,16 +93,16 @@ def test_a_second_program_waits_until_the_first_one_ends(capsys: pytest.CaptureF
 
 
 def test_the_lock_is_free_after_an_error() -> None:
-    with pytest.raises(ZeroDivisionError), gpu.lock():
+    with pytest.raises(ZeroDivisionError), gpu.lock(CALLER):
         raise ZeroDivisionError
     start = time.monotonic()
-    with gpu.lock():
+    with gpu.lock(CALLER):
         assert time.monotonic() - start < gpu.QUIET_SECONDS
 
 
 def test_a_lock_that_cannot_be_made_is_said() -> None:
     lock_file().mkdir()
-    with pytest.raises(JobError, match="keeps heavy jobs apart"), gpu.lock():
+    with pytest.raises(JobError, match="keeps heavy jobs apart"), gpu.lock(CALLER):
         pass
 
 
@@ -118,7 +119,7 @@ def test_the_other_engines_make_room_and_the_model_is_loaded_from_its_file(
     own = endpoint("unsloth", unsloth, LOCAL_KEY)
     elsewhere = Endpoint("ollama", 2, "http://cloud.example")
     engines = [endpoint("ollama", ollama), own, endpoint("comfyui", comfyui), elsewhere]
-    gpu.prepare(own, "maker/plain-GGUF", engines, TEXT)
+    gpu.prepare(own, "maker/plain-GGUF", engines, TEXT, CALLER)
     assert in_ollama == []
     assert in_unsloth == ["maker/plain-GGUF"]
     assert comfyui.sent == [("/free", {"unload_models": True, "free_memory": True})]
@@ -150,12 +151,12 @@ def test_the_job_waits_until_no_more_memory_of_comfyui_comes_free(
     }
     own = endpoint("ollama", ollama)
     engines = [own, endpoint("comfyui", comfyui)]
-    gpu.prepare(own, "small:latest", engines, TEXT)
+    gpu.prepare(own, "small:latest", engines, TEXT, CALLER)
     assert orders(comfyui) == ["/free"]
     assert last == [4]
     # A model that is there has its room, so what ComfyUI may hold stays.
     holding_ollama(ollama, "small:latest")
-    gpu.prepare(own, "small:latest", engines, TEXT)
+    gpu.prepare(own, "small:latest", engines, TEXT, CALLER)
     assert orders(comfyui) == ["/free"]
 
 
@@ -163,13 +164,13 @@ def test_a_model_that_is_loaded_stays(ollama: Engine, unsloth: Engine) -> None:
     holding_ollama(ollama)
     holding_unsloth(unsloth, "maker/whole-GGUF")
     own = endpoint("unsloth", unsloth)
-    gpu.prepare(own, "maker/whole-GGUF", [own, endpoint("ollama", ollama)], TEXT)
+    gpu.prepare(own, "maker/whole-GGUF", [own, endpoint("ollama", ollama)], TEXT, CALLER)
     holding_ollama(ollama, "small:latest", "judge:latest")
     unsloth.answers["/api/inference/loaded-models"] = {"data": []}
     own = endpoint("ollama", ollama)
     # Ollama swaps its models by itself.
     for model in ("small:latest", "other:latest"):
-        gpu.prepare(own, model, [own, endpoint("unsloth", unsloth)], TEXT)
+        gpu.prepare(own, model, [own, endpoint("unsloth", unsloth)], TEXT, CALLER)
     assert orders(ollama) == orders(unsloth) == []
 
 
@@ -194,14 +195,14 @@ def test_an_engine_at_work_is_left_alone(
     # Also when the job is for that engine itself, or its model is there.
     for own in engines:
         with pytest.raises(JobError, match=r"unsloth \(.*is at work on something else"):
-            gpu.prepare(own, "maker/whole-GGUF", engines, TEXT)
+            gpu.prepare(own, "maker/whole-GGUF", engines, TEXT, CALLER)
     assert orders(ollama) == orders(unsloth) == []
 
 
 def test_a_queue_of_comfyui_is_left_alone(ollama: Engine, comfyui: Engine) -> None:
     own = endpoint("ollama", ollama)
     with pytest.raises(JobError, match=r"comfyui \(.*is at work"):
-        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT)
+        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT, CALLER)
     assert comfyui.sent == []
 
 
@@ -213,7 +214,7 @@ def test_a_job_that_comes_to_comfyui_meanwhile_is_left_alone(ollama: Engine, com
     }
     own = endpoint("ollama", ollama)
     with pytest.raises(JobError, match="is at work"):
-        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT)
+        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT, CALLER)
     assert comfyui.sent == []
 
 
@@ -221,7 +222,7 @@ def test_an_engine_that_runs_and_does_not_tell_may_hold_the_cards(ollama: Engine
     own, other = endpoint("ollama", ollama), endpoint("unsloth", unsloth, LOCAL_KEY)
     unsloth.code = 401
     with pytest.raises(JobError, match=r"Correct `UNSLOTH_API_KEYS`.*the job was not started") as refused:
-        gpu.prepare(own, "small:latest", [own, other], TEXT)
+        gpu.prepare(own, "small:latest", [own, other], TEXT, CALLER)
     assert LOCAL_KEY not in str(refused.value)
 
 
@@ -230,7 +231,7 @@ def test_an_engine_that_breaks_off_may_hold_the_cards(ollama: Engine, comfyui: E
     comfyui.raw = raw
     own = endpoint("ollama", ollama)
     with pytest.raises(JobError, match="the job was not started"):
-        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT)
+        gpu.prepare(own, "small:latest", [own, endpoint("comfyui", comfyui)], TEXT, CALLER)
 
 
 @pytest.mark.parametrize("name", [None, "two\nlines", "\x1b[31mred"])
@@ -238,7 +239,7 @@ def test_a_name_that_cannot_be_shown_ends_the_job(ollama: Engine, unsloth: Engin
     unsloth.answers["/api/inference/images/status"] = {"loaded": True, "repo_id": name}
     own = endpoint("ollama", ollama)
     with pytest.raises(JobError, match="the job was not started"):
-        gpu.prepare(own, "small:latest", [own, endpoint("unsloth", unsloth)], TEXT)
+        gpu.prepare(own, "small:latest", [own, endpoint("unsloth", unsloth)], TEXT, CALLER)
 
 
 def test_one_engine_with_two_addresses_keeps_the_model_of_the_job(unsloth: Engine) -> None:
@@ -246,7 +247,7 @@ def test_one_engine_with_two_addresses_keeps_the_model_of_the_job(unsloth: Engin
     own = endpoint("unsloth", unsloth)
     other = Endpoint("unsloth", 2, unsloth.address.replace("127.0.0.1", "localhost"))
     for one in (own, other):
-        gpu.prepare(one, "maker/whole-GGUF", [own, other], TEXT)
+        gpu.prepare(one, "maker/whole-GGUF", [own, other], TEXT, CALLER)
     assert orders(unsloth) == []
 
 
@@ -268,17 +269,17 @@ def test_another_quantization_is_another_model(
     unsloth.answers["/v1/unload"] = 409
     own = endpoint("unsloth", unsloth)
     if stays:
-        gpu.prepare(own, asked, [own], TEXT)
+        gpu.prepare(own, asked, [own], TEXT, CALLER)
     else:
         # The app refuses to unload for work that began meanwhile.
         with pytest.raises(JobError, match="is at work on something else"):
-            gpu.prepare(own, asked, [own], TEXT)
+            gpu.prepare(own, asked, [own], TEXT, CALLER)
     assert orders(unsloth) == ([] if stays else ["/v1/unload"])
 
 
 def test_an_engine_that_does_not_run_is_not_there(ollama: Engine) -> None:
     own = endpoint("ollama", ollama)
-    gpu.prepare(own, "small:latest", [own, Endpoint("comfyui", 1, "http://127.0.0.1:1")], TEXT)
+    gpu.prepare(own, "small:latest", [own, Endpoint("comfyui", 1, "http://127.0.0.1:1")], TEXT, CALLER)
 
 
 def test_an_engine_that_keeps_its_memory_ends_the_job(
@@ -297,7 +298,7 @@ def test_an_engine_that_keeps_its_memory_ends_the_job(
     }
     own = endpoint("ollama", ollama)
     with pytest.raises(JobError, match="did not free the graphics cards in time"):
-        gpu.prepare(own, "small:latest", [own, endpoint("unsloth", unsloth)], TEXT)
+        gpu.prepare(own, "small:latest", [own, endpoint("unsloth", unsloth)], TEXT, CALLER)
     assert ("/api/inference/images/unload", {"expected_load_id": 7}) in unsloth.sent
 
 
@@ -315,7 +316,7 @@ def test_a_load_needs_free_memory(monkeypatch: pytest.MonkeyPatch, unsloth: Engi
     own = endpoint("unsloth", unsloth)
     # 10 GB that go to no card, 8 GB that do not fit there, and 4 GB to spare.
     with pytest.raises(JobError, match=r"Needed: 22\.0 GB, free: 21\.0 GB"):
-        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT)
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, CALLER)
     assert orders(unsloth) == []
 
 
@@ -325,7 +326,7 @@ def test_a_model_in_no_single_file_is_not_loaded(unsloth: Engine, path: str | No
     unsloth.answers["/api/models/cached-model-path"] = {"path": path}
     own = endpoint("unsloth", unsloth)
     with pytest.raises((JobError, EngineError)):
-        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT)
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, CALLER)
     assert orders(unsloth) == []
 
 
@@ -347,12 +348,12 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
     unsloth.answers |= {"/v1/load": load, "/v1/unload": unload}
     own = endpoint("unsloth", unsloth)
     interrupt(lambda: "/v1/load" in orders(unsloth))
-    with pytest.raises(KeyboardInterrupt), gpu.lock():
-        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT)
+    with pytest.raises(KeyboardInterrupt), gpu.lock(CALLER):
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, CALLER)
     (_, loaded), (stopped, body) = unsloth.sent[-2:]
     assert stopped == "/v1/unload"
     assert body == {"model_path": loaded["model_path"], "cancel_load_request_id": loaded["load_request_id"]}
-    with gpu.lock():
+    with gpu.lock(CALLER):
         pass
 
 
@@ -372,5 +373,5 @@ def test_a_load_is_stopped_whatever_ends_the_wait(
     monkeypatch.setattr(gpu, "ask_one", ended)
     own = endpoint("unsloth", unsloth)
     with pytest.raises(type(ending)):
-        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT)
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, CALLER)
     assert unsloth.sent[-1][1].keys() == {"model_path", "cancel_load_request_id"}

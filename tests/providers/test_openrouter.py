@@ -16,8 +16,8 @@ from octoductai.providers.openrouter import limits, price
 @pytest.mark.usefixtures("openrouter")
 def test_openrouter() -> None:
     asked = [Endpoint("openrouter", 1, "http://cloud.example/api", CLOUD_KEY)]
-    assert ask_each(asked, status, 10) == [State()]
-    assert ask_each(asked, models, 10) == [
+    assert ask_each(asked, status, None, 10) == [State()]
+    assert ask_each(asked, models, None, 10) == [
         [
             Model("maker/reader:free", ("text", "images"), FREE),
             Model(

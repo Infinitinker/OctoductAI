@@ -1,14 +1,18 @@
-"""The ways to wait for engines: many at once, one, and an answer in pieces, none of which holds up Ctrl+C."""
+"""The ways to wait for engines: many at once, one, and an answer in pieces.
+
+None of them holds up Ctrl+C, nor the caller's sign to stop, which ends each with `StoppedError`. None in its
+place is for what has to be done whatever happens.
+"""
 
 import math
 import time
 from collections.abc import Callable, Iterator, Sequence
 from functools import partial
-from threading import Thread
+from threading import Event, Thread
 
 from octoductai.asking.http import unknown_answer
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import EngineError
+from octoductai.contract.errors import EngineError, StoppedError
 from octoductai.texts import text
 
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
@@ -26,10 +30,12 @@ def answer[T](endpoint: Endpoint, question: Callable[[Endpoint], T]) -> T | Engi
         return unknown_answer(endpoint)
 
 
-def at_once[T](calls: Sequence[Callable[[], T]], seconds: float = math.inf) -> dict[int, T]:
+def at_once[T](
+    calls: Sequence[Callable[[], T]], stop: Event | None, seconds: float = math.inf
+) -> dict[int, T]:
     """What the calls give, by their place, all made at the same time; one that takes longer is left out.
 
-    The threads are daemons, so neither a slow call nor Ctrl+C has to wait for them. An error in one is
+    The threads are daemons, so nothing has to wait for a slow one. An error in one is
     raised here, as if there were no threads.
     """
     given: dict[int, T] = {}
@@ -48,6 +54,11 @@ def at_once[T](calls: Sequence[Callable[[], T]], seconds: float = math.inf) -> d
     for thread in threads:
         while thread.is_alive() and (left := end - time.monotonic()) > 0:
             thread.join(min(left, WAIT_STEP_SECONDS))
+            if stop and stop.is_set():
+                raise StoppedError
+    # What is stopped may end by itself a moment before it is looked at, with an error of its own.
+    if stop and stop.is_set():
+        raise StoppedError
     if faults:
         raise faults[0]
     # A copy, since one that is late may still come.
@@ -55,28 +66,30 @@ def at_once[T](calls: Sequence[Callable[[], T]], seconds: float = math.inf) -> d
 
 
 def ask_each[T](
-    endpoints: Sequence[Endpoint], question: Callable[[Endpoint], T], seconds: float
+    endpoints: Sequence[Endpoint], question: Callable[[Endpoint], T], stop: Event | None, seconds: float
 ) -> list[T | EngineError]:
     """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
 
     An error that `answer` does not know is a fault of the app, and comes out as what it is.
     """
-    told = at_once([partial(answer, endpoint, question) for endpoint in endpoints], seconds)
+    told = at_once([partial(answer, endpoint, question) for endpoint in endpoints], stop, seconds)
     return [
         told[place] if place in told else EngineError(text("engine.timed_out", seconds=seconds))
         for place in range(len(endpoints))
     ]
 
 
-def ask_one[T](endpoint: Endpoint, question: Callable[[Endpoint], T], seconds: float = math.inf) -> T:
-    """The endpoint's answer, or its error raised; Ctrl+C ends the wait at once."""
-    [told] = ask_each([endpoint], question, seconds)
+def ask_one[T](
+    endpoint: Endpoint, question: Callable[[Endpoint], T], stop: Event | None, seconds: float = math.inf
+) -> T:
+    """The endpoint's answer, or its error raised."""
+    [told] = ask_each([endpoint], question, stop, seconds)
     if isinstance(told, EngineError):
         raise told
     return told
 
 
-def as_it_comes[T](endpoint: Endpoint, source: Iterator[T]) -> Iterator[T]:
-    """The endpoint's answer in pieces; Ctrl+C ends the wait for the next one at once."""
-    while (piece := ask_one(endpoint, lambda _: next(source, None))) is not None:
+def as_it_comes[T](endpoint: Endpoint, source: Iterator[T], stop: Event) -> Iterator[T]:
+    """The endpoint's answer in pieces."""
+    while (piece := ask_one(endpoint, lambda _: next(source, None), stop)) is not None:
         yield piece

@@ -1,0 +1,187 @@
+"""jobs, for a caller that is a program: no terminal, several jobs at once, each with its own sign to stop."""
+
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from decimal import Decimal
+from pathlib import Path
+from threading import Event
+from typing import Any
+
+import pytest
+from settings_file import write_settings
+from stand_in_comfyui import ComfyUI
+from stand_in_engine import LOCAL_KEY, Engine, Stream, answer_of
+
+from octoductai import gpu, jobs, programs
+from octoductai.contract.answers import End
+from octoductai.contract.caller import Caller
+from octoductai.contract.decisions import Question
+from octoductai.contract.errors import StoppedError
+from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, ImagePrompt
+from octoductai.costs import Limit
+from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
+from octoductai.settings import load_settings
+
+CHAT = "/v1/chat/completions"
+DECIDE = "/v1/systemone"
+SOON = 20
+
+
+class Program:
+    """A program that has a job done, and keeps what it hears of it."""
+
+    def __init__(self) -> None:
+        self.heard: list[str] = []
+        self.caller = Caller(self.heard.append)
+
+    def hears(self, words: str) -> bool:
+        return any(words in notice for notice in self.heard)
+
+
+@pytest.fixture
+def threads() -> Iterator[ThreadPoolExecutor]:
+    with ThreadPoolExecutor() as pool:
+        yield pool
+
+
+@pytest.fixture(autouse=True)
+def nothing_printed(capfd: pytest.CaptureFixture[str]) -> Iterator[None]:
+    """A program gets everything from the job, and nothing through the terminal."""
+    yield
+    assert capfd.readouterr() == ("", "")
+
+
+def until(happened: Callable[[], bool]) -> None:
+    never = Event()
+    for _ in range(SOON * 20):
+        if happened():
+            return
+        never.wait(0.05)
+    pytest.fail("it never happened")
+
+
+def asked(engine: Engine, path: str) -> bool:
+    return any(sent == path for sent, _ in engine.sent)
+
+
+def chat(model: str, program: Program) -> tuple[str, End]:
+    pieces: list[str] = []
+    where = jobs.place(load_settings(), model, None, TEXT)
+    end = jobs.chat(where, jobs.Prompt("Hi"), Limit(), pieces.append, program.caller)
+    return "".join(pieces), end
+
+
+def is_stopped(job: Future[Any]) -> bool:
+    return isinstance(job.exception(SOON), StoppedError)
+
+
+def test_two_jobs_at_once_have_their_own_notices_costs_and_signs_to_stop(
+    ollama: Engine, openrouter: Engine, threads: ThreadPoolExecutor
+) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address, OPENROUTER_BASE_URLS="http://cloud.example/api")
+    openrouter.answers["/api/v1/chat/completions"] = answer_of("maker/writer", "Hello", cost=0.002)
+    here, away = Program(), Program()
+    with gpu.lock(Program().caller):
+        waits = threads.submit(chat, "ollama:small", here)
+        until(lambda: here.hears("waits for its turn"))
+        answer, end = threads.submit(chat, "openrouter:maker/writer", away).result(SOON)
+        assert (answer, end.cost) == ("Hello", Decimal("0.002"))
+        assert not waits.done()
+        here.caller.stop.set()
+        assert is_stopped(waits)
+    assert not asked(ollama, CHAT)
+    assert here.heard == ["another job is using the graphics cards. This one waits for its turn"]
+    leaves, before, after = away.heard
+    assert "leaves this computer" in leaves
+    assert "can cost" in before
+    assert after == "the job cost $0.002"
+
+
+@pytest.mark.parametrize("pieces", [(), ("Hel",)])
+def test_a_chat_is_stopped_before_and_after_its_first_piece(
+    ollama: Engine, threads: ThreadPoolExecutor, pieces: tuple[str, ...]
+) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    ollama.answers[CHAT] = answer_of("small:latest", *pieces, end=None, held=True)
+    program = Program()
+    job = threads.submit(chat, "ollama:small", program)
+    until(lambda: asked(ollama, CHAT))
+    assert not ollama.left.wait(0.5)
+    program.caller.stop.set()
+    assert is_stopped(job)
+    # An engine stops its work when the one who asked hangs up.
+    assert ollama.left.wait(SOON)
+    with gpu.lock(Program().caller):
+        pass
+
+
+def test_a_decision_is_stopped(ollama: Engine, threads: ThreadPoolExecutor) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    ollama.answers[DECIDE] = Stream((), held=True)
+    where, program = jobs.place(load_settings(), "ollama:judge", None, DECISIONS), Program()
+    questions = [Question("wet", "Is it wet?")]
+    job = threads.submit(jobs.decide, where, "It rains", questions, Limit(), program.caller)
+    until(lambda: asked(ollama, DECIDE))
+    program.caller.stop.set()
+    assert is_stopped(job)
+    assert ollama.left.wait(SOON)
+
+
+def test_a_load_is_stopped_in_the_engine(unsloth: Engine, threads: ThreadPoolExecutor) -> None:
+    write_settings(UNSLOTH_BASE_URLS=unsloth.address, UNSLOTH_API_KEYS=LOCAL_KEY)
+    canceled = Event()
+
+    def load(_: object) -> object:
+        canceled.wait(SOON)
+        return 499
+
+    def cancel(_: object) -> object:
+        canceled.set()
+        return {}
+
+    unsloth.answers |= {
+        "/api/inference/loaded-models": {"data": []},
+        "/api/settings/systemone": {"enabled": True, "loaded_model": None, "loading_model": None},
+        "/api/inference/images/status": {"loaded": False},
+        "/v1/load": load,
+        "/v1/unload": cancel,
+    }
+    program = Program()
+    job = threads.submit(chat, "unsloth:maker/plain-GGUF", program)
+    until(lambda: asked(unsloth, "/v1/load"))
+    program.caller.stop.set()
+    assert is_stopped(job)
+    assert canceled.is_set()
+    assert program.hears("loading `maker/plain-GGUF`")
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_an_image_is_stopped_in_its_queue_and_the_next_one_is_made(
+    painter: ComfyUI, threads: ThreadPoolExecutor
+) -> None:
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address)
+    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGES), Program()
+    painter.held = True
+    job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
+    until(lambda: bool(painter.running))
+    program.caller.stop.set()
+    assert is_stopped(job)
+    assert painter.running == []
+    painter.held = False
+    made = jobs.image(where, ImagePrompt("a boat", seed=7), Program().caller)
+    assert (len(made.files), made.seed, made.cost) == (1, 7, None)
+
+
+def test_a_helper_is_stopped(painter: ComfyUI, comfy_cli: Path, threads: ThreadPoolExecutor) -> None:
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address)
+    begun = comfy_cli.with_name("begun")
+    hangs = f"import pathlib, time; pathlib.Path({str(begun)!r}).touch(); time.sleep(60)"
+    comfy_cli.with_name("comfy_cli.py").write_text(hangs, encoding="utf-8")
+    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGES), Program()
+    job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
+    until(begun.exists)
+    program.caller.stop.set()
+    assert is_stopped(job)
+    # It is ended, so nothing has to wait for it.
+    with COMFY_CLI.held(SOON / 2):
+        assert programs.running == {}

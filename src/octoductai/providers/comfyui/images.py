@@ -3,6 +3,7 @@
 import json
 import secrets
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 from octoductai.contract.endpoint import Endpoint
@@ -68,11 +69,11 @@ def leave_out(infos: dict[str, Any], graph: Graph, number: str) -> None:
             del node["inputs"][name]
 
 
-def image(endpoint: Endpoint, model: str, prompt: ImagePrompt) -> Work:
+def image(endpoint: Endpoint, model: str, prompt: ImagePrompt, stop: Event) -> Work:
     """The template of this name, filled in and ready to order. Nothing has reached a card yet."""
     gallery = Gallery(endpoint)
     infos = gallery.infos
-    graph, ends = cut_down(convert(endpoint, model, gallery.template(model)))
+    graph, ends = cut_down(convert(endpoint, model, gallery.template(model), stop))
     if any(node["class_type"] not in infos for node in graph.values()):
         raise EngineError(text("image.not_converted", model=model))
     fields = find_fields(graph, json.loads(PROMPTS.read_text(encoding="utf-8")).get(model, ()))

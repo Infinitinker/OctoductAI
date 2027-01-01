@@ -6,6 +6,7 @@ contract and never the name of a provider, so a new one changes nothing else.
 
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from threading import Event
 from typing import NoReturn
 
 from octoductai.contract.answers import Cards, End, Model, Price, State
@@ -113,11 +114,14 @@ class Provider:
     """The models that can run now, without a download."""
     find: Callable[[Endpoint, str, str], Model | None] | None = None
     """The model that a name means for a service; without it, the one of just that name in `models`."""
-    chat: Callable[[Endpoint, str, Messages, Options], Iterator[str | End]] = not_offered
-    """The answer in pieces and then its end; it refuses to pass on the answer of another model."""
-    decide: Callable[[Endpoint, str, str, Sequence[Question]], list[Verdict]] = not_offered
+    chat: Callable[[Endpoint, str, Messages, Options, Event], Iterator[str | End]] = not_offered
+    """The answer in pieces and then its end; it refuses to pass on the answer of another model.
+
+    This and the two below get the caller's sign to stop, and end their work in the engine on it.
+    """
+    decide: Callable[[Endpoint, str, str, Sequence[Question], Event], list[Verdict]] = not_offered
     """The answers to the questions about a text, from this model and no other."""
-    image: Callable[[Endpoint, str, ImagePrompt], Work] = not_offered
+    image: Callable[[Endpoint, str, ImagePrompt, Event], Work] = not_offered
     """The job that makes an image, checked as far as it can be before it begins."""
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps a chat to the price that the user was told."""
