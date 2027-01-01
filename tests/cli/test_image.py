@@ -14,6 +14,7 @@ from stand_in_engine import LOCAL_KEY, Engine
 from octoductai import jobs
 from octoductai.cli import main
 from octoductai.contract.errors import EngineError
+from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.providers.comfyui.images import Painting
 
 PROMPT = "a secret paper boat"
@@ -181,6 +182,53 @@ def test_without_comfy_cli_the_way_to_it_is_said(
     assert main(["image", "Hi"]) == 1
     assert "needs comfy-cli for images" in capsys.readouterr().err
     assert painter.orders == []
+
+
+def without_its_python(_: Path) -> None:
+    COMFY_CLI.python.unlink()
+
+
+def with_its_python_gone_from_the_system(_: Path) -> None:
+    # What the environment was made with is removed: the launcher is there, and ends with an error.
+    config = COMFY_CLI.folder / "pyvenv.cfg"
+    nowhere = COMFY_CLI.folder / "nowhere"
+    config.write_text(f"home = {nowhere}\nexecutable = {nowhere / 'python.exe'}\n", encoding="utf-8")
+
+
+def ending_with_an_error(packages: Path) -> None:
+    (packages / "comfy_cli.py").write_text("raise SystemExit(3)", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        without_its_python,
+        pytest.param(
+            with_its_python_gone_from_the_system,
+            marks=pytest.mark.skipif(sys.platform != "win32", reason="only Windows has a launcher"),
+        ),
+        ending_with_an_error,
+    ],
+)
+def test_a_comfy_cli_that_does_not_start_is_not_the_fault_of_the_model(
+    painter: ComfyUI, comfy_cli: Path, capfd: pytest.CaptureFixture[str], broken: Callable[[Path], None]
+) -> None:
+    broken(comfy_cli.parent)
+    assert COMFY_CLI.installed()
+    assert main(["image", PROMPT]) == 1
+    said = capfd.readouterr()
+    assert said.out == ""
+    [line] = said.err.splitlines()
+    assert "comfy-cli for images, which is installed but does not start" in line
+    assert "Run `octoductai setup`, which repairs it" in line
+    assert painter.orders == []
+
+
+def test_every_run_of_comfy_cli_is_told_not_to_report_on_its_use(comfy_cli: Path) -> None:
+    assert COMFY_CLI.sound()
+    [call] = noted(comfy_cli)
+    assert call["arguments"] == ["--version"]
+    assert (call["env"]["DO_NOT_TRACK"], call["env"]["COMFY_NO_TELEMETRY"]) == ("1", "1")
 
 
 def test_images_are_made_on_this_computer_alone(

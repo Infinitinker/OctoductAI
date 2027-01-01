@@ -14,7 +14,7 @@ import sys
 import sysconfig
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from hashlib import sha256
 from importlib.metadata import distributions
@@ -122,6 +122,8 @@ class Environment:
     module: str
     """What Python runs as the program."""
     pins: Path
+    env: Mapping[str, str] = field(default_factory=dict)
+    """The variables that every run of it gets."""
 
     @property
     def folder(self) -> Path:
@@ -203,9 +205,8 @@ class Environment:
     def run(
         self,
         *arguments: str,
-        env: Mapping[str, str] | None = None,
         files: Mapping[str, bytes] | None = None,
     ) -> tuple[int, bytes]:
         """Run the program, with these files in its home: its exit code, and what it put out."""
         command: list[str | Path] = [self.python, "-I", "-X", "utf8", "-m", self.module, *arguments]
-        return run(command, env={**surroundings(KEPT), **(env or {})}, files=files)
+        return run(command, env={**surroundings(KEPT), **self.env}, files=files)

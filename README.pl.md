@@ -191,7 +191,7 @@ Na kartach graficznych jest miejsce na jedno ciężkie zadanie, więc model, kt�
 Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się szybciej; Ollama zwalnia go po 5 minutach, chyba że ustawisz w niej inaczej.
 
 **ComfyUI „needs comfy-cli for images” (potrzebuje comfy-cli do obrazów).**
-Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli.
+Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
 **Na liście brakuje modelu obrazów, który mam w ComfyUI.**
 Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według polecenia. Nie ma na niej Twoich własnych schematów ani szablonów, którym brakuje pliku, które wymagają węzła, którego nie masz, korzystają z płatnej usługi albo nie przyjmują polecenia, na przykład tylko powiększają obraz.

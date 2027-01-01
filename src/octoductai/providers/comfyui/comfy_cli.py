@@ -17,12 +17,12 @@ from octoductai.programs import Environment
 from octoductai.providers.comfyui.graph import Graph
 from octoductai.texts import text
 
-COMFY_CLI = Environment("comfy-cli", "comfy_cli", Path(__file__).with_name("comfy-cli.txt"))
+# It neither reports on its use nor looks anything up on the internet.
+QUIET = {"DO_NOT_TRACK": "1", "COMFY_NO_TELEMETRY": "1", "COMFY_CLI_NO_REMOTE_REFRESH": "1"}
+COMFY_CLI = Environment("comfy-cli", "comfy_cli", Path(__file__).with_name("comfy-cli.txt"), QUIET)
 HELPER = Helper(
     COMFY_CLI.name, text("helper.comfy_cli"), COMFY_CLI.installed, COMFY_CLI.sound, COMFY_CLI.install
 )
-# It neither reports on its use nor looks anything up on the internet.
-QUIET = {"DO_NOT_TRACK": "1", "COMFY_NO_TELEMETRY": "1", "COMFY_CLI_NO_REMOTE_REFRESH": "1"}
 FILE = "template.json"
 
 
@@ -35,13 +35,11 @@ def told(endpoint: Endpoint, template: bytes, *command: str) -> dict[str, Any]:
     """What comfy-cli says about the template; nothing when it could not do what it was asked."""
     at = urlsplit(endpoint.address)
     where = ("--host", at.hostname or "", "--port", str(at.port or 80))
-    _, answer = COMFY_CLI.run(
-        *("--json", "--where", "local"), *command, *where, env=QUIET, files={FILE: template}
-    )
     try:
+        _, answer = COMFY_CLI.run(*("--json", "--where", "local"), *command, *where, files={FILE: template})
         said = json.loads(answer)
         return dict(said["data"]) if said["ok"] else {}
-    except (LookupError, TypeError, ValueError):
+    except (OSError, LookupError, TypeError, ValueError):
         return {}
 
 
@@ -65,6 +63,9 @@ def convert(endpoint: Endpoint, name: str, template: object) -> Graph:
         thread.join()
     graph, check = answers.get("graph", {}).get("prompt"), answers.get("check", {})
     if not graph or check.get("spends_credits") not in {True, False}:
+        # The same look by which `setup` decides to repair it, so the advice always helps.
+        if not COMFY_CLI.sound():
+            raise EngineError(text("helper.broken", name=COMFY_CLI.name))
         raise EngineError(text("image.not_converted", model=name))
     if check["spends_credits"] or check.get("partner_nodes"):
         raise EngineError(text("image.paid", model=name))

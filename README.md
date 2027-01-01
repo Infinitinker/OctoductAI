@@ -189,7 +189,7 @@ The graphics cards have room for one heavy job, so a model that waits idle in an
 The model is loading. It stays loaded after the job, so the next one starts sooner; Ollama frees it after 5 minutes unless you set it otherwise there.
 
 **ComfyUI “needs comfy-cli for images”.**
-Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli.
+Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli, and when comfy-cli no longer starts.
 
 **An image model I have in ComfyUI is not on the list.**
 The list holds the templates of ComfyUI’s gallery that make an image from a prompt. A workflow of your own is not among them, and neither is a template that lacks a file, needs a node you do not have, uses a paid service, or takes no prompt, such as one that only enlarges a picture.

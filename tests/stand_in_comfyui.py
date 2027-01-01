@@ -29,7 +29,9 @@ if "validate" in sys.argv:
     data = {"spends_credits": template.get("paid", False), "partner_nodes": []}
     print(json.dumps({"ok": True, "data": data}))
 elif "run" in sys.argv:
+    # As the real one: a template that it cannot convert is told of, and ends with 1.
     print(json.dumps({"ok": "graph" in template, "data": {"prompt": template.get("graph")}}))
+    sys.exit("graph" not in template)
 """
 
 
