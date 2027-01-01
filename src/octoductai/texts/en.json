@@ -3,7 +3,8 @@
     "program": "One command for every AI service you use, on this computer and in the cloud.",
     "env": "settings file to use instead of the default one",
     "version": "show the version and end",
-    "setup": "Make the settings file, unless there is one, and say what to fill in.",
+    "setup": "Make the settings file, unless there is one, and offer the helper programs that some jobs need.",
+    "install": "install this helper program without a question, or repair it",
     "status": "Show which engines answer, and what each has loaded or in its queue.",
     "models": "List the models that can run now, and what each can do.",
     "provider": "ask this provider alone, also when it is not on this computer",
@@ -54,7 +55,20 @@
   },
   "setup": {
     "made": "the settings file is ready: `{path}`. Fill in the keys and addresses of the services you use; the file says where to get each key. Then run `octoductai status`",
-    "kept": "the settings file `{path}` is already there and stays as it is. To change a key or an address, edit it"
+    "kept": "the settings file `{path}` is already there and stays as it is. To change a key or an address, edit it",
+    "helper_there": "{name} is installed and whole, so it stays as it is",
+    "question": "Install {name} now? [y/N]",
+    "nobody_to_ask": "{name} is not installed, since there is no terminal to ask in. To install it, run `octoductai setup --install {name}`",
+    "left_out": "{name} is not installed. To install it later, run `octoductai setup` again",
+    "installing": "installing {name}, which can take minutes…",
+    "installed": "{name} is installed"
+  },
+  "helper": {
+    "comfy_cli": "for images, OctoductAI needs comfy-cli, the command line of ComfyUI: a separate, free program (GPL-3.0). It comes from the Python Package Index (pypi.org), with the packages it needs: a download of about 80 MB, which takes about 260 MB on the disk, in OctoductAI’s own folder. Without it, everything but images works",
+    "no_environment": "{name} could not be installed: Python could not make an environment for it. On Ubuntu and Debian, install the package `python3-venv`, then try again",
+    "not_installed": "{name} could not be installed: its download did not end as it should. Check the connection to pypi.org, then try again",
+    "not_sound": "{name} was installed, but does not start, so it was removed. Try again",
+    "not_written": "{name} could not be installed in `{path}`: {reason}"
   },
   "settings": {
     "bad_address": "`{name}` has an address that cannot be used: each begins with `http://` or `https://` and has no user name, no `?`, no `#` and no `/v1` at the end. Separate several with `;`",

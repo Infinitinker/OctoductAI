@@ -59,6 +59,20 @@ class OnCards:
 
 
 @dataclass(frozen=True)
+class Helper:
+    """A separate program that a provider needs for some of its jobs, for `setup` to install."""
+
+    name: str
+    about: str
+    """What it is for, where it comes from and how big it is: what the user agrees to."""
+    installed: Callable[[], bool]
+    """Whether it is there, as far as a quick look tells."""
+    sound: Callable[[], bool]
+    """Whether it is there, whole, and starts."""
+    install: Callable[[], None]
+
+
+@dataclass(frozen=True)
 class Provider:
     """A service that the app can ask. What is left out here, the provider does not have or need."""
 
@@ -79,3 +93,4 @@ class Provider:
     check_loaded: Callable[[Endpoint, str, str], None] | None = None
     """Refuses a job whose model is not the loaded one, for an engine that would answer with another."""
     same_model: Callable[[str, str], bool] = same_model
+    helper: Helper | None = None

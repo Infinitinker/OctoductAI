@@ -58,6 +58,12 @@ def test_from_setup_to_the_list_of_models(ollama: Engine) -> None:
     assert done.stdout == "ollama:small:latest  text, images\nollama:judge:latest  decisions\n"
 
 
+def test_setup_without_a_terminal_installs_nothing() -> None:
+    done = run("setup")
+    assert (done.returncode, done.stdout) == (0, "")
+    assert "octoductai setup --install comfy-cli" in done.stderr
+
+
 def test_nothing_leaves_the_computer_unless_a_provider_is_named(engines: list[Engine]) -> None:
     *local, elsewhere = engines
     for command in ("status", "models"):

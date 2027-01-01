@@ -49,6 +49,7 @@ The concepts of this project alone. A shared term means something else here only
 | service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |
 | job | One piece of work that a service does on a model. | task, request, run |
 | model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. | checkpoint, network |
+| helper | A separate program that a provider needs and `setup` installs, such as comfy-cli. | plugin, dependency, tool |
 | decision | What a decision model gives for one question: a choice, a yes or no, or a score, each with probabilities. | classification, verdict (except in the code, for one answer) |
 | lock | What keeps heavy jobs on this computer apart: the file that one job at a time holds. | mutex, semaphore |
 | load, unload | Bringing a model into the memory of an engine, and freeing that memory. | start, stop, eject |

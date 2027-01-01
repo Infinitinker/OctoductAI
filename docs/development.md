@@ -32,7 +32,7 @@ The commands below need the environment: activate it with `.venv\Scripts\activat
 
 ## Running from source
 
-`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then OctoductAI Dev, with a settings folder of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file.
+`start.bat`, or `./start.sh` on Linux, runs the app from the checkout with the arguments you give it. It is then OctoductAI Dev, with folders of its own ([architecture.md](architecture.md#folders)), so it never touches the settings of the installed app. `start.bat setup` makes its settings file and offers to install comfy-cli for it.
 
 ## Checks
 
@@ -81,6 +81,11 @@ What only a real engine can show is not tested: whether its answers still have t
 ## Pinned versions
 
 - **Python packages:** `pyproject.toml` names what the project needs, `tools/constraints.txt` pins every package with everything it depends on, for both systems, and pip-audit too. To refresh them: install into a new environment without `-c`, on Windows and on Linux, write the versions down, install again with the file, then run the checks, and commit it all as one `build:` commit. They have no schedule: refresh them when `Advisories` reports a package. The versions of `hatchling` and `editables` in `pyproject.toml` move with the file.
+- **comfy-cli:** `src/octoductai/providers/comfyui/comfy-cli.txt` pins it with everything it brings, for both systems, with checksums. To take another version, have uv write the list anew, keep the comment at its top, and try `setup` and an `image`:
+  ```text
+  echo comfy-cli==1.33.0 > comfy-cli.in
+  uv pip compile comfy-cli.in --universal --python-version 3.13 --generate-hashes --only-binary :all: --no-annotate --no-header -o comfy-cli.txt
+  ```
 - **Python itself:** 3.13.16, set in `.github/actions/python/action.yml`.
 - **Actions:** Dependabot raises them once a month in a pull request to `dev`.
 
@@ -91,9 +96,9 @@ A new package needs a license that `tools/licenses.py` allows, and a reason that
 - `openai` sends a chat or a decision and reads the answer as it arrives.
 - `filelock` holds the lock of the graphics cards, on both systems.
 - `psutil` tells how much memory is free.
-- `platformdirs` names the settings folder, and `python-dotenv` reads the settings file.
+- `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
 
-`Advisories` checks the pins every Monday and when they change. When it fails, take a version with the fix.
+`Advisories` checks both lists every Monday and when they change. When it fails, take a version with the fix.
 
 ## Linux checks on Windows (WSL)
 

@@ -1,6 +1,6 @@
 # Architecture
 
-OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the engines the user has over HTTP, has them do a job, and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file and the lock of the graphics cards. The words used here are in [terms.md](terms.md).
+OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the engines the user has over HTTP, has them do a job, and shows what they answer; it has no service and no database of its own, and keeps nothing but the settings file, the lock of the graphics cards and, if the user agreed to it, comfy-cli. The words used here are in [terms.md](terms.md).
 
 ## Modules
 
@@ -13,17 +13,18 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
-| `providers/` | The providers, one module each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
+| `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `answers` and `decisions` what its answers are made into, and `errors` what can go wrong. |
-| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
+| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: all that differs by system. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and a local server come beside it, over the same `jobs`.
 
 How the folders are organized:
 
 - **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
-- **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files.
+- **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui` did.
 - **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
 - **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands. The end-to-end tests are in `tests/e2e/`.
 - **`tools/`** holds the license check, the drawing of the icon and the pins.
@@ -32,14 +33,14 @@ How the folders are organized:
 
 `lint-imports` holds them, each as a contract in `pyproject.toml`:
 
-1. **Imports run only down the layers:** `cli`, `jobs`, then `gpu`, `costs` and `settings`, then `providers`, `asking`, `contract`, `logs`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
+1. **Imports run only down the layers:** `cli`, `jobs`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `programs`, `contract`, `logs`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
 2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
 3. **A provider never imports another.**
 4. **`cli/arguments` and `cli/reports` do not import each other.**
 
 ### A new provider
 
-Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat or a decision, how it holds the graphics cards, and how it compares two names of a model. What it leaves out, it does not have. Beside the module it needs:
+Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat or a decision, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
 - its two settings in `.env.example`;
@@ -54,7 +55,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 - Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
-- The app starts no other program, so no window opens by itself.
+- The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
 
 ## Folders
 
@@ -66,7 +67,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 
 The lock of the graphics cards is `octoductai.lock` in the system’s temporary folder, one for all instances, since they share the cards; on Linux, where users share that folder, the user’s number is in its name. The end-to-end tests have one of their own, in their folder.
 
-The folder of the instance holds `.env`. On Linux it lies where `XDG_CONFIG_HOME` points, if that is set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/octoductai` below the `pyproject.toml` of OctoductAI; an installed package never does, and it ignores `OCTODUCTAI_E2E`.
+The folder of the instance holds `.env`, and on Windows the helpers, each in a folder of its name. On Linux the helpers are in `~/.local/share/<instance>`. The two folders lie where `XDG_CONFIG_HOME` and `XDG_DATA_HOME` point, if those are set. `--env` replaces the settings file and nothing else. The app runs from source when its module lies in `src/octoductai` below the `pyproject.toml` of OctoductAI; an installed package never does, and it ignores `OCTODUCTAI_E2E`.
 
 ## Settings
 
@@ -95,6 +96,14 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows.
+
+### Helpers
+
+A helper is a separate program that a provider needs, today only comfy-cli. It is no dependency of the package: its own packages would hold those of the app to their versions, and its license is GPL-3.0 alone. `programs` puts it into a Python environment of its own, from a list that ships in the package (`providers/comfyui/comfy-cli.txt`), with the version and the checksum of everything, and only from built packages, so that no code of theirs runs during the install.
+
+- **Whole or not there:** the last file written names the list and the Python it was made with. Without it, or with another list, as after an update of the app, the helper counts as missing. An install that breaks off is removed. `setup` also looks whether every file is there and the program starts, and installs a broken one anew.
+- **Nothing of the user’s:** it gets none of the app’s keys and no variable it does not need. Its home is an empty folder, removed after each call, so it is never signed in, changes no settings of a comfy-cli that the user has, and leaves nothing behind.
+- **Ends with the app:** a call that still runs when the app ends, with Ctrl+C too, is ended.
 
 ### The graphics cards
 

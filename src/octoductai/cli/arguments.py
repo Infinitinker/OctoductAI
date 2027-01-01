@@ -13,7 +13,7 @@ from typing import Any, NoReturn
 from octoductai.contract.answers import dollars
 from octoductai.contract.decisions import Question
 from octoductai.costs import Limit
-from octoductai.jobs import Prompt, WrongCommandError, with_models
+from octoductai.jobs import Prompt, WrongCommandError, with_helpers, with_models
 from octoductai.providers import PROVIDERS
 from octoductai.texts import text
 
@@ -106,7 +106,9 @@ def parser() -> Parser:
         "--version", action="version", version=f"{PROGRAM} {version(PROGRAM)}", help=text("help.version")
     )
     commands = main.add_subparsers(dest="command", required=True)
-    commands.add_parser("setup", help=text("help.setup"), description=text("help.setup"))
+    setup = commands.add_parser("setup", help=text("help.setup"), description=text("help.setup"))
+    helpers = [helper.name for helper in with_helpers()]
+    setup.add_argument("--install", choices=helpers, action="append", default=[], help=text("help.install"))
     for name, about, providers in (
         ("status", text("help.status"), PROVIDERS),
         ("models", text("help.models"), with_models()),

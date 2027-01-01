@@ -25,7 +25,7 @@ To dopiero początek. Dziś program pokazuje, co działa, i prowadzi rozmowę lu
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
-- **Niczego nie pobiera.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz.
+- **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do obrazów, pobiera `setup`, jeśli się zgodzisz.
 
 | Usługa | Nazwa w poleceniach | `status` | `models` | `chat` | `decide` |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
    uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
    Jeśli terminal nie znajduje potem polecenia `octoductai`, uruchom `uv tool update-shell` i otwórz nowy terminal.
-3. Uruchom `octoductai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest.
+3. Uruchom `octoductai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest. Potem zapyta, czy zainstalować comfy-cli, darmowy program potrzebny do obrazów: to około 80 MB pobierania i około 260 MB na dysku. Jeśli nie chcesz obrazów, odmów; `setup` możesz uruchomić ponownie w każdej chwili.
 4. Otwórz ten plik i dopisz klucze do usług, które ich wymagają; plik mówi, skąd wziąć każdy z nich. Typowe adresy już w nim są:
    - Windows, w programie PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
    - Linux: `nano ~/.config/OctoductAI/.env`
@@ -61,7 +61,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 
 | Polecenie | Co robi |
 |---|---|
-| `octoductai setup` | Tworzy plik ustawień. Nigdy nie zmienia tego, który już jest. |
+| `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebuje `image`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
 | `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
 | `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
 | `octoductai chat POLECENIE` | Daje polecenie modelowi tekstowemu i pokazuje jego odpowiedź. |
@@ -177,10 +177,12 @@ Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać
 W Unsloth Desktop i OpenRouter tak. Chmura Ollamy odpowiada na `status` i `models` bez klucza, więc błędny się tam nie ujawni.
 
 **Czy program wysyła coś o mnie?**
-Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim poleceniem i obrazami, i klucz, który masz dla tego adresu.
+Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień, a z pypi.org wtedy, gdy pozwolisz `setup` zainstalować comfy-cli. Raporty o użyciu, które wysyła comfy-cli, są wyłączone. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim poleceniem i obrazami, i klucz, który masz dla tego adresu.
 
 **Jak zaktualizować lub usunąć program?**
-`uv tool upgrade octoductai` instaluje najnowszą wersję, a `uv tool uninstall octoductai` usuwa program. W obu przypadkach ustawienia zostają; żeby usunąć także klucze, skasuj folder podany w odpowiedzi na pytanie „Gdzie są moje ustawienia i klucze?”.
+`uv tool upgrade octoductai` instaluje najnowszą wersję, a `uv tool uninstall octoductai` usuwa program. W obu przypadkach ustawienia i comfy-cli zostają. Żeby usunąć także je, skasuj te foldery:
+- Windows: `%LOCALAPPDATA%\OctoductAI`, w którym jest jedno i drugie
+- Linux: `~/.config/OctoductAI` z ustawieniami i kluczami oraz `~/.local/share/OctoductAI` z comfy-cli
 
 ## Licencja
 

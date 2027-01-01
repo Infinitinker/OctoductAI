@@ -102,7 +102,7 @@ filterwarnings = ["error"]
 root_package = "octoductai"
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > jobs > cards, costs and settings > providers > asking > contract > folders and texts"
+name = "Layers: command line > jobs > cards, costs and settings > providers > asking and programs > contract > folders and texts"
 type = "layers"
 layers = [
     "octoductai.__main__",
@@ -110,7 +110,7 @@ layers = [
     "octoductai.jobs",
     "octoductai.gpu | octoductai.costs | octoductai.settings",
     "octoductai.providers",
-    "octoductai.asking",
+    "octoductai.asking | octoductai.programs",
     "octoductai.contract",
     "octoductai.logs",
     "octoductai.folders | octoductai.texts",

@@ -25,7 +25,7 @@ It is at its beginning. Today it shows what runs, and runs a chat or a decision 
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves the computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
-- **Downloads nothing.** `status` and `models` only read, and a job runs only on a model that is there.
+- **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for images, is downloaded by `setup` if you agree.
 
 | Service | Its name in the commands | `status` | `models` | `chat` | `decide` |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ You need git, and Windows (x64) or Linux (x86_64).
    uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
    If the terminal does not find `octoductai` afterwards, run `uv tool update-shell` and open a new one.
-3. Run `octoductai setup`. It makes your settings file, `.env`, and says where it is.
+3. Run `octoductai setup`. It makes your settings file, `.env`, and says where it is. Then it asks whether to install comfy-cli, a free program that images need: a download of about 80 MB, which takes about 260 MB on the disk. If you want no images, answer no; you can run `setup` again at any time.
 4. Open that file and add the keys of the services that need one; the file says where to get each. The usual addresses are already there:
    - Windows, in PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
    - Linux: `nano ~/.config/OctoductAI/.env`
@@ -61,7 +61,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 
 | Command | What it does |
 |---|---|
-| `octoductai setup` | Makes the settings file. It never changes one that is there. |
+| `octoductai setup` | Makes the settings file, and never changes one that is there. Offers to install comfy-cli, which `image` needs, and repairs it when something of it is missing. `--install comfy-cli` installs it without a question, for a script. |
 | `octoductai status` | Shows which engines answer, and what each has loaded or in its queue. |
 | `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
 | `octoductai chat PROMPT` | Has a text model answer the prompt. |
@@ -175,10 +175,12 @@ Unsloth Desktop looks through the disk for its first list, which can take 10 sec
 For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
 
 **Is anything sent about me?**
-No. OctoductAI talks only to the addresses in your settings. A provider elsewhere gets nothing until you name it with `--provider` or `--model`. Then it gets the question or the job, with your prompt and pictures, and the key you have for that address.
+No. OctoductAI talks only to the addresses in your settings, and to pypi.org when you let `setup` install comfy-cli, whose own reports on its use are off. A provider elsewhere gets nothing until you name it with `--provider` or `--model`. Then it gets the question or the job, with your prompt and pictures, and the key you have for that address.
 
 **How do I update or remove it?**
-`uv tool upgrade octoductai` installs the newest version, and `uv tool uninstall octoductai` removes the app. Your settings stay both times; to remove the keys too, delete the folder named under “Where are my settings and keys?”.
+`uv tool upgrade octoductai` installs the newest version, and `uv tool uninstall octoductai` removes the app. Your settings and comfy-cli stay both times. To remove them too, delete these folders:
+- Windows: `%LOCALAPPDATA%\OctoductAI`, which holds both
+- Linux: `~/.config/OctoductAI` with the settings and keys, and `~/.local/share/OctoductAI` with comfy-cli
 
 ## License
 

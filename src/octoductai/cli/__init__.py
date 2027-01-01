@@ -1,7 +1,8 @@
 """The command line: `setup`, `status`, `models`, `chat` and `decide`.
 
-`setup` makes the settings file. `status` tells what each engine is doing, and `models` which models can run
-now. `chat` and `decide` run a job. Results go to standard output and everything else to standard error.
+`setup` makes the settings file and installs what a provider needs. `status` tells what each engine is doing,
+and `models` which models can run now. `chat` and `decide` run a job. Results go to standard output
+and everything else to standard error.
 """
 
 import argparse
@@ -15,10 +16,18 @@ from pathlib import Path
 from octoductai import jobs
 from octoductai.asking.waiting import ask_each
 from octoductai.cli import reports
-from octoductai.cli.arguments import PROGRAM, help_hint, limit_of, parser, prompt_of, questions_of, text_of
+from octoductai.cli.arguments import (
+    PROGRAM,
+    help_hint,
+    limit_of,
+    parser,
+    prompt_of,
+    questions_of,
+    text_of,
+)
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
-from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.contract.provider import DECISIONS, TEXT, Helper
 from octoductai.jobs import MODELS_SECONDS, WrongCommandError, with_models
 from octoductai.logs import log, set_up
 from octoductai.providers import PROVIDERS, provider_of
@@ -38,10 +47,31 @@ def use_utf8() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
-def set_the_app_up(env: Path | None) -> int:
-    """Make the settings file if there is none, and say where it is and what goes into it."""
+def agreed(helper: Helper) -> bool:
+    """Ask whether to install it, where someone is there to answer; anything but a yes is a no."""
+    if not (sys.stdin.isatty() and sys.stderr.isatty()):
+        log.info(text("setup.nobody_to_ask", name=helper.name))
+        return False
+    print(text("setup.question", name=helper.name), end=" ", file=sys.stderr, flush=True)
+    if sys.stdin.readline().strip().lower() in {"y", "yes"}:
+        return True
+    log.info(text("setup.left_out", name=helper.name))
+    return False
+
+
+def set_the_app_up(env: Path | None, install: Container[str]) -> int:
+    """Make the settings file if there is none, and install the helpers that the user agrees to."""
     path, new = make_env(env)
     log.info(text("setup.made", path=path) if new else text("setup.kept", path=path))
+    for helper in jobs.with_helpers():
+        if helper.sound():
+            log.info(text("setup.helper_there", name=helper.name))
+            continue
+        log.info(helper.about)
+        if helper.name in install or agreed(helper):
+            log.info(text("setup.installing", name=helper.name))
+            helper.install()
+            log.info(text("setup.installed", name=helper.name))
     return 0
 
 
@@ -135,8 +165,13 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
 
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "setup":
-        return set_the_app_up(args.env)
-    commands = {"status": show_status, "models": show_models, "chat": show_chat, "decide": show_decisions}
+        return set_the_app_up(args.env, args.install)
+    commands = {
+        "status": show_status,
+        "models": show_models,
+        "chat": show_chat,
+        "decide": show_decisions,
+    }
     return commands[args.command](load_settings(args.env), args)
 
 

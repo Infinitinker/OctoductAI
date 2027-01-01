@@ -46,3 +46,16 @@ def test_linux_keeps_the_settings_in_the_xdg_folder(monkeypatch: pytest.MonkeyPa
     assert folders.env_file() == tmp_path / ".config" / "OctoductAI Dev" / ".env"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "chosen"))
     assert folders.env_file() == tmp_path / "chosen" / "OctoductAI Dev" / ".env"
+
+
+def test_what_the_app_installs_has_its_place_too(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    if sys.platform == "win32":
+        assert folders.data_dir() == folders.settings_dir()
+    else:
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+        assert folders.data_dir() == tmp_path / ".local" / "share" / "OctoductAI Dev"
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "chosen"))
+        assert folders.data_dir() == tmp_path / "chosen" / "OctoductAI Dev"
+    monkeypatch.setenv(folders.E2E_KEY, str(tmp_path))
+    assert folders.data_dir() == tmp_path / "OctoductAI E2E"

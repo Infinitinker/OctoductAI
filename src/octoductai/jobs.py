@@ -11,7 +11,7 @@ from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint, addresses_name
 from octoductai.contract.errors import CutError, EngineError, told_by
-from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.contract.provider import DECISIONS, TEXT, Helper
 from octoductai.logs import log
 from octoductai.providers import PROVIDERS, provider_of
 from octoductai.settings import DEFAULTS, Settings, SettingsError
@@ -51,6 +51,11 @@ class Prompt:
 def with_models() -> dict[str, Callable[[Endpoint], list[Model]]]:
     """The providers that have models for the jobs, and how each lists them."""
     return {name: provider.models for name, provider in PROVIDERS.items() if provider.models}
+
+
+def with_helpers() -> list[Helper]:
+    """The separate programs that the providers need."""
+    return [provider.helper for provider in PROVIDERS.values() if provider.helper]
 
 
 def one_endpoint(settings: Settings, provider: str, number: int) -> Endpoint:

@@ -50,3 +50,8 @@ def test_an_installed_package_brings_the_example_and_the_texts(installed: Path, 
     run(installed, "-m", "octoductai", "--env", chosen, "setup")
     example = CHECKOUT / "src" / "octoductai" / ".env.example"
     assert chosen.read_text(encoding="utf-8") == example.read_text(encoding="utf-8")
+
+
+def test_an_installed_package_brings_the_list_of_comfy_cli(installed: Path) -> None:
+    pins = Path("octoductai", "providers", "comfyui", "comfy-cli.txt")
+    assert (installed / pins).read_bytes() == (CHECKOUT / "src" / pins).read_bytes()
