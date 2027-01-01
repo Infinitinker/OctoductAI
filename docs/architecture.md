@@ -27,7 +27,7 @@ How the folders are organized:
 - **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
 - **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui` did.
 - **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
-- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `providers/comfyui/images.py`. The end-to-end tests are in `tests/e2e/`.
+- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `images.py` and `painting.py` in `providers/comfyui/`. The end-to-end tests are in `tests/e2e/`.
 - **`tools/`** holds the license check, the drawing of the icon and the pins.
 
 ### Import directions

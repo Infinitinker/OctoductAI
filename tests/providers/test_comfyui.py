@@ -6,7 +6,7 @@ from stand_in_engine import Engine
 
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import Queue, State
-from octoductai.providers.comfyui.images import upload
+from octoductai.providers.comfyui.painting import upload
 
 
 def test_comfyui(comfyui: Engine) -> None:

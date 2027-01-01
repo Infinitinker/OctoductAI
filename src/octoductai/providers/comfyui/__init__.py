@@ -1,7 +1,7 @@
 """ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken.
 
-What it can make is in `gallery`, and how it makes an image in `images`. `comfy_cli` turns a template into
-the graph that `graph` cuts down and `fields` reads.
+What it can make is in `gallery`. `images` fills a template in, and `painting` has it made. `comfy_cli` turns
+a template into the graph that `graph` cuts down and `fields` reads.
 """
 
 import time

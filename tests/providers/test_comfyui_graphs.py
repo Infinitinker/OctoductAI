@@ -13,7 +13,7 @@ from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import FROM_PICTURE, IMAGES
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
-from octoductai.providers.comfyui.images import without_words
+from octoductai.providers.comfyui.painting import without_words
 
 
 def fields(graph: dict[str, Any], *known: str) -> Fields:

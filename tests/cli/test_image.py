@@ -19,7 +19,7 @@ from octoductai.cli import files
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui import comfy_cli as provider
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
-from octoductai.providers.comfyui.images import Painting
+from octoductai.providers.comfyui.painting import Painting
 
 PROMPT = "a secret paper boat"
 # As ComfyUI makes it, with the job written into it.
