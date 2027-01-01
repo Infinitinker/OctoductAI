@@ -47,6 +47,8 @@ def at_once[T](
         except Exception as fault:  # noqa: BLE001 - raised below
             faults.append(fault)
 
+    if stop and stop.is_set():
+        raise StoppedError
     threads = [Thread(target=keep, args=(place,), daemon=True) for place in range(len(calls))]
     for thread in threads:
         thread.start()

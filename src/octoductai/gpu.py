@@ -78,7 +78,8 @@ def make_room(engines: Mapping[Endpoint, OnCards], found: Mapping[Endpoint, Card
             caller.tell(text("gpu.unloading", provider=endpoint.provider, held=", ".join(cards.held)))
         else:
             caller.tell(text("gpu.freeing", provider=endpoint.provider))
-    answers = ask_each([*holding], lambda one: holding[one].unload(one), caller.stop, FREE_SECONDS)
+    # Not broken off by the sign to stop: it would go on without the lock, and unload what the next job loads.
+    answers = ask_each([*holding], lambda one: holding[one].unload(one), None, FREE_SECONDS)
     for endpoint, told in zip(holding, answers, strict=True):
         if isinstance(told, EngineError):
             raise told_by(endpoint, told)

@@ -16,6 +16,7 @@ from octoductai import gpu, jobs, programs
 from octoductai.contract.answers import End
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question
+from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import StoppedError, WrongInputError
 from octoductai.contract.prompts import ImagePrompt, Prompt
 from octoductai.contract.provider import DECISIONS, IMAGES, TEXT
@@ -96,6 +97,34 @@ def test_two_jobs_at_once_have_their_own_notices_costs_and_signs_to_stop(
     assert "leaves this computer" in leaves
     assert "can cost" in before
     assert after == "the job cost $0.002"
+
+
+def test_an_unloading_is_over_before_the_cards_are_free(ollama: Engine, threads: ThreadPoolExecutor) -> None:
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    begun, go_on, unloaded = Event(), Event(), Event()
+
+    def unload(_: object) -> object:
+        begun.set()
+        go_on.wait(SOON)
+        unloaded.set()
+        return {}
+
+    ollama.answers["/api/generate"] = unload
+    program = Program()
+    own = Endpoint("comfyui", 1, "http://127.0.0.1:1")
+
+    def prepare() -> bool:
+        with pytest.raises(StoppedError), gpu.lock(program.caller):
+            gpu.prepare(own, "paint", load_settings().endpoints, IMAGES, program.caller)
+        return unloaded.is_set()
+
+    job = threads.submit(prepare)
+    assert begun.wait(SOON)
+    program.caller.stop.set()
+    with pytest.raises(TimeoutError):
+        job.result(1)
+    go_on.set()
+    assert job.result(SOON)
 
 
 @pytest.mark.parametrize("pieces", [(), ("Hel",)])

@@ -17,6 +17,8 @@ PNG = b"\x89PNG\r\n\x1a\n"
     ("made", "problem"),
     [
         (lambda: Prompt(" \n"), "the text is empty"),
+        (lambda: Prompt("Hi", system=" "), "the text is empty"),
+        (lambda: Prompt("half of a pair: \ud83d"), "not in UTF-8"),
         (lambda: Prompt("Hi", images=[PNG, b"GIF89a"]), "no PNG, JPEG or WebP"),
         (lambda: ImagePrompt(""), "the text is empty"),
         (lambda: ImagePrompt("a boat", picture=b""), "no PNG, JPEG or WebP"),

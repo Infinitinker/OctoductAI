@@ -112,11 +112,11 @@ def ready(where: Place, model: str, service: str, caller: Caller) -> Iterator[No
     endpoint = where.endpoint
     check = provider_of(endpoint).check_loaded
     with gpu.lock(caller) if endpoint.local else nullcontext():
-        if endpoint.local:
-            gpu.prepare(endpoint, model, where.engines, service, caller)
-        if check:
-            ask_one(endpoint, lambda one: check(one, model, service), caller.stop, MODELS_SECONDS)
         try:
+            if endpoint.local:
+                gpu.prepare(endpoint, model, where.engines, service, caller)
+            if check:
+                ask_one(endpoint, lambda one: check(one, model, service), caller.stop, MODELS_SECONDS)
             yield
         except StoppedError:
             if endpoint.local:

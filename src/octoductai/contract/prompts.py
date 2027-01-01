@@ -13,7 +13,11 @@ PICTURES = {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEB
 
 
 def check_text(given: str) -> None:
-    """Refuse a text with nothing in it."""
+    """Refuse a text with nothing in it, or with half a character, which no request can hold."""
+    try:
+        given.encode()
+    except UnicodeEncodeError:
+        raise WrongInputError(text("given.not_utf8")) from None
     if not given.strip():
         raise WrongInputError(text("given.empty_text"))
 
@@ -40,6 +44,8 @@ class Prompt:
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""
         check_text(self.text)
+        if self.system:
+            check_text(self.system)
         check_pictures(*self.images)
 
     def messages(self) -> list[dict[str, object]]:

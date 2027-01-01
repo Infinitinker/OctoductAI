@@ -8,6 +8,7 @@ import sysconfig
 import time
 from pathlib import Path
 from threading import Event
+from typing import Any
 
 import pytest
 from settings_file import write_settings
@@ -216,6 +217,12 @@ def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> No
     assert said == b"octoductai: stopped with Ctrl+C\n"
 
 
+def wait_for_the_job(painter: ComfyUI, process: subprocess.Popen[bytes]) -> None:
+    while not painter.running:
+        assert process.poll() is None, "the command ended before its job began"
+        time.sleep(0.05)
+
+
 @pytest.fixture(params=["SIGTERM", "SIGHUP"])
 def ending(request: pytest.FixtureRequest) -> signal.Signals:
     """A signal that ends the command as Ctrl+C does; Windows has neither."""
@@ -231,8 +238,7 @@ def test_a_signal_stops_an_image_in_comfyui_and_leaves_no_prompt(
     painter.held = True
     write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
     with subprocess.Popen([COMMAND, "image", "Hi"], stderr=subprocess.PIPE) as process:
-        while not painter.running:
-            time.sleep(0.05)
+        wait_for_the_job(painter, process)
         process.send_signal(ending)
         _, said = process.communicate(timeout=30)
     assert process.returncode == 128 + ending
@@ -240,6 +246,26 @@ def test_a_signal_stops_an_image_in_comfyui_and_leaves_no_prompt(
     assert painter.running == []
     [order] = painter.orders
     assert ("/history", {"delete": [order["prompt_id"]]}) in painter.engine.sent
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_second_signal_does_not_break_the_cleaning_up_off(painter: ComfyUI, ending: signal.Signals) -> None:
+    painter.held = True
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
+    with subprocess.Popen([COMMAND, "image", "Hi"], stderr=subprocess.PIPE) as process:
+
+        def interrupt(body: dict[str, Any]) -> object:
+            process.send_signal(ending)
+            time.sleep(0.5)
+            return painter.interrupt(body)
+
+        painter.engine.answers["/interrupt"] = interrupt
+        wait_for_the_job(painter, process)
+        process.send_signal(ending)
+        process.communicate(timeout=30)
+    assert process.returncode == 128 + ending
+    assert painter.running == []
+    assert painter.engine.sent[-1][0] == "/history"
 
 
 def test_a_signal_stops_a_load(unsloth: Engine, ending: signal.Signals) -> None:
@@ -279,8 +305,7 @@ def test_ctrl_c_ends_an_image_in_comfyui_too(painter: ComfyUI, request: pytest.F
     painter.held = True
     write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
     with subprocess.Popen([COMMAND, "image", "Hi"], stderr=subprocess.PIPE) as process:
-        while not painter.running:
-            time.sleep(0.05)
+        wait_for_the_job(painter, process)
         process.send_signal(signal.SIGINT)
         _, said = process.communicate(timeout=30)
     assert process.returncode == 130

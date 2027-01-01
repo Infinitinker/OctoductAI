@@ -34,9 +34,9 @@ def read(path: Path) -> bytes:
 def text_of(given: str) -> str:
     """The text of an argument, or of standard input; it must have some, in UTF-8."""
     try:
-        said = read(Path(STDIN)).decode("utf-8-sig") if given == STDIN else given.encode().decode()
-    except UnicodeError:
-        raise WrongInputError(text("command.not_utf8")) from None
+        said = read(Path(STDIN)).decode("utf-8-sig") if given == STDIN else given
+    except UnicodeDecodeError:
+        raise WrongInputError(text("given.not_utf8")) from None
     check_text(said)
     return said
 

@@ -3,6 +3,7 @@
 import socket
 import time
 from dataclasses import replace
+from threading import Event
 
 import pytest
 from asked import endpoint, status
@@ -11,6 +12,7 @@ from stand_in_engine import Engine, allow
 from octoductai.asking.waiting import ask_each, ask_one
 from octoductai.contract.answers import State
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import StoppedError
 
 
 def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
@@ -52,3 +54,11 @@ def test_an_engine_that_never_ends_its_answer_is_late(ollama: Engine) -> None:
     [late] = ask_each([endpoint("ollama", ollama)], status, None, 1)
     assert "did not answer within 1 s" in str(late)
     assert time.monotonic() - start < 3
+
+
+def test_what_is_stopped_already_is_not_asked(ollama: Engine) -> None:
+    stop, asked = Event(), Event()
+    stop.set()
+    with pytest.raises(StoppedError):
+        ask_one(endpoint("ollama", ollama), lambda _: asked.set(), stop)
+    assert not asked.wait(0.5)
