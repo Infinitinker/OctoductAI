@@ -33,7 +33,7 @@ dev = [
 ]
 
 [project.scripts]
-octoductai = "octoductai.cli:main"
+octoductai = "octoductai.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/Infinitinker/OctoductAI"
@@ -72,7 +72,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # T201: standard output is the command's product; what it says about itself goes through the logger to standard error.
-"src/octoductai/cli/__init__.py" = ["T201"]
+"src/octoductai/cli/commands.py" = ["T201"]
 # INP001: a script run by its path, not a package. T201: it reports to the terminal or the job's log.
 "tools/*.py" = ["INP001", "T201"]
 # INP001: pytest imports the test files by path. S101: pytest's checks are plain asserts. PLR2004: the expected number
@@ -130,9 +130,11 @@ protected_modules = ["octoductai.providers.*"]
 allowed_importers = ["octoductai.providers"]
 
 [[tool.importlinter.contracts]]
-name = "What the command line is given and what it prints know nothing of each other"
-type = "independence"
-modules = ["octoductai.cli.arguments", "octoductai.cli.reports"]
+name = "The parts of the command line know nothing of each other: the commands put them together"
+type = "layers"
+containers = ["octoductai.cli"]
+layers = ["commands", "arguments | files | inputs | reports | signals"]
+exhaustive = true
 
 [[tool.importlinter.contracts]]
 name = "Only the client imports openai, which takes over a second to load"
@@ -146,4 +148,4 @@ name = "Only the command line knows argparse"
 type = "forbidden"
 source_modules = ["octoductai"]
 forbidden_modules = ["argparse"]
-ignored_imports = ["octoductai.cli -> argparse", "octoductai.cli.** -> argparse"]
+ignored_imports = ["octoductai.cli.** -> argparse"]

@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from octoductai import jobs
-from octoductai.cli import main
+from octoductai.__main__ import main
 from octoductai.contract.errors import JobError
 from octoductai.contract.provider import Helper
 

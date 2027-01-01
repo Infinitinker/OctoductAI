@@ -11,7 +11,7 @@ from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine, Stream, answer_of
 
 from octoductai import gpu
-from octoductai.cli import main
+from octoductai.__main__ import main
 
 CLOUD = "http://cloud.example/api"
 CHAT = "/v1/chat/completions"

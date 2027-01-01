@@ -9,7 +9,7 @@ from settings_file import write_settings
 from stand_in_engine import Engine
 
 from octoductai import gpu
-from octoductai.cli import main
+from octoductai.__main__ import main
 from octoductai.contract.answers import FREE, Cards, End, Model, State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import JobError

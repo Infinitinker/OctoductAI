@@ -9,8 +9,8 @@ import pytest
 from settings_file import write_settings
 from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
-from octoductai import cli
-from octoductai.cli import main
+from octoductai.__main__ import main
+from octoductai.cli import commands
 from octoductai.folders import env_file
 
 CLOUD = "http://cloud.example/api"
@@ -227,7 +227,7 @@ def test_a_stop_with_ctrl_c_is_said_in_a_line(
     def interrupted(*_: object) -> int:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "show_status", interrupted)
+    monkeypatch.setattr(commands, "show_status", interrupted)
     assert main(["status"]) == 130
     assert capsys.readouterr().err == "octoductai: stopped with Ctrl+C\n"
 

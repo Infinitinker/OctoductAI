@@ -8,7 +8,8 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 
 | Module | Job |
 |---|---|
-| `__main__`, `cli/` | The command line: `setup`, `status`, `models`, `chat`, `decide` and `image`. `arguments` is what each command takes, with the files it names read in, `reports` what the commands print, as lines or as JSON, and `files` where an image is written. |
+| `__main__` | The entry: runs the command that was typed, says what went wrong and gives the exit code. |
+| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `chat`, `decide` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, and `signals` how a signal ends the app. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
 | `costs` | What a paid job may cost, and did cost. |
@@ -36,7 +37,7 @@ How the folders are organized:
 1. **Imports run only down the layers:** `cli`, `jobs`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `programs`, `contract`, `logs`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
 2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
 3. **A provider never imports another.**
-4. **`cli/arguments` and `cli/reports` do not import each other.**
+4. **The parts of `cli/` do not import each other:** only `commands` puts them together.
 5. **Only `asking/client` imports `openai`,** which takes over a second to load.
 6. **Only the command line imports `argparse`.**
 

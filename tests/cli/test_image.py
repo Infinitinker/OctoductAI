@@ -14,7 +14,8 @@ from stand_in_comfyui import EDIT, INFOS, JOB, PAINT, PICTURE, PNG, ComfyUI, nod
 from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import jobs
-from octoductai.cli import files, main
+from octoductai.__main__ import main
+from octoductai.cli import files
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui import comfy_cli as provider
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
