@@ -4,11 +4,13 @@ import socket
 import time
 from dataclasses import replace
 
+import pytest
 from asked import endpoint, status
 from stand_in_engine import Engine
 
-from octoductai.asking.waiting import ask_each
+from octoductai.asking.waiting import ask_each, ask_one
 from octoductai.contract.answers import State
+from octoductai.contract.endpoint import Endpoint
 
 
 def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
@@ -26,6 +28,17 @@ def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
     assert "did not answer within 3 s" in str(hung)
     assert str(stopped).startswith("does not answer. Start it, or correct its address in `UNSLOTH_BASE_URLS`")
     assert isinstance(running, State)
+
+
+def test_a_fault_of_the_app_comes_out_as_what_it_is(ollama: Engine) -> None:
+    def broken(_: Endpoint) -> None:
+        raise RuntimeError("made up")
+
+    asked = endpoint("ollama", ollama)
+    with pytest.raises(RuntimeError, match="made up"):
+        ask_one(asked, broken)
+    with pytest.raises(RuntimeError, match="made up"):
+        ask_each([asked], broken, 10)
 
 
 def test_no_endpoint_is_no_answer() -> None:

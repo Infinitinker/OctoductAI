@@ -68,6 +68,9 @@ def fetch(
         error.close()
         raise EngineError(http_problem(endpoint, error.code)) from None
     except TimeoutError:
+        if seconds is None:
+            # The system gave the connection up, not the app.
+            raise unknown_answer(endpoint) from None
         raise EngineError(text("engine.timed_out", seconds=seconds)) from None
     except urllib.error.URLError:
         raise not_running(endpoint) from None

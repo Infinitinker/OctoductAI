@@ -4,7 +4,7 @@ import pytest
 from asked import endpoint, models, status
 from stand_in_engine import LOCAL_KEY, Engine
 
-from octoductai.asking.http import download, upload
+from octoductai.asking.http import download, order, upload
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import State
 from octoductai.contract.errors import EngineError
@@ -75,6 +75,17 @@ def test_a_name_that_is_no_text_for_one_line_is_no_answer(ollama: Engine, name: 
 def test_json_too_deep_to_read_is_no_answer(ollama: Engine) -> None:
     ollama.raw = b"HTTP/1.0 200 OK\r\n\r\n" + b"[" * 200_000
     assert "cannot be read" in problem("ollama", ollama)
+
+
+def test_an_order_that_the_system_gives_up_names_no_time(
+    ollama: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def given_up(*_: object, **__: object) -> None:
+        raise TimeoutError
+
+    monkeypatch.setattr("http.client.HTTPConnection.getresponse", given_up)
+    with pytest.raises(EngineError, match="cannot be read"):
+        order(endpoint("ollama", ollama), "/api/generate", {})
 
 
 def test_a_file_goes_as_a_form_and_comes_back_whole(comfyui: Engine) -> None:

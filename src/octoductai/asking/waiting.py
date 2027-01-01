@@ -30,12 +30,17 @@ def ask_each[T](
 ) -> list[T | EngineError]:
     """Every endpoint's answer, in their order, all asked at the same time; one that takes longer has none.
 
-    The threads are daemons, so neither a slow engine nor Ctrl+C has to wait for them.
+    The threads are daemons, so neither a slow engine nor Ctrl+C has to wait for them. An error that `answer`
+    does not know is a fault of the app: it is raised here, as if there were no threads.
     """
     answers: dict[Endpoint, T | EngineError] = {}
+    faults: list[Exception] = []
 
     def keep(endpoint: Endpoint) -> None:
-        answers[endpoint] = answer(endpoint, question)
+        try:
+            answers[endpoint] = answer(endpoint, question)
+        except Exception as fault:  # noqa: BLE001 - raised below
+            faults.append(fault)
 
     threads = [Thread(target=keep, args=(endpoint,), daemon=True) for endpoint in endpoints]
     for thread in threads:
@@ -44,8 +49,14 @@ def ask_each[T](
     for thread in threads:
         while thread.is_alive() and (left := end - time.monotonic()) > 0:
             thread.join(min(left, WAIT_STEP_SECONDS))
-    late = EngineError(text("engine.timed_out", seconds=seconds))
-    return [answers.get(endpoint, late) for endpoint in endpoints]
+    if faults:
+        raise faults[0]
+    # A copy, since one that is late may still come.
+    told = answers.copy()
+    return [
+        told[endpoint] if endpoint in told else EngineError(text("engine.timed_out", seconds=seconds))
+        for endpoint in endpoints
+    ]
 
 
 def ask_one[T](endpoint: Endpoint, question: Callable[[Endpoint], T], seconds: float = math.inf) -> T:
