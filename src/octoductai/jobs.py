@@ -14,7 +14,7 @@ from octoductai.contract.answers import End, Model, Price
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import CutError, EngineError, Part, WrongInputError, told_by
+from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
 from octoductai.contract.prompts import ImagePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISIONS,
@@ -116,7 +116,12 @@ def ready(where: Place, model: str, service: str, caller: Caller) -> Iterator[No
             gpu.prepare(endpoint, model, where.engines, service, caller)
         if check:
             ask_one(endpoint, lambda one: check(one, model, service), caller.stop, MODELS_SECONDS)
-        yield
+        try:
+            yield
+        except StoppedError:
+            if endpoint.local:
+                gpu.settle(endpoint)
+            raise
 
 
 def chat(

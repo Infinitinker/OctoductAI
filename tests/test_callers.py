@@ -116,6 +116,33 @@ def test_a_chat_is_stopped_before_and_after_its_first_piece(
         pass
 
 
+def test_the_next_job_is_not_refused_for_one_that_was_stopped(
+    unsloth: Engine, threads: ThreadPoolExecutor
+) -> None:
+    write_settings(UNSLOTH_BASE_URLS=unsloth.address, UNSLOTH_API_KEYS=LOCAL_KEY)
+    # The app needs a moment to see that the one who asked has hung up.
+    late = [1, 1, 1]
+
+    def at_work(_: object) -> object:
+        if unsloth.left.is_set():
+            return {"count": late.pop() if late else 0}
+        return {"count": int(asked(unsloth, CHAT))}
+
+    unsloth.answers |= {
+        CHAT: answer_of("maker/whole-GGUF", "Hel", end=None, held=True),
+        "/api/inference/active-generations": at_work,
+    }
+    first, second = Program(), Program()
+    stopped = threads.submit(chat, "unsloth:maker/whole-GGUF", first)
+    until(lambda: asked(unsloth, CHAT))
+    waits = threads.submit(chat, "unsloth:maker/whole-GGUF", second)
+    until(lambda: second.hears("waits for its turn"))
+    unsloth.answers[CHAT] = answer_of("maker/whole-GGUF", "Hello")
+    first.caller.stop.set()
+    assert is_stopped(stopped)
+    assert waits.result(SOON)[0] == "Hello"
+
+
 def test_a_decision_is_stopped(ollama: Engine, threads: ThreadPoolExecutor) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     ollama.answers[DECIDE] = Stream((), held=True)

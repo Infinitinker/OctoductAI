@@ -30,6 +30,8 @@ LOOK_SECONDS = 30
 # Unsloth Desktop may need minutes to unload a large model.
 FREE_SECONDS = 180
 CANCEL_SECONDS = 10
+# An engine sees a moment late that the one who asked has hung up.
+SETTLE_SECONDS = 10
 # What has to stay free beside a model: Unsloth Desktop ended on heavy loads with too little.
 SPARE_BYTES = 4 * 1024**3
 
@@ -111,6 +113,15 @@ def load(
         with suppress(EngineError):
             ask_one(endpoint, ordered.cancel, None, CANCEL_SECONDS)
         raise
+
+
+def settle(endpoint: Endpoint) -> None:
+    """Wait, after a stopped job, until its engine is done with it: the next job would be refused before."""
+    cards = provider_of(endpoint).cards
+    end = time.monotonic() + SETTLE_SECONDS
+    with suppress(EngineError):
+        while cards and ask_one(endpoint, cards.look, None, LOOK_SECONDS).working and time.monotonic() < end:
+            time.sleep(STEP_SECONDS)
 
 
 def prepare(
