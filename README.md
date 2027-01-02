@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions, images, audio, video and 3D.
+  Runs the AI model you choose, on your own computer or in the cloud, for text, images, sound, video and more.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@ English · [Polski](README.pl.md)
 
 You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all.
 
-It is at its beginning: more kinds of models and a way in for AI agents come next.
+It is at its beginning: a way in for AI agents comes next.
 
 ## What it does
 

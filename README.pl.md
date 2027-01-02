@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
-  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji, obrazów, dźwięku, filmów i obiektów 3D.
+  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, obrazów, dźwięku, filmów i nie tylko.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich.
 
-To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentów AI.
+To dopiero początek: następny w planach jest dostęp dla agentów AI.
 
 ## Co robi
 
