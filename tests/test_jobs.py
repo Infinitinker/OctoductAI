@@ -355,7 +355,7 @@ def test_a_request_has_only_what_the_settings_say(
         "content-length",
         "user-agent",
     }
-    assert chatting.got["User-Agent"] == "octoductai"
+    assert chatting.got["User-Agent"] == "client"
     assert "made/up" not in chatting.got.values()
     assert capsys.readouterr().err == ""
 

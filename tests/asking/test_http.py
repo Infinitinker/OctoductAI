@@ -15,6 +15,7 @@ def test_a_request_to_this_computer_never_goes_through_a_proxy(ollama: Engine, o
     [state] = ask_each([endpoint("ollama", ollama)], status, None, 10)
     assert isinstance(state, State)
     assert openrouter.asked == []
+    assert ollama.got["User-Agent"] == "client"
 
 
 def problem(provider: str, engine: Engine) -> str:

@@ -16,6 +16,8 @@ from octoductai.contract.errors import EngineError, NotRunningError
 from octoductai.texts import text
 
 UNAUTHORIZED = {401, 403}
+# A service gets no name of the app. One is sent at all since some refuse a request without it.
+AGENT = "client"
 # No question may wait for longer; `ask_each` gives up on one much earlier.
 LONGEST_SECONDS = 120
 
@@ -53,7 +55,7 @@ def fetch(
     endpoint: Endpoint, path: str, body: bytes | None, seconds: float | None, kind: str = "application/json"
 ) -> bytes:
     """What the engine sends back; `seconds` is the longest silence, None for as long as it takes."""
-    headers = {"User-Agent": "octoductai", "Content-Type": kind}
+    headers = {"User-Agent": AGENT, "Content-Type": kind}
     request = urllib.request.Request(endpoint.address + path, body, headers)  # noqa: S310 - settings takes only http and https
     if endpoint.key:
         # Not a plain header: urllib would send that on with a redirect, were one ever followed.

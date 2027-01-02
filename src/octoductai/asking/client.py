@@ -13,7 +13,7 @@ from contextlib import contextmanager, suppress
 from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, cast
 
-from octoductai.asking.http import http_problem, not_running, unknown_answer
+from octoductai.asking.http import AGENT, http_problem, not_running, unknown_answer
 from octoductai.contract.answers import End, Made, dollars
 from octoductai.contract.decisions import Question, Verdict, as_sent, verdict
 from octoductai.contract.endpoint import Endpoint
@@ -54,7 +54,7 @@ def connect(endpoint: Endpoint, lines: list[socket.socket]) -> "OpenAI":
     def only_ours(request: Any) -> None:  # noqa: ANN401 - a class of the package's own client package
         for name in set(request.headers) - HEADERS:
             del request.headers[name]
-        request.headers["User-Agent"] = "octoductai"
+        request.headers["User-Agent"] = AGENT
         if endpoint.key:
             request.headers["Authorization"] = f"Bearer {endpoint.key}"
         request.extensions["trace"] = keep_the_line
