@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Thread
 
 import address_guard
+import own_memory  # noqa: F401 - loading it is all it takes
 import pytest
 from settings_file import write_settings
 from stand_in_comfyui import ComfyUI, install_comfy_cli

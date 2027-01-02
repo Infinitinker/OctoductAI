@@ -94,7 +94,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # The scripts in tools/ are run by their path, so their tests import them from there; tests/ holds the stand-in
-# engines, and tests/guard/ what keeps a test from any other address.
+# engines, and tests/guard/ what keeps a test from any other address and from the memory of the computer.
 pythonpath = ["tests", "tests/guard", "tools"]
 # The end-to-end tests start whole processes, so they run on their own: `pytest -m e2e` (the last -m counts).
 addopts = ["--strict-markers", "-m", "not e2e"]

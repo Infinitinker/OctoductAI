@@ -20,14 +20,14 @@ PICTURE = PNG + b"\0\0\0\x04IDATdata\0\0\0\0" + b"\0\0\0\0IEND\0\0\0\0"
 JOB = ["ahead"]
 
 COMFY_CLI_MODULE = """
-import json, os, pathlib, sys
+import json, os, pathlib, sys, time
 given = pathlib.Path("template.json")
 template = json.loads(given.read_text(encoding="utf-8")) if given.exists() else {}
-noted = pathlib.Path(__file__).with_name("noted.jsonl")
+noted = pathlib.Path(__file__).parent / "noted"
+noted.mkdir(exist_ok=True)
 here = {"arguments": sys.argv[1:], "env": dict(os.environ), "template": template}
-# Two calls note at once, so each writes its line in one piece.
-with noted.open("ab", buffering=0) as file:
-    file.write(json.dumps(here).encode() + b"\\n")
+# Two calls note at once, so each has a file of its own.
+(noted / f"{time.time_ns()}-{os.getpid()}.json").write_text(json.dumps(here), encoding="utf-8")
 if "validate" in sys.argv:
     data = {"spends_credits": template.get("paid", False), "partner_nodes": []}
     print(json.dumps({"ok": not template.get("lacks"), "data": data}))
@@ -208,14 +208,14 @@ class ComfyUI:
 
 
 def install_comfy_cli() -> Path:
-    """Put the stand-in where the app looks for comfy-cli; gives the file in which it notes each call."""
+    """Put the stand-in where the app looks for comfy-cli; gives the folder in which it notes each call."""
     venv.create(COMFY_CLI.folder, with_pip=False)
     [packages] = COMFY_CLI.folder.glob("[Ll]ib/**/site-packages")
     (packages / "comfy_cli.py").write_text(COMFY_CLI_MODULE, encoding="utf-8")
     COMFY_CLI.mark.write_text(COMFY_CLI.made_from, encoding="utf-8")
-    return packages / "noted.jsonl"
+    return packages / "noted"
 
 
-def noted(file: Path) -> list[dict[str, Any]]:
+def noted(folder: Path) -> list[dict[str, Any]]:
     """Each call of comfy-cli: its arguments, its surroundings and the template."""
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+    return [json.loads(note.read_text(encoding="utf-8")) for note in sorted(folder.glob("*.json"))]
