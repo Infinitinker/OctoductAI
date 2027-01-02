@@ -188,10 +188,10 @@
     "nothing_said": "nothing that is said was found in the recording"
   },
   "llamacpp": {
-    "missing": "needs `llama-server`, the program of llama.cpp, which was not found. Install llama.cpp, or name the program in `{setting}`",
+    "missing": "needs `llama-server`, the program of llama.cpp, which was not found. Install llama.cpp, or name its program in `{setting}`",
     "broken": "has a `llama-server` that does not start. Check the program in `{setting}`",
     "no_folder": "has no folder `{path}`. Correct `{setting}`",
-    "no_card": "has a `llama-server` that finds no graphics card, so the job would run slowly on the processor, and was not started. Name the folder with the libraries of the cards in `{libraries}`, or another program in `{program}`",
+    "no_card": "has a `llama-server` that finds no graphics card, so the job would run slowly on the processor, and was not started. Install a llama.cpp that is built for the cards, with Vulkan or CUDA, or name its program in `{setting}`",
     "gone": "no longer has the model `{model}` whole on the disk. Name another one",
     "not_loaded": "could not load the model `{model}`. It may be too large for the graphics cards, or newer than this `llama-server`"
   },

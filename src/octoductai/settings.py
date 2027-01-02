@@ -20,7 +20,6 @@ from octoductai.contract.endpoint import (
     Program,
     addresses_name,
     keys_name,
-    libraries_name,
     models_name,
     program_name,
 )
@@ -93,8 +92,8 @@ def endpoints_of(provider: str, env: dict[str, str]) -> tuple[Endpoint, ...]:
 
 def started_by_the_app(provider: str, env: dict[str, str]) -> tuple[Endpoint, ...]:
     """The one endpoint of an engine that has a program in place of an address."""
-    name, *others = (env[one(provider)].strip() for one in (program_name, libraries_name, models_name))
-    return (Endpoint(provider, 1, HERE, program=Program(name, *others)),) if name else ()
+    name, models = (env[one(provider)].strip() for one in (program_name, models_name))
+    return (Endpoint(provider, 1, HERE, program=Program(name, models)),) if name else ()
 
 
 def values(content: str) -> dict[str, str]:

@@ -116,9 +116,12 @@ def started(
 
 @contextmanager
 def beside(command: Sequence[str | Path], env: Mapping[str, str]) -> Iterator[subprocess.Popen[bytes]]:
-    """Have a program run for as long as the block takes, in a home of its own. What it says is lost."""
+    """Have a program run for as long as the block takes, in a folder of its own. What it says is lost.
+
+    That folder is its home too, unless `env` names another.
+    """
     with TemporaryDirectory(prefix="octoductai-", ignore_cleanup_errors=True) as folder:
-        surrounded = {**env, **dict.fromkeys(HOMES, folder)}
+        surrounded = {**dict.fromkeys(HOMES, folder), **env}
         with started(Path(folder), command, surrounded, subprocess.DEVNULL, subprocess.DEVNULL) as process:
             yield process
 

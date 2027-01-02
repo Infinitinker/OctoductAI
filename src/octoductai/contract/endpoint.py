@@ -14,8 +14,6 @@ class Program:
 
     name: str
     """What the system finds it by, or its whole path."""
-    libraries: str = ""
-    """A folder with libraries that it does not find by itself, such as those of the graphics cards."""
     models: str = ""
     """The folder of its models; the provider knows the usual one."""
 
@@ -66,10 +64,6 @@ def keys_name(provider: str) -> str:
 
 def program_name(provider: str) -> str:
     return f"{provider.upper()}_PROGRAM"
-
-
-def libraries_name(provider: str) -> str:
-    return f"{provider.upper()}_LIBRARIES"
 
 
 def models_name(provider: str) -> str:

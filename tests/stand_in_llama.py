@@ -45,7 +45,8 @@ class Handler(BaseHTTPRequestHandler):
         self.give(behavior["code"], behavior["told"])
 
 port = options[options.index("--port") + 1]
-note("started.json", {"options": options, "names": sorted(os.environ), "number": os.getpid()})
+around = {"names": sorted(os.environ), "home": str(Path.home())}
+note("started.json", {"options": options, "number": os.getpid(), **around})
 if behavior["fails"]:
     sys.exit(1)
 HTTPServer(("127.0.0.1", int(port)), Handler).serve_forever()

@@ -10,7 +10,6 @@ import secrets
 import shutil
 import socket
 import subprocess
-import sys
 import time
 from collections.abc import Sequence
 from dataclasses import replace
@@ -21,7 +20,7 @@ from typing import Any
 from octoductai.asking import client
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Made
-from octoductai.contract.endpoint import HERE, Endpoint, libraries_name, program_name
+from octoductai.contract.endpoint import HERE, Endpoint, program_name
 from octoductai.contract.errors import EngineError, StoppedError
 from octoductai.programs import KEPT, beside, end, run, surroundings
 from octoductai.providers.llamacpp.rankers import Ranker
@@ -34,22 +33,20 @@ LOOK_SECONDS = 30
 # The most tokens of a question with one text, and what a model may put around them.
 LONGEST = 8192
 AROUND = 512
+# The home of the user, where the driver of the cards keeps what it has compiled for them. In an empty one it
+# compiled all of that anew for each job, which took longer than the rest of the job.
+HOME = {"HOME", "USERPROFILE", "XDG_CACHE_HOME"}
 # A card in the list of `--list-devices`, with its memory: `CUDA0: NVIDIA … (12287 MiB, 11255 MiB free)`.
 CARD = re.compile(rb"^\s+\S+: .*\([1-9]\d* MiB,", re.MULTILINE)
 
 
 def program_of(endpoint: Endpoint) -> tuple[str, dict[str, str]]:
-    """The program of the settings, and what it finds around itself: the libraries of the cards first."""
+    """The program of the settings, and what it finds around itself."""
     program = endpoint.program
     found = program and shutil.which(os.path.expanduser(program.name))  # noqa: PTH111 - it may be a bare name
     if not program or not found:
         raise EngineError(text("llamacpp.missing", setting=program_name(endpoint.provider)))
-    env = surroundings(KEPT)
-    if program.libraries:
-        places = "PATH" if sys.platform == "win32" else "LD_LIBRARY_PATH"
-        folder = os.path.expanduser(program.libraries)  # noqa: PTH111 - as above
-        env[places] = os.pathsep.join(filter(None, [folder, env.get(places)]))
-    return found, env
+    return found, surroundings(KEPT | HOME)
 
 
 def told_by_program(endpoint: Endpoint, question: str, stop: Event | None = None) -> bytes:
@@ -64,8 +61,7 @@ def told_by_program(endpoint: Endpoint, question: str, stop: Event | None = None
 def check_card(endpoint: Endpoint, stop: Event) -> None:
     """Refuse a program that would run on the processor alone, which it does without a word."""
     if not CARD.search(told_by_program(endpoint, "--list-devices", stop)):
-        libraries, program = libraries_name(endpoint.provider), program_name(endpoint.provider)
-        raise EngineError(text("llamacpp.no_card", libraries=libraries, program=program))
+        raise EngineError(text("llamacpp.no_card", setting=program_name(endpoint.provider)))
 
 
 def free_port() -> int:

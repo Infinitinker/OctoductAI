@@ -95,6 +95,8 @@ def test_it_serves_this_computer_alone_and_fetches_nothing(
     # As long as the question with the longest text can be, and never longer than what the model reads.
     assert told["--ctx-size"] == told["--batch-size"] == told["--ubatch-size"] == str(24 + 17 + 512)
     assert "HF_TOKEN" not in started["names"]
+    # In an empty one the driver of the cards would have to compile all it needs for each job.
+    assert started["home"] == str(Path.home())
     # No prompt is where others can read it.
     assert not any("boat" in one for one in options)
     assert main(["ranking", "long?", "word " * 1000]) == 1
@@ -130,7 +132,7 @@ def test_without_a_card_nothing_is_started(llama: LlamaServer, capsys: pytest.Ca
     assert main(COMMAND) == 1
     said = capsys.readouterr().err
     assert "finds no graphics card" in said
-    assert "`LLAMACPP_LIBRARIES`" in said
+    assert "built for the cards" in said
     assert llama.noted("started") is None
 
 
@@ -172,7 +174,7 @@ def test_ctrl_c_ends_the_program_at_once(
 @pytest.mark.parametrize(
     ("settings", "said"),
     [
-        ({"LLAMACPP_PROGRAM": "no-such-program"}, "was not found. Install llama.cpp, or name the program in"),
+        ({"LLAMACPP_PROGRAM": "no-such-program"}, "was not found. Install llama.cpp, or name its program in"),
         ({"LLAMACPP_PROGRAM": ""}, "set `LLAMACPP_PROGRAM` in the settings file"),
         ({"LLAMACPP_MODELS": "no-such-folder"}, "has no folder `no-such-folder`. Correct `LLAMACPP_MODELS`"),
     ],

@@ -263,9 +263,12 @@ The command prints a line for each text, the best first: its score, its place in
 
 To set it up:
 
-1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp), so that `llama-server` starts in a terminal. Any other `llama-server` will do if you write its path into the settings, as `LLAMACPP_PROGRAM`. OctoductAI starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew.
+1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp), then open a new terminal:
+   - Windows: `winget install ggml.llamacpp`
+   - Linux: `pixi global install llama.cpp`, with [pixi](https://pixi.sh). It comes from conda-forge, which builds it for graphics cards, with CUDA and with Vulkan. The docs of llama.cpp list [other ways](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md).
 2. Get a model for ranking as a GGUF file, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp). It is found in the usual folder of Hugging Face, or in the one that you name in `LLAMACPP_MODELS`. Its name here is that of its file. Some conversions lack the part that gives the score, and those are not listed.
-3. If OctoductAI says that `llama-server` finds no graphics card, it lacks the libraries of the cards: name their folder in `LLAMACPP_LIBRARIES`. The `llama-server` that comes with Unsloth Desktop needs that, and the folder is `torch\lib` among the files of the app.
+
+OctoductAI finds `llama-server`, the program of llama.cpp, by its name. It starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew. The very first ranking takes some 15 seconds longer, while the driver of the graphics cards prepares itself. If OctoductAI says that `llama-server` finds no graphics card, your llama.cpp is built for the processor alone: install one that is built for the cards.
 
 The question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
 

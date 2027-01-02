@@ -49,7 +49,7 @@ How the folders are organized:
 Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, the functions that do its jobs, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
-- its two settings in `.env.example`, or three for an engine that the app starts itself (`started`);
+- its two settings in `.env.example`, which are others for an engine that the app starts itself (`started`);
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
 Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any, a default model in `.env.example` and a command in `cli/arguments.py`.
@@ -81,7 +81,7 @@ The folder of the instance holds `.env`, and on Windows the helpers, each in a f
 
 ## Settings
 
-Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. An engine that the app starts itself has `<PROVIDER>_PROGRAM`, `<PROVIDER>_LIBRARIES` and `<PROVIDER>_MODELS` instead: the program, a folder with libraries that it does not find by itself, and the folder of its models. Its `Endpoint` holds them as a `Program`, and gets its address and a key only for the job. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
+Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. An engine that the app starts itself has `<PROVIDER>_PROGRAM` and `<PROVIDER>_MODELS` instead: the program, and the folder of its models. Its `Endpoint` holds them as a `Program`, and gets its address and a key only for the job. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
 `DEFAULT_<KIND>_MODEL`, such as `DEFAULT_TEXT_MODEL`, names the model of a command that names none. Each kind has one, by the lists in `contract/provider.py`. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
 
@@ -160,6 +160,7 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **What is a model for ranking:** a GGUF file that has the tensor `cls.output.weight` and says `pooling_type` 4, or says nothing of that and has one class. A conversion without the tensor scores everything near zero. A file that ends before its last tensor begins is not whole. Files are found by their names’ end in the folder and all below it, and nothing is asked of a network.
 - **Before the cards are made ready** the program tells which cards it finds (`--list-devices`). One that finds none would run on the processor and not say so, so the job is refused.
 - **The program** listens on 127.0.0.1, on a port that was free a moment before, and takes only a request with the key that the job made for it. It gets the key in its surroundings, where other users cannot read it, and the texts in the request. It is given the path of the model and `--offline`, so it can fetch nothing.
+- **Its home** is the user’s, unlike that of a helper. The driver of the cards keeps there what it has compiled for them, and with an empty home it compiled that for each job anew: on two RTX 3060 with Vulkan a short ranking then took 29 s in place of 14. Of the variables the program still gets only those it needs.
 - **The cards:** all of the model has to fit on them. The length that it reads at once is the longest question and text in bytes, with room for what the model puts around them, up to 8,192 tokens: with Qwen3-Reranker 4B the full length takes twice the memory of a short one.
 - **Its end:** the program ends with the job, whatever ended that. Ctrl+C ends it at once. An app that is killed, or whose terminal closes, takes it along on Windows, where both are in one job object; on Linux a terminal that closes sends a signal, and only `kill -9` leaves it behind.
 - **Nothing is held between two jobs,** so `gpu` has nothing to look at or unload here. Other engines may run a `llama-server` of their own, which this one never touches.

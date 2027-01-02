@@ -263,9 +263,12 @@ Polecenie wypisuje wiersz na każdy tekst, od najlepszego: jego ocenę, jego mie
 
 Jak to przygotować:
 
-1. Zainstaluj [llama.cpp](https://github.com/ggml-org/llama.cpp), tak aby `llama-server` uruchamiał się w terminalu. Każdy inny `llama-server` też się nada, jeśli wpiszesz jego ścieżkę w ustawieniach jako `LLAMACPP_PROGRAM`. OctoductAI uruchamia go na czas zadania, tylko dla tego komputera, a potem kończy, więc nic nie zostaje w pamięci, a każde zadanie wczytuje model od nowa.
+1. Zainstaluj [llama.cpp](https://github.com/ggml-org/llama.cpp), a potem otwórz nowy terminal:
+   - Windows: `winget install ggml.llamacpp`
+   - Linux: `pixi global install llama.cpp`, przez [pixi](https://pixi.sh). Program pochodzi z conda-forge, gdzie jest budowany dla kart graficznych, z CUDA i z Vulkanem. Dokumentacja llama.cpp podaje [inne sposoby](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md).
 2. Pobierz model do rankingu w pliku GGUF, na przykład [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp). Program znajdzie go w zwykłym folderze Hugging Face albo w tym, który podasz w `LLAMACPP_MODELS`. Nazywa się tu tak jak jego plik. Niektórym przeróbkom brakuje części, która daje ocenę, i tych nie ma na liście.
-3. Jeśli OctoductAI mówi, że `llama-server` nie znajduje karty graficznej, brakuje mu bibliotek kart: podaj ich folder w `LLAMACPP_LIBRARIES`. Potrzebuje tego `llama-server`, który przychodzi z Unsloth Desktop, a ten folder to `torch\lib` wśród plików tej aplikacji.
+
+OctoductAI znajduje `llama-server`, program z llama.cpp, po nazwie. Uruchamia go na czas zadania, tylko dla tego komputera, a potem kończy, więc nic nie zostaje w pamięci, a każde zadanie wczytuje model od nowa. Pierwszy ranking trwa jakieś 15 sekund dłużej, bo przygotowuje się sterownik kart graficznych. Jeśli OctoductAI mówi, że `llama-server` nie znajduje karty graficznej, Twój llama.cpp jest zbudowany tylko dla procesora: zainstaluj taki, który jest zbudowany dla kart.
 
 Pytanie i jeden tekst mogą mieć razem około 8000 tokenów, czyli jakieś 5000 słów angielskich lub 2500 polskich, albo mniej, gdy model czyta mniej. Dłuższy tekst jest odrzucany, nigdy ucinany.
 
