@@ -1,7 +1,8 @@
 """The models of ComfyUI: the templates of its gallery that can run now, and the workflows of the user.
 
 ComfyUI has both itself, so nothing is asked elsewhere. One counts when it makes a file of a kind that has a
-command, every model file of what would run is on the disk, ComfyUI knows all its nodes, and none is paid.
+command, every model file of what would run is on the disk, ComfyUI knows all its nodes, and none is paid or
+saves a file.
 """
 
 import re
@@ -31,6 +32,12 @@ PAID = re.compile(r"partner|comfy\W*cloud|api\W*node", re.IGNORECASE)
 def is_paid(info: dict[str, Any]) -> bool:
     """Whether a node uses a paid service, by what ComfyUI says of it."""
     return bool(info.get("api_node")) or PAID.match(str(info.get("category", ""))) is not None
+
+
+def is_saving(info: dict[str, Any]) -> bool:
+    """Whether a node writes a file into ComfyUI's output folder, by what ComfyUI says of it."""
+    inputs = info.get("input", {})
+    return bool(info.get("output_node")) and any("filename_prefix" in part for part in inputs.values())
 
 
 def files_of(node: dict[str, Any], given: Iterable[object]) -> set[str]:
@@ -113,10 +120,15 @@ class Gallery:
             for kind, part in parts.items()
             if part.files
             and all(files[number] <= self.files for number in part.graph)
+            and not self.saves(part.graph)
             # The workflows of the user have the files that they load.
             and (name in self.own or not LOADS_OTHERS & {node["class_type"] for node in part.graph.values()})
         ]
         return Model(name, (*made, *self.needs(name, parts[made[0]].graph))) if made else None
+
+    def saves(self, graph: Graph) -> bool:
+        """Whether a node of a graph keeps something on its way to the result, such as a latent image."""
+        return any(is_saving(self.infos[node["class_type"]]) for node in graph.values())
 
     def lacking(self, graph: Graph) -> list[str]:
         """The model files of a graph that are not on the disk."""

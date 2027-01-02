@@ -139,7 +139,9 @@ def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Wor
     # The last look is at just what will run, whatever comfy-cli said.
     if any(is_paid(infos[node["class_type"]]) for node in ready.values()):
         raise EngineError(text("comfyui.paid", model=model))
-    # A switch that was set may bring in files that the template did without.
+    # A switch that was set may bring in a node that saves, and files that the template did without.
+    if gallery.saves(ready):
+        raise EngineError(text("comfyui.saves", model=model), Part.SETTING)
     if lacking := gallery.lacking(ready):
         raise EngineError(text("comfyui.lacking", files=", ".join(lacking)), Part.SETTING)
     job = Running(ready, branch, dict(zip(fields.pictures, prompt.files, strict=False)), seed)

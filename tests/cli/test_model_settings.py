@@ -146,6 +146,27 @@ def test_a_switch_that_is_set_changes_what_runs(working: ComfyUI, capsys: pytest
     assert order["prompt"]["2"]["inputs"]["clip"] == ["9", 0]
 
 
+def test_a_switch_that_brings_in_a_node_that_saves_is_refused(
+    working: ComfyUI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    graph = GRAPH | {
+        "6": node("Decode", samples=["9", 0]),
+        "8": node("SaveLatent", samples=["5", 0], filename_prefix="kept"),
+        "9": node("ComfySwitchNode", switch=["10", 0], on_true=["8", 0], on_false=["5", 0]),
+        "10": node("PrimitiveBoolean", value=False),
+    }
+    page = template(graph)
+    next(one for one in page["nodes"] if one["id"] == 10)["title"] = "Keep it"
+    saving = {**info("LATENT", samples="LATENT", filename_prefix="STRING"), "output_node": True}
+    known = {"ComfySwitchNode": info("*"), "PrimitiveBoolean": info("BOOLEAN", value="BOOLEAN")}
+    offer(working, graph, SaveLatent=saving, **known)
+    working.engine.answers["/templates/paint.json"] = page
+    assert main(["image", "a boat", "--set", "keep_it=yes"]) == 1
+    assert "would save more than the result" in capsys.readouterr().err
+    assert working.orders == []
+    assert main(["image", "a boat"]) == 0
+
+
 def test_the_files_that_comfyui_has_are_never_listed(
     working: ComfyUI, capsys: pytest.CaptureFixture[str]
 ) -> None:

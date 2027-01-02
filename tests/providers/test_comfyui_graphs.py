@@ -213,10 +213,30 @@ def test_the_style_of_a_song_is_the_prompt_and_its_words_are_not() -> None:
 
 @pytest.mark.usefixtures("comfy_cli")
 def test_a_template_that_works_from_a_sound_is_left_out(painter: ComfyUI) -> None:
-    infos = {"LoadAudio": info("AUDIO", audio="COMBO"), "SaveAudio": info("AUDIO", audio="AUDIO")}
+    infos = {"LoadAudio": info("AUDIO", audio="COMBO")}
+    infos |= dict.fromkeys(("SaveAudio", "PreviewAudio"), info("AUDIO", audio="AUDIO"))
     painter.engine.answers["/object_info"] = INFOS | infos
     loud = template({"1": node("LoadAudio", audio="voice.mp3"), "2": node("SaveAudio", audio=["1", 0])})
     painter.engine.answers["/templates/edit.json"] = loud
     painter.save(louder=loud)
     found = models(endpoint("comfyui", painter.engine))
     assert found == [Model("paint", (IMAGE,)), Model("workflows/louder", (AUDIO, WITHOUT_PROMPT))]
+
+
+def test_a_template_that_saves_on_its_way_is_left_out(painter: ComfyUI, comfy_cli: object) -> None:
+    assert comfy_cli
+    kept = {"8": node("SaveLatent", samples=["5", 0], filename_prefix="kept")}
+    switch = node("ComfySwitchNode", switch=False, on_false=["5", 0], on_true=["8", 0])
+    straight = PAINT | kept | {"6": node("Decode", samples=["8", 0])}
+    painter.engine.answers["/object_info"] = INFOS | {
+        "SaveLatent": {**info("LATENT", samples="LATENT", filename_prefix="STRING"), "output_node": True},
+        "ComfySwitchNode": info("*", switch="BOOLEAN", on_false="*", on_true="*"),
+    }
+    painter.save(
+        straight=template(straight),
+        # Nothing comes from the node that saves, so it does not run.
+        beside=template(PAINT | kept),
+        switched=template(PAINT | kept | {"6": node("Decode", samples=["9", 0]), "9": switch}),
+    )
+    own = [model.name for model in models(endpoint("comfyui", painter.engine))[2:]]
+    assert own == ["workflows/beside", "workflows/switched"]
