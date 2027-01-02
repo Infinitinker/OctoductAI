@@ -14,6 +14,7 @@ from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import gpu
 from octoductai.asking import waiting
+from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, JobError
 from octoductai.contract.provider import TEXT
@@ -352,8 +353,10 @@ def test_ctrl_c_stops_only_the_load_of_this_job(
     unsloth.answers |= {"/v1/load": load, "/v1/unload": unload}
     own = endpoint("unsloth", unsloth)
     interrupt(lambda: "/v1/load" in orders(unsloth))
+    told: list[str] = []
     with pytest.raises(KeyboardInterrupt), gpu.lock(CALLER):
-        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, CALLER)
+        gpu.prepare(own, "maker/plain-GGUF", [own], TEXT, Caller(told.append))
+    assert any("unsloth did not confirm the stop" in line for line in told) == (answer == 404)
     (_, loaded), (stopped, body) = unsloth.sent[-2:]
     assert stopped == "/v1/unload"
     assert body == {"model_path": loaded["model_path"], "cancel_load_request_id": loaded["load_request_id"]}

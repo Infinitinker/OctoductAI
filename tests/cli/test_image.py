@@ -18,6 +18,7 @@ from octoductai.__main__ import main
 from octoductai.cli import files
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui import comfy_cli as provider
+from octoductai.providers.comfyui import running
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.providers.comfyui.running import Running
 
@@ -444,6 +445,23 @@ def test_ctrl_c_stops_this_job_and_no_other(
     assert all(body == {"prompt_id": job["prompt_id"]} for body in stops)
     assert bool(stops) != bool(ahead)
     assert list(Path.cwd().iterdir()) == []
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_job_that_goes_on_after_a_stop_is_told(
+    painter: ComfyUI,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    interrupt: Callable[[Callable[[], bool]], None],
+) -> None:
+    monkeypatch.setattr(running, "STOP_SECONDS", 0.5)
+    painter.held = True
+    painter.engine.answers["/interrupt"] = {}
+    interrupt(lambda: bool(painter.orders))
+    assert main(["image", "Hi"]) == 130
+    _, told, _ = capsys.readouterr().err.splitlines()[-3:]
+    assert told.startswith("octoductai: comfyui did not confirm the stop, so it may still be at work")
+    assert painter.running == [painter.orders[0]["prompt_id"]]
 
 
 @pytest.mark.usefixtures("comfy_cli")

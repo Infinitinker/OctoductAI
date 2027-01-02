@@ -12,8 +12,9 @@ from functools import partial
 from threading import Event, Thread
 
 from octoductai.asking.http import unknown_answer
+from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import EngineError, StoppedError
+from octoductai.contract.errors import EngineError, NotRunningError, StoppedError
 from octoductai.texts import text
 
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
@@ -90,6 +91,24 @@ def ask_one[T](
     if isinstance(told, EngineError):
         raise told
     return told
+
+
+def call_off(endpoint: Endpoint, cancel: Callable[[Endpoint], None], seconds: float, caller: Caller) -> None:
+    """Have the engine stop what it was ordered to do, and tell the caller when it may go on all the same.
+
+    What ended the work comes out of it, so an error of the stop itself is told and not raised. One that does
+    not run any more has nothing to stop.
+    """
+    try:
+        ask_one(endpoint, cancel, None, seconds)
+    except NotRunningError:
+        return
+    except EngineError:
+        caller.tell(text("engine.not_stopped", provider=endpoint.provider))
+    except BaseException:
+        # A second Ctrl+C, which ends the wait for the stop.
+        caller.tell(text("engine.not_stopped", provider=endpoint.provider))
+        raise
 
 
 def as_it_comes[T](endpoint: Endpoint, source: Generator[T], stop: Event) -> Generator[T]:

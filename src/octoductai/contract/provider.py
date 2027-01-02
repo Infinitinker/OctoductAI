@@ -72,7 +72,7 @@ class Load:
     start: Callable[[Endpoint], None] = nothing
     """Ends when the model is loaded."""
     cancel: Callable[[Endpoint], None] = nothing
-    """Stops this load alone."""
+    """Stops this load alone, or raises when it may go on."""
 
 
 @dataclass(frozen=True)
@@ -83,7 +83,10 @@ class Work:
     made: Callable[[Endpoint], Made | None]
     """What it made, or None while it goes on."""
     cancel: Callable[[Endpoint], None]
-    """Stops this job alone, whether it waits, runs, or is on its way to the engine."""
+    """Stops this job alone, whether it waits, runs, or is on its way to the engine.
+
+    It raises when the job may go on.
+    """
 
 
 @dataclass(frozen=True)

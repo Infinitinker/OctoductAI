@@ -5,6 +5,7 @@ moment. The prompt goes to ComfyUI alone, and out of its list of past jobs once 
 """
 
 import time
+from contextlib import suppress
 from hashlib import sha256
 from threading import Event, Lock
 from typing import Any
@@ -145,9 +146,12 @@ class Running:
             else:
                 order(endpoint, "/interrupt", {"prompt_id": self.number})
             time.sleep(STEP_SECONDS)
-        # One that was over by then has left its files, with the prompt in them.
-        try:
+        if part or not self.answered.is_set():
+            raise EngineError(text("engine.timed_out", seconds=STOP_SECONDS))
+        # One that was over by then has left its files, with the prompt in them. What goes wrong here is no
+        # sign that the job goes on.
+        with suppress(EngineError):
             if past := self.past(endpoint):
                 self.take_all(endpoint, past)
-        finally:
+        with suppress(EngineError):
             self.forget(endpoint)

@@ -3,6 +3,7 @@
 import socket
 import time
 from collections.abc import Generator
+from contextlib import nullcontext
 from dataclasses import replace
 from threading import Event, Thread
 
@@ -10,10 +11,12 @@ import pytest
 from asked import endpoint, status
 from stand_in_engine import Engine, allow
 
-from octoductai.asking.waiting import as_it_comes, ask_each, ask_one
+from octoductai.asking import waiting
+from octoductai.asking.waiting import as_it_comes, ask_each, ask_one, call_off
 from octoductai.contract.answers import State
+from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import StoppedError
+from octoductai.contract.errors import EngineError, NotRunningError, StoppedError
 
 
 def test_an_engine_that_does_not_run_or_hangs_leaves_the_others_their_answers(
@@ -112,3 +115,38 @@ def test_an_answer_that_a_thread_still_waits_for_ends_with_it(ollama: Engine) ->
     assert not closed.is_set()
     go_on.set()
     assert closed.wait(20)
+
+
+@pytest.mark.parametrize(
+    ("ending", "raised", "told"),
+    [
+        (None, False, False),
+        (NotRunningError("gone"), False, False),
+        (EngineError("no"), False, True),
+        (KeyboardInterrupt(), True, True),
+    ],
+)
+def test_a_stop_that_is_not_confirmed_is_told(
+    ollama: Engine, monkeypatch: pytest.MonkeyPatch, ending: BaseException | None, *, raised: bool, told: bool
+) -> None:
+    def ended(*_: object) -> None:
+        if ending:
+            raise ending
+
+    monkeypatch.setattr(waiting, "ask_one", ended)
+    heard: list[str] = []
+    with pytest.raises(KeyboardInterrupt) if raised else nullcontext():
+        call_off(endpoint("ollama", ollama), lambda _: None, 1, Caller(heard.append))
+    assert ["ollama did not confirm the stop" in line for line in heard] == [True] * told
+
+
+def test_a_stop_that_takes_too_long_is_told(ollama: Engine) -> None:
+    heard: list[str] = []
+    release = Event()
+
+    def slow(_: Endpoint) -> None:
+        release.wait(10)
+
+    call_off(endpoint("ollama", ollama), slow, 0.3, Caller(heard.append))
+    release.set()
+    assert len(heard) == 1

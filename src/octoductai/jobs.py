@@ -3,12 +3,12 @@
 import json
 import time
 from collections.abc import Callable, Generator, Iterator, Sequence
-from contextlib import closing, contextmanager, nullcontext, suppress
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from octoductai import costs, gpu
-from octoductai.asking.waiting import as_it_comes, ask_one
+from octoductai.asking.waiting import as_it_comes, ask_one, call_off
 from octoductai.contract.answers import End, Made, Model, Price
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
@@ -289,7 +289,6 @@ def finish(endpoint: Endpoint, work: Work, caller: Caller) -> Made:
     except BaseException as error:
         if not isinstance(error, EngineError):
             caller.tell(text("job.stopping", provider=endpoint.provider))
-        with suppress(EngineError):
-            ask_one(endpoint, work.cancel, None, CANCEL_SECONDS)
+        call_off(endpoint, work.cancel, CANCEL_SECONDS, caller)
         raise
     return made

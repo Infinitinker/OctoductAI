@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 import psutil
 from filelock import FileLock, Timeout
 
-from octoductai.asking.waiting import ask_each, ask_one
+from octoductai.asking.waiting import ask_each, ask_one, call_off
 from octoductai.contract.answers import Cards
 from octoductai.contract.caller import Caller
 from octoductai.contract.endpoint import Endpoint
@@ -103,16 +103,15 @@ def load(
     model: str,
     kind: str,
     order: Callable[[Endpoint, str, str], Load],
-    stop: Event,
+    caller: Caller,
 ) -> None:
     """Load the model as its engine says to. Whatever ends the wait, Ctrl+C too, stops the load."""
-    ordered = ask_one(endpoint, lambda engine: order(engine, model, kind), stop)
+    ordered = ask_one(endpoint, lambda engine: order(engine, model, kind), caller.stop)
     check_memory(ordered.memory)
     try:
-        ask_one(endpoint, ordered.start, stop)
+        ask_one(endpoint, ordered.start, caller.stop)
     except BaseException:
-        with suppress(EngineError):
-            ask_one(endpoint, ordered.cancel, None, CANCEL_SECONDS)
+        call_off(endpoint, ordered.cancel, CANCEL_SECONDS, caller)
         raise
 
 
@@ -154,4 +153,4 @@ def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], kind: s
         return
     caller.tell(text("gpu.loading", model=model))
     if order:
-        load(endpoint, model, kind, order, caller.stop)
+        load(endpoint, model, kind, order, caller)

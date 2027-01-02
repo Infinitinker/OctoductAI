@@ -149,6 +149,7 @@
     "http_error": "answered with HTTP error {code}. Check its address in `{addresses}`, or try again later",
     "unknown_answer": "gave an answer that cannot be read. Check that its address in `{addresses}` is the right one",
     "working": "is at work on something else, which is left alone. Try again when it is done",
+    "not_stopped": "{provider} did not confirm the stop, so it may still be at work on this job. Look at it, and stop it there if it is",
     "decisions_off": "does not take decisions. Turn its Decision API on in the app, under Settings > API",
     "not_loaded": "has another model loaded than `{model}`, or none. Load it in the app, whose log says why if it does not load",
     "no_file": "has this model in no single GGUF file, so its load could download something. Load it in the app, then try again",
