@@ -95,8 +95,8 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
     assert main(["models", "--provider", "openrouter"]) == 0
     said = capsys.readouterr()
     assert said.out.splitlines() == [
-        "openrouter:maker/reader:free  text, reads-pictures",
-        "openrouter:maker/writer       text",
+        "openrouter:maker/reader:free  text, reads-pictures, reads-videos, reads-sounds, reads-pdfs",
+        "openrouter:maker/writer       text, reads-pdfs",
         "openrouter:maker/vectors      embedding",
     ]
     assert said.err == "octoductai: asking cloud.example: the question leaves this computer\n"

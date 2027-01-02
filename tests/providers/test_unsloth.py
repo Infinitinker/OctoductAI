@@ -33,6 +33,16 @@ def test_unsloth(unsloth: Engine) -> None:
     assert {authorization for _, authorization in unsloth.asked} == {f"Bearer {LOCAL_KEY}"}
 
 
+def test_what_else_a_model_reads_is_told_of_the_loaded_one(unsloth: Engine) -> None:
+    unsloth.answers["/api/inference/status"] = {"has_audio_input": True, "has_video_input": True}
+    own = endpoint("unsloth", unsloth)
+    texts = [model for model in models(own) if TEXT in model.can]
+    assert texts == [
+        Model("maker/whole-GGUF", ("text", "reads-pictures", "reads-sounds", "reads-videos")),
+        Model("maker/plain-GGUF", ("text",)),
+    ]
+
+
 def test_a_text_model_has_the_name_that_status_shows_too(unsloth: Engine) -> None:
     own = endpoint("unsloth", unsloth)
     for name in ("maker/plain-GGUF", "maker/plain-GGUF:Q4"):

@@ -7,7 +7,7 @@ import pytest
 
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
-from octoductai.contract.prompts import PICTURE, SOUND, VIDEO, Prompt, WorkPrompt, kind_of
+from octoductai.contract.prompts import PDF, PICTURE, SOUND, VIDEO, Prompt, WorkPrompt, kind_of
 from octoductai.contract.provider import IMAGE
 from octoductai.costs import Limit
 
@@ -20,9 +20,10 @@ PNG = b"\x89PNG\r\n\x1a\n"
         (lambda: Prompt(" \n"), "the text is empty"),
         (lambda: Prompt("Hi", system=" "), "the text is empty"),
         (lambda: Prompt("half of a pair: \ud83d"), "not in UTF-8"),
-        (lambda: Prompt("Hi", images=[PNG, b"GIF89a"]), "no PNG, JPEG or WebP"),
+        (lambda: Prompt("Hi", files=[PNG, b"GIF89a"]), "no picture, sound, video or PDF"),
         (lambda: WorkPrompt(IMAGE, " "), "the text is empty"),
         (lambda: WorkPrompt(IMAGE, "a boat", [PNG, b""]), "no picture, video or sound"),
+        (lambda: WorkPrompt(IMAGE, "a boat", [b"%PDF-1.7"]), "no picture, video or sound"),
         (lambda: Question("wet", " "), "`wet` cannot be asked"),
         (lambda: Question("now", "What?", {"go": None}), "two or more different options"),
         (lambda: Question("now", "What?", {"go": None, "wait": None}, ["low", "high"]), "at most one"),
@@ -59,16 +60,24 @@ def test_it_is_refused_with_what_is_wrong(made: Callable[[], object], problem: s
         (b"\xff\xfb\x90", SOUND),
         (b"fLaC", SOUND),
         (b"OggS", SOUND),
-        (b"%PDF", None),
+        (b"%PDF-1.7", PDF),
+        (b"%!PS", None),
     ],
 )
 def test_a_file_is_known_by_how_it_begins(content: bytes, kind: str | None) -> None:
     assert kind_of(content) == kind
 
 
-def test_a_picture_goes_with_its_kind() -> None:
-    [_, message] = Prompt("Hi", "Be kind", [PNG]).messages()
+def test_each_file_goes_whole_and_by_its_kind() -> None:
+    files = [PNG, b"fLaC", b"\x1a\x45\xdf\xa3", b"%PDF-"]
+    [_, message] = Prompt("Hi", "Be kind", files).messages()
     assert message["content"] == [
         {"type": "text", "text": "Hi"},
         {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}},
+        {"type": "input_audio", "input_audio": {"data": "ZkxhQw==", "format": "flac"}},
+        {"type": "video_url", "video_url": {"url": "data:video/webm;base64,GkXfow=="}},
+        {
+            "type": "file",
+            "file": {"filename": "file.pdf", "file_data": "data:application/pdf;base64,JVBERi0="},
+        },
     ]

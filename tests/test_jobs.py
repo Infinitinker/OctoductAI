@@ -122,14 +122,55 @@ def test_a_model_that_cannot_run_here_is_never_asked_for(
     assert chats(chatting) == []
 
 
-def test_a_model_that_reads_no_pictures_gets_none(
-    cloud: Engine, capsys: pytest.CaptureFixture[str], tmp_path: Path
+@pytest.mark.parametrize(
+    ("content", "kind", "word"),
+    [
+        (b"\xff\xd8\xff rest", "picture", "reads-pictures"),
+        (b"RIFF\0\0\0\0WAVEfmt ", "sound", "reads-sounds"),
+        (b"\0\0\0\x20ftypisom", "video", "reads-videos"),
+    ],
+)
+def test_a_model_gets_no_file_of_a_kind_that_it_does_not_read(  # noqa: PLR0913, PLR0917 - a table and its fixtures
+    cloud: Engine, capsys: pytest.CaptureFixture[str], tmp_path: Path, content: bytes, kind: str, word: str
 ) -> None:
-    (tmp_path / "a.jpg").write_bytes(b"\xff\xd8\xff rest")
-    options = ["--input", str(tmp_path / "a.jpg"), "--no-cap"]
+    (tmp_path / "a").write_bytes(content)
+    options = ["--input", str(tmp_path / "a"), "--no-cap"]
     assert main(["text", "Hi", "--model", "openrouter:maker/writer", *options]) == 1
-    assert "does not read pictures" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert f"with the model `maker/writer`: {kind}." in said
+    assert f"that the list shows with `{word}`" in said
     assert chats(cloud) == []
+    assert main(["text", "Hi", "--model", "openrouter:maker/reader:free", *options]) == 0
+
+
+def test_a_sound_goes_only_in_a_form_that_the_engine_takes(
+    chatting: Engine, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    chatting.answers["/api/tags"] = {
+        "models": [{"name": "small:latest", "capabilities": ["completion", "audio"]}]
+    }
+    (tmp_path / "a.flac").write_bytes(b"fLaC")
+    (tmp_path / "a.wav").write_bytes(b"RIFF\0\0\0\0WAVE")
+    command = ["text", "Hi", "--model", "ollama:small", "--input"]
+    assert main([*command, str(tmp_path / "a.flac")]) == 1
+    assert "only in certain forms: sound as WAV" in capsys.readouterr().err
+    assert chats(chatting) == []
+    assert main([*command, str(tmp_path / "a.wav")]) == 0
+
+
+@pytest.mark.parametrize(
+    ("model", "engine"), [("maker/reader:free", "native"), ("maker/writer", "cloudflare-ai")]
+)
+def test_who_reads_a_pdf_is_named_so_that_none_has_a_price_of_its_own(
+    cloud: Engine, tmp_path: Path, model: str, engine: str
+) -> None:
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7")
+    command = ["text", "Hi", "--model", f"openrouter:{model}"]
+    assert main([*command, "--input", str(tmp_path / "a.pdf"), "--no-cap"]) == 0
+    assert main([*command, "--no-cap"]) == 0
+    [with_it, without] = chats(cloud)
+    assert with_it["plugins"] == [{"id": "file-parser", "pdf": {"engine": engine}}]
+    assert "plugins" not in without
 
 
 def test_a_paid_job_tells_its_price_before_and_its_cost_after(
@@ -495,7 +536,7 @@ def test_an_answer_of_another_form_is_no_decision(
             ["decision", "a", "--choice", "b", "--option", "c=1", "--option", "c=2", "--option", "d"],
             "cannot be",
         ),
-        (["text", "Hi", "--model", "ollama:small", "--input", "a.txt"], "not a PNG, JPEG or WebP"),
+        (["text", "Hi", "--model", "ollama:small", "--input", "a.txt"], "is none that a text model reads"),
         (["decision", "a", "--yes-no", " "], "cannot be asked"),
         (["decision", "a", "--yes-no", "b", "--option", "c"], "`--option` goes with"),
         (["decision", "a", "--choice", "b", "--option", "c"], "cannot be asked"),

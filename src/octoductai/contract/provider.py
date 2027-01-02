@@ -4,7 +4,7 @@ A provider's module ends with one `Provider`, and the list in `providers` names 
 contract and never the name of a provider, so a new one changes nothing else.
 """
 
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
 from operator import eq
 from threading import Event
@@ -14,7 +14,7 @@ from octoductai.contract.answers import Cards, End, Made, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.model_settings import Setting
-from octoductai.contract.prompts import PICTURE, SOUND, VIDEO, WorkPrompt
+from octoductai.contract.prompts import FORMS, PDF, PICTURE, SOUND, VIDEO, WorkPrompt
 
 # The kinds of result, each by the name of its command.
 TEXT = "text"
@@ -36,8 +36,8 @@ RANKING = "ranking"
 # made from, so its name is in `prompts`.
 FILES = {IMAGE: ".png", AUDIO: ".flac", SPEECH: ".wav", VIDEO: ".mp4", SHAPE: ".glb"}
 KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT, EMBEDDING, RANKING)
-# What a model that answers with text can do besides.
-READS_PICTURES = "reads-pictures"
+# What a model that answers with text reads besides the prompt: files of this kind.
+READS = {PICTURE: "reads-pictures", VIDEO: "reads-videos", SOUND: "reads-sounds", PDF: "reads-pdfs"}
 # What a model works from besides the prompt, or in its place: a file of this kind.
 FROM = {PICTURE: "from-a-picture", VIDEO: "from-a-video", SOUND: "from-a-sound"}
 WITHOUT_PROMPT = "without-a-prompt"
@@ -135,6 +135,8 @@ class Provider:
     """The job that makes a result of any other kind, checked as far as it can be before it begins."""
     settings: Callable[[Endpoint, str, str, Event], list[Setting]] = lambda *_: []
     """What a model lets the user set for a kind, each with what it takes."""
+    forms: Callable[[str], Collection[str]] = FORMS.__getitem__
+    """The forms in which it takes a file of a kind, by their names in `prompts`, for any model."""
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps an answer to the price that the user was told."""
     cards: OnCards | None = None

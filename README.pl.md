@@ -24,8 +24,8 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D, czytać tekst na głos, spisywać, co ktoś mówi, tworzyć embeddingi albo układać teksty w ranking. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
-- **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, dźwięki, filmy lub pliki PDF, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D, czytać tekst na głos, spisywać, co ktoś mówi, tworzyć embeddingi albo układać teksty w ranking. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazem, nagraniem, filmem lub plikiem PDF, jeśli model czyta takie pliki, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Tworzy muzykę i dźwięki.** `audio` zleca ComfyUI piosenkę, utwór lub dźwięk według Twojego opisu.
@@ -114,18 +114,25 @@ Jeśli zamiast tekstu podasz `-`, polecenie odczyta go ze standardowego wejścia
 ```text
 octoductai text "Podaj trzy imiona dla kota" --system "Odpowiedz w jednym wierszu."
 octoductai text "Co jest na tym obrazie?" --input zdjecie.jpg
+octoductai text "O co prosi osoba, która dzwoni?" --input rozmowa.wav
 octoductai text - --max-tokens 500 < list.txt
 octoductai text "Cześć" --model openrouter:<model> --max-cost 0.02
 ```
 
-Trzeci przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai text - < list.txt"`.
+Czwarty przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai text - < list.txt"`.
 
 | Opcja | Co robi |
 |---|---|
 | `--system TEKST` | Daje modelowi wskazówki, które czyta przed promptem. |
-| `--input PLIK` | Dodaje obraz, jeśli model je czyta: PNG, JPEG lub WebP. Przy kilku obrazach powtórz tę opcję. |
+| `--input PLIK` | Dodaje plik, który model ma przeczytać: obraz, dźwięk, film lub PDF. Przy kilku plikach powtórz tę opcję. |
 | `--max-tokens N` | Ogranicza długość odpowiedzi w tokenach (kawałkach słów), razem z „myśleniem” modelu. Płatna odpowiedź ma limit 4096, jeśli nie podasz innego. |
 | `--max-cost DOLARY` | Ogranicza koszt zadania: do 0,10 dolara, jeśli nie podasz innej kwoty. |
+
+Przy każdym modelu `models` mówi, jakie pliki on czyta: `reads-pictures` (obrazy PNG, JPEG lub WebP), `reads-sounds` (dźwięki FLAC, WAV, MP3, M4A lub Ogg), `reads-videos` (filmy MP4, MOV, MKV lub WebM) i `reads-pdfs` (pliki PDF). Zadanie z innym plikiem nawet się nie zacznie. Wysyłany jest zawsze cały plik, nigdy jego adres. Co warto wiedzieć o poszczególnych usługach:
+
+- Ollama przyjmuje dźwięk tylko jako WAV.
+- Unsloth Desktop mówi, że model czyta dźwięki lub filmy, tylko wtedy, gdy ten model jest wczytany.
+- W OpenRouter plik PDF przyjmuje każdy model tekstowy: jeśli sam go nie czyta, OpenRouter najpierw zamienia plik na tekst, bez opłaty. Gdy dodasz plik, kosztu płatnego modelu nie da się poznać z góry, więc zadanie wymaga `--no-cap`.
 
 ### Decyzja
 

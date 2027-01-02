@@ -70,6 +70,8 @@ The concepts of this project alone. A shared term means something else here only
 | ranking | Texts in the order of how well they fit a question, each with its score. | reranking, search, sorting |
 | score | In a ranking, the number that says how well a text fits the question; what it means depends on the model. In a decision, one of the kinds of question. | relevance, similarity |
 | file to work from | A picture, a video or a sound that a model is given beside the prompt or in its place. | input, source, reference |
+| file to read | A picture, a sound, a video or a PDF that a text model is given beside the prompt. | attachment, upload |
+| form | How a file is written, such as PNG or WAV, known by how it begins and never by its name. | format, type, extension |
 | lyrics | The words of a song: a setting of its model, apart from the prompt, which is the style. | text |
 | setting of a model | What a model lets the user set for one job, such as `size` or `seed`, listed by its provider. “Settings” alone are the app’s own, in `.env`. | parameter, option (which is the command line’s) |
 | seed | The number that the chance in a job begins from: the same one gives the same result. | noise |

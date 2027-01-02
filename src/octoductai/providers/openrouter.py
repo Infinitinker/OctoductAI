@@ -1,5 +1,6 @@
 """OpenRouter: models for text and embeddings of many companies, in the cloud."""
 
+from collections.abc import Generator
 from decimal import Decimal, InvalidOperation
 from threading import Event
 from typing import Any
@@ -7,12 +8,12 @@ from typing import Any
 from octoductai.asking import client
 from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask
-from octoductai.contract.answers import Model, Price, State, dollars
+from octoductai.contract.answers import End, Model, Price, State, dollars
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.model_settings import Setting
-from octoductai.contract.prompts import WorkPrompt
-from octoductai.contract.provider import EMBEDDING, READS_PICTURES, TEXT, Provider, Work
+from octoductai.contract.prompts import PDF, PICTURE, SOUND, VIDEO, WorkPrompt
+from octoductai.contract.provider import EMBEDDING, READS, TEXT, Messages, Options, Provider, Work
 from octoductai.texts import text
 
 # What a token of the prompt and of the answer may be billed as.
@@ -22,9 +23,13 @@ COMPLETION_PRICES = ("completion", "internal_reasoning")
 CONDITIONS = {"min_prompt_tokens", "min_unit_index", "utc_days", "utc_end", "utc_start"}
 # The entries that are no price: a share taken off, and the other lists.
 NOT_PRICES = {"discount", "overrides"} | CONDITIONS
-# Prices outside the bound: no job sends sound, `costs` sees to pictures, and nobody can tell the searches.
+# Prices outside the bound: `costs` sees to the files of a prompt, and nobody can tell the searches.
 OUTSIDE = {"audio", "image", "image_token", "input_audio_cache", "web_search"}
 KNOWN = {*PROMPT_PRICES, *COMPLETION_PRICES, "request"} | OUTSIDE
+# What the list calls the kinds of file that a model reads.
+READ_AS = {"image": PICTURE, "video": VIDEO, "audio": SOUND}
+# What the list calls a PDF, for a model that reads one by itself.
+OWN_PDF = "file"
 
 
 def status(endpoint: Endpoint) -> State:
@@ -52,12 +57,17 @@ def price(listed: dict[str, Any]) -> Price | None:
     return Price(highest(*PROMPT_PRICES), highest(*COMPLETION_PRICES), highest("request"), free=not costly)
 
 
+def abilities(reads: list[str]) -> tuple[str, ...]:
+    """What a text model can do. The service makes a text of a PDF for one that does not read it."""
+    return (TEXT, *(READS[kind] for name, kind in READ_AS.items() if name in reads), READS[PDF])
+
+
 def text_models(endpoint: Endpoint) -> list[Model]:
     listed = ask(endpoint, "/v1/models")["data"]
     return [
         Model(
             model["id"],
-            (TEXT, READS_PICTURES) if "image" in kinds["input_modalities"] else (TEXT,),
+            abilities(kinds["input_modalities"]),
             price(model.get("pricing")),
         )
         for model in listed
@@ -101,6 +111,23 @@ def limits(most: Price) -> dict[str, object]:
     return {"provider": most_told}
 
 
+def has_pdf(messages: Messages) -> bool:
+    parts = [part for message in messages if isinstance(part := message["content"], list)]
+    return any(one["type"] == "file" for part in parts for one in part)
+
+
+def answer(
+    endpoint: Endpoint, model: str, messages: Messages, options: Options, stop: Event
+) -> Generator[str | End]:
+    """The answer. What reads a PDF is named: unnamed, it would be a reader with a price of its own."""
+    if has_pdf(messages):
+        listed = ask(endpoint, "/v1/models")["data"]
+        own = any(one["id"] == model and OWN_PDF in one["architecture"]["input_modalities"] for one in listed)
+        reader = {"id": "file-parser", "pdf": {"engine": "native" if own else "cloudflare-ai"}}
+        options = {**options, "plugins": [reader]}
+    yield from client.answer(endpoint, model, messages, options, stop)
+
+
 def make(endpoint: Endpoint, name: str, prompt: WorkPrompt, _: Event) -> Work:
     """Held to the price that the list has now."""
     model = find(endpoint, name, EMBEDDING)
@@ -109,6 +136,4 @@ def make(endpoint: Endpoint, name: str, prompt: WorkPrompt, _: Event) -> Work:
     return embeddings(name, prompt, limits(model.price) if model.price else {})
 
 
-PROVIDER = Provider(
-    "openrouter", status, models, find, client.answer, make=make, settings=settings, limits=limits
-)
+PROVIDER = Provider("openrouter", status, models, find, answer, make=make, settings=settings, limits=limits)

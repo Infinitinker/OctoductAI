@@ -11,6 +11,7 @@ from octoductai.texts import text
 PICTURE = "picture"
 VIDEO = "video"
 SOUND = "sound"
+PDF = "PDF"
 # The kinds of file that models read, and how each of their forms begins.
 FORMS = {
     PICTURE: {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEBP"},
@@ -23,7 +24,10 @@ FORMS = {
         "m4a": rb"....ftypM4[AB]",
         "ogg": rb"OggS",
     },
+    PDF: {"pdf": rb"%PDF-"},
 }
+# Those that a result other than an answer is made from.
+MATERIAL = (PICTURE, VIDEO, SOUND)
 # What stands before the kind of a track in an MP4.
 TRACK = b"hdlr" + bytes(8)
 
@@ -55,13 +59,31 @@ def kind_of(content: bytes) -> str | None:
     return next((kind for kind in FORMS if form_of(content, kind)), None)
 
 
+def by_kind(files: Sequence[bytes]) -> dict[str, list[bytes]]:
+    """The files of each kind, in the order they were given."""
+    return {kind: [one for one in files if kind_of(one) == kind] for kind in FORMS}
+
+
+def in_chat(content: bytes) -> dict[str, object]:
+    """The file as a part of a message of the chats: whole, and never an address for an engine to fetch."""
+    coded = b64encode(content).decode()
+    if form := form_of(content, SOUND):
+        return {"type": "input_audio", "input_audio": {"data": coded, "format": form}}
+    if form := form_of(content, VIDEO):
+        return {"type": "video_url", "video_url": {"url": f"data:video/{form};base64,{coded}"}}
+    if form := form_of(content, PICTURE):
+        return {"type": "image_url", "image_url": {"url": f"data:image/{form};base64,{coded}"}}
+    address = f"data:application/pdf;base64,{coded}"
+    return {"type": "file", "file": {"filename": "file.pdf", "file_data": address}}
+
+
 @dataclass(frozen=True)
 class Prompt:
-    """What a text model is given: the text, instructions, and pictures, each the whole of its file."""
+    """What a text model is given: the text, instructions, and files to read, each the whole of one."""
 
     text: str
     system: str = ""
-    images: Sequence[bytes] = ()
+    files: Sequence[bytes] = ()
     settings: Mapping[str, str] = field(default_factory=dict)
     """As in `WorkPrompt`."""
 
@@ -70,17 +92,13 @@ class Prompt:
         check_text(self.text)
         if self.system:
             check_text(self.system)
-        if not all(form_of(image, PICTURE) for image in self.images):
-            raise WrongInputError(text("given.no_picture"))
+        if not all(map(kind_of, self.files)):
+            raise WrongInputError(text("given.no_readable_file"))
 
     def messages(self) -> list[dict[str, object]]:
-        """The prompt in the form of the chats, with each picture in an address of its own."""
-        addresses = [
-            f"data:image/{form_of(image, PICTURE)};base64,{b64encode(image).decode()}"
-            for image in self.images
-        ]
-        pictures = [{"type": "image_url", "image_url": {"url": address}} for address in addresses]
-        content = [{"type": "text", "text": self.text}, *pictures] if pictures else self.text
+        """The prompt in the form of the chats, with its files after the text."""
+        files = [in_chat(one) for one in self.files]
+        content = [{"type": "text", "text": self.text}, *files] if files else self.text
         sent: list[dict[str, object]] = [{"role": "user", "content": content}]
         return [{"role": "system", "content": self.system}, *sent] if self.system else sent
 
@@ -106,13 +124,9 @@ class WorkPrompt:
         """Hold it to what a model can read."""
         for one in self.texts:
             check_text(one)
-        if not all(map(kind_of, self.files)):
+        if not all(kind_of(one) in MATERIAL for one in self.files):
             raise WrongInputError(text("given.no_known_file"))
 
     @property
     def texts(self) -> list[str]:
         return [self.text, *self.more] if self.text or self.more else []
-
-    def by_kind(self) -> dict[str, list[bytes]]:
-        """The files of each kind, in the order they were given."""
-        return {kind: [one for one in self.files if kind_of(one) == kind] for kind in FORMS}

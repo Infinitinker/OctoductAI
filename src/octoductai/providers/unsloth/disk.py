@@ -7,12 +7,12 @@ from octoductai.asking.http import ask
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.prompts import SOUND
+from octoductai.contract.prompts import PICTURE, SOUND, VIDEO
 from octoductai.contract.provider import (
     DECISION,
     EMBEDDING,
     FROM,
-    READS_PICTURES,
+    READS,
     SPEECH,
     TEXT,
     TRANSCRIPT,
@@ -26,6 +26,20 @@ def full_name(listed: dict[str, Any]) -> str:
     name: str = listed["id"]
     quant = f":{listed['quant']}" if listed.get("quant") else ""
     return name.removesuffix(quant) + quant
+
+
+def readable(endpoint: Endpoint, models: list[dict[str, Any]]) -> dict[str, tuple[str, ...]]:
+    """What each text model reads besides a prompt, by its name in the list.
+
+    The app tells that it reads sounds and videos only of the model that it has loaded.
+    """
+    told = ask(endpoint, "/api/inference/status") if any(one["loaded"] for one in models) else {}
+    of_loaded = {SOUND: told.get("has_audio_input"), VIDEO: told.get("has_video_input")}
+    found = {}
+    for model in models:
+        reads = {PICTURE: model["capabilities"].get("vision"), **(of_loaded if model["loaded"] else {})}
+        found[model["id"]] = tuple(READS[kind] for kind, does in reads.items() if does)
+    return found
 
 
 def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
@@ -44,8 +58,8 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
         for model in listed
         if "loaded" in model and "capabilities" in model and model["id"] not in in_part
     ]
-    can = [(TEXT, READS_PICTURES) if model["capabilities"].get("vision") else (TEXT,) for model in kept]
-    return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
+    reads = readable(endpoint, kept)
+    return [(full_name(model), Model(model["id"], (TEXT, *reads[model["id"]]))) for model in kept]
 
 
 TRANSCRIBERS = "/api/inference/audio/stt/status"

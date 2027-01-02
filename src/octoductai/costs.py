@@ -39,7 +39,7 @@ def money(dollars: Decimal) -> str:
 def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, bounded: bool) -> int | None:
     """Say what the job may cost, or refuse it; gives the answer's limit in tokens, None for no limit.
 
-    `bounded` is whether the prompt's bytes tell of all its tokens: those of a picture they do not.
+    `bounded` is whether the prompt's bytes tell of all its tokens: those of a file they do not.
     """
     if price and price.free:
         return limit.tokens

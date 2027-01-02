@@ -15,13 +15,13 @@ from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
 from octoductai.contract.model_settings import Setting, taken
-from octoductai.contract.prompts import Prompt, WorkPrompt, check_text
+from octoductai.contract.prompts import MATERIAL, Prompt, WorkPrompt, by_kind, check_text, form_of
 from octoductai.contract.provider import (
     DECISION,
     FROM,
     OWN,
     OWN_PROMPT,
-    READS_PICTURES,
+    READS,
     TEXT,
     WITHOUT_PROMPT,
     Work,
@@ -165,8 +165,11 @@ def answer(
     with errors_of(where.endpoint):
         where, model = find(where, TEXT, caller)
         endpoint = where.endpoint
-        if prompt.images and READS_PICTURES not in model.can:
-            raise EngineError(text("job.no_images", model=model.name), Part.MODELS)
+        for kind, files in by_kind(prompt.files).items():
+            if files and READS[kind] not in model.can:
+                said = text("job.cannot_read", model=model.name, kind=kind, needs=READS[kind])
+                raise EngineError(said, Part.INPUT, Part.MODELS)
+        check_forms(endpoint, prompt.files)
         provider = provider_of(endpoint)
         options: dict[str, object] = {}
         if prompt.settings:
@@ -176,7 +179,7 @@ def answer(
             options |= taken(known, prompt.settings)
         messages = prompt.messages()
         sent = json.dumps(messages, ensure_ascii=False).encode()
-        tokens = costs.allow(model.price, sent, limit, caller, bounded=not prompt.images)
+        tokens = costs.allow(model.price, sent, limit, caller, bounded=not prompt.files)
         options |= {"max_tokens": tokens} if tokens else {}
         if model.price:
             options |= provider.limits(model.price)
@@ -237,9 +240,20 @@ def decide(
         return Decisions(verdicts)
 
 
+def check_forms(endpoint: Endpoint, files: Sequence[bytes]) -> None:
+    """Refuse a file in a form that the provider does not take, though others do."""
+    takes = provider_of(endpoint).forms
+    for kind, given in by_kind(files).items():
+        if given and not {form_of(one, kind) for one in given} <= {*takes(kind)}:
+            forms = ", ".join(takes(kind)).upper()
+            raise EngineError(text("job.other_form", kind=kind, forms=forms), Part.INPUT)
+
+
 def check_given(model: Model, prompt: WorkPrompt) -> None:
     """Refuse a job that lacks what the model works from, or has what the model would leave aside."""
-    for kind, files in prompt.by_kind().items():
+    given = by_kind(prompt.files)
+    for kind in MATERIAL:
+        files = given[kind]
         if FROM[kind] in model.can and not files:
             raise EngineError(text("files.input_needed", model=model.name, kind=kind), Part.INPUT)
         if files and not {FROM[kind], OWN[kind]} & {*model.can}:
@@ -257,6 +271,7 @@ def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -
         where, model = find(where, prompt.kind, caller)
         endpoint = where.endpoint
         check_given(model, prompt)
+        check_forms(endpoint, prompt.files)
         sent = json.dumps(prompt.texts, ensure_ascii=False).encode()
         costs.allow(model.price, sent, limit, caller, bounded=not prompt.files)
         begin = provider_of(endpoint).make

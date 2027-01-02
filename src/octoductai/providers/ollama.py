@@ -1,6 +1,6 @@
 """Ollama: the app on a computer, which can pass work on to its cloud, and that cloud at ollama.com itself."""
 
-from collections.abc import Generator, Iterator, Sequence
+from collections.abc import Collection, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from threading import Event
@@ -14,11 +14,11 @@ from octoductai.contract.answers import FREE, Cards, End, Model, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.prompts import WorkPrompt
+from octoductai.contract.prompts import FORMS, PICTURE, SOUND, WorkPrompt
 from octoductai.contract.provider import (
     DECISION,
     EMBEDDING,
-    READS_PICTURES,
+    READS,
     TEXT,
     Messages,
     OnCards,
@@ -30,6 +30,10 @@ from octoductai.texts import text
 
 CLOUD = "ollama.com"
 KINDS = {TEXT: "completion", DECISION: "decision", EMBEDDING: "embedding"}
+# What Ollama calls a model that reads these files.
+READ_BY = {PICTURE: "vision", SOUND: "audio"}
+# The form of a sound that its documentation names; of a picture it takes every one.
+SOUNDS = ("wav",)
 
 
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
@@ -43,10 +47,15 @@ def status(endpoint: Endpoint) -> State:
 
 
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
-    """What the model can do here. For an embedding it gets no picture."""
+    """What the model can do here. For an embedding it gets no file."""
     said = model.get("capabilities") or ()
     kinds = [kind for kind, word in KINDS.items() if word in said]
-    return (*kinds, READS_PICTURES) if "vision" in said and kinds != [EMBEDDING] else tuple(kinds)
+    reads = [READS[file] for file, word in READ_BY.items() if word in said and kinds != [EMBEDDING]]
+    return (*kinds, *reads)
+
+
+def forms(kind: str) -> Collection[str]:
+    return SOUNDS if kind == SOUND else FORMS[kind]
 
 
 def passed_to(model: dict[str, Any]) -> str:
@@ -149,6 +158,7 @@ PROVIDER = Provider(
     decide=decide,
     make=make,
     settings=client.settings,
+    forms=forms,
     cards=OnCards(cards, unload),
     holds=same_model,
 )

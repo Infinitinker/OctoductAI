@@ -24,8 +24,8 @@ It is at its beginning: a way in for AI agents comes next.
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, make embeddings, or rank texts. A model that would have to be downloaded first is not listed.
-- **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, sounds, videos or PDFs, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, make embeddings, or rank texts. A model that would have to be downloaded first is not listed.
+- **Writes text.** `text` has a text model answer your prompt, with a picture, a recording, a video or a PDF if the model reads such files, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
@@ -114,18 +114,25 @@ With `-` in place of the text, they read it from standard input.
 ```text
 octoductai text "Give me three names for a cat" --system "Answer in one line."
 octoductai text "What is in this picture?" --input photo.jpg
+octoductai text "What does the caller ask for?" --input call.wav
 octoductai text - --max-tokens 500 < letter.txt
 octoductai text "Hello" --model openrouter:<model> --max-cost 0.02
 ```
 
-The third example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "octoductai text - < letter.txt"`.
+The fourth example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "octoductai text - < letter.txt"`.
 
 | Option | What it does |
 |---|---|
 | `--system TEXT` | Gives the model instructions before the prompt. |
-| `--input FILE` | Adds a picture, for a model that reads pictures: PNG, JPEG or WebP. Repeat it for more. |
+| `--input FILE` | Adds a file for the model to read: a picture, a sound, a video or a PDF. Repeat it for more. |
 | `--max-tokens N` | Sets the longest answer, with the model’s thinking. A paid answer has 4096 unless you say otherwise. |
 | `--max-cost DOLLARS` | Sets the most that the job may cost: $0.10 unless you say otherwise. |
+
+`models` says beside each model which files it reads: `reads-pictures` (PNG, JPEG or WebP), `reads-sounds` (FLAC, WAV, MP3, M4A or Ogg), `reads-videos` (MP4, MOV, MKV or WebM) and `reads-pdfs`. A job with any other file is refused before it begins. The file is sent whole, never as an address. What to know of each service:
+
+- Ollama takes a sound only as WAV.
+- Unsloth Desktop tells that a model reads sounds or videos only while that model is loaded.
+- At OpenRouter every text model takes a PDF: for one that reads none, OpenRouter makes a text of it first, at no price. With a file, what a paid model will cost cannot be known beforehand, so the job needs `--no-cap`.
 
 ### Decision
 

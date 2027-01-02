@@ -121,6 +121,7 @@ A request for work on this computer has no limit of time, since the model may st
 A job knows no terminal: whoever has it done gives it a `Caller`, one for each job, so that a program can have several at once.
 
 - **What is given:** a prompt, a question and a limit are checked as they are made, so none that is empty or of another form reaches an engine, whichever way it comes in. Reading files and standard input, and writing a picture, is the command line’s own.
+- **Files to read:** `READS` in `contract/provider.py` has a word for each kind of file that a text model may read, and a model’s `can` has the words of those it does. A provider that takes only some forms of a kind says so in its `forms`. Both are looked at before the job. `Prompt.messages` puts each file whole into the message, in the form that all the engines share, so a provider only says what its models take.
 - **Notices:** `tell` takes each line that is not the result, such as what the job may cost, what it waits for, unloads and loads, that it still runs after two minutes and after each two more, and that it leaves the computer. The command line puts them on standard error.
 - **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a text or a decision the connection is closed, which an engine takes as the end of the job. One that does not confirm the stop may go on with the job, and the caller is told so. The lock of the cards is freed once the engine is no longer at work, or the next job in line would be refused. An unloading that has begun is waited for, since it would go on without the lock. Closing the connection takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
 - **Errors:** a message of the core says what is wrong and what to do in words that hold for every way in, and carries the parts of the job that its advice is about (`Part`). The command line adds its own names for them: “Correct the size (`--size`)”. So a text below `cli/` never names an option.
@@ -208,7 +209,7 @@ OpenRouter lists what its models cost, and the app takes the highest price of ea
 
 - A job that could cost more than `--max-cost`, $0.10 unless given, is refused.
 - The request tells OpenRouter the highest prices, so a dearer host is never used, and a free model never runs on one that takes money.
-- A price nobody knows beforehand runs only with `--no-cap`: that of a router, of a model in Ollama’s cloud by either way, of a picture for a paid model, and one of a kind the app does not know, such as for pictures that a model makes.
+- A price nobody knows beforehand runs only with `--no-cap`: that of a router, of a model in Ollama’s cloud by either way, of a file that a paid model reads, and one of a kind the app does not know, such as for pictures that a model makes.
 - The cost told after the job is the one in the answer. An answer that broke off may have cost something too, and the app says so.
 
 What the bound does not hold: a model that searches the web by itself takes a price for each search.
@@ -217,16 +218,19 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 
 | Provider | `status` | `models` |
 |---|---|---|
-| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, and `vision` as pictures read. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
+| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, with `vision` as pictures read and `audio` as sounds. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
-| `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
+| `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest; what else the loaded one reads is in `/api/inference/status`. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
 | `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
-| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text. `/v1/embeddings/models` |
+| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text, and in `input_modalities` what each reads. `/v1/embeddings/models` |
 
 What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
+- Ollama’s documentation names WAV alone for a sound, and no video or PDF.
+- OpenRouter gives a PDF to a model that does not read one as a text, by a reader that costs money unless the request names the free one. So the request always names who reads it.
+- Unsloth Desktop leaves a PDF out of the message to a model here without a word, so none is sent.
 - Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.
 - Unsloth Desktop answers a request for a text that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.

@@ -46,6 +46,7 @@ UNSLOTH: dict[str, object] = {
     },
     "/api/inference/images/status": {"loaded": True, "repo_id": "maker/painter"},
     "/api/inference/video/status": {"loaded": False, "repo_id": None},
+    "/api/inference/status": {"has_audio_input": False, "has_video_input": False},
     "/v1/models": {
         "data": [
             {"id": "maker/whole-GGUF", "loaded": True, "capabilities": {"vision": True}},
@@ -97,7 +98,10 @@ OPENROUTER: dict[str, object] = {
         "data": [
             {
                 "id": "maker/reader:free",
-                "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
+                "architecture": {
+                    "input_modalities": ["text", "image", "audio", "video", "file"],
+                    "output_modalities": ["text"],
+                },
                 "pricing": {"prompt": "0", "completion": "0"},
             },
             {

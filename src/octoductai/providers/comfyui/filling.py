@@ -14,7 +14,7 @@ from octoductai.asking.http import ask
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
 from octoductai.contract.model_settings import SEED, SIZE, Setting, taken
-from octoductai.contract.prompts import WorkPrompt
+from octoductai.contract.prompts import MATERIAL, WorkPrompt, by_kind
 from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
@@ -159,8 +159,9 @@ def make(endpoint: Endpoint, model: str, prompt: WorkPrompt, stop: Event) -> Wor
     if not branch.files or (prompt.text and not fields.prompt):
         raise EngineError(text("comfyui.no_prompt", model=model))
     files: dict[str, bytes] = {}
-    for kind, given in prompt.by_kind().items():
-        places = fields.files[kind]
+    sorted_files = by_kind(prompt.files)
+    for kind in MATERIAL:
+        given, places = sorted_files[kind], fields.files[kind]
         if len(given) > len(places):
             raise EngineError(text("comfyui.fewer_files", kind=kind, most=len(places)), Part.INPUT)
         files |= zip(places, given, strict=False)

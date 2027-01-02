@@ -1,4 +1,4 @@
-"""What a command names, read in: texts, pictures and questions, from arguments, files or standard input."""
+"""What a command names, read in: texts, files and questions, from arguments, files or standard input."""
 
 import argparse
 import json
@@ -10,7 +10,7 @@ from typing import Any
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
 from octoductai.contract.model_settings import SEED, SIZE
-from octoductai.contract.prompts import PICTURE, SOUND, Prompt, WorkPrompt, check_text, form_of, kind_of
+from octoductai.contract.prompts import MATERIAL, SOUND, Prompt, WorkPrompt, check_text, kind_of
 from octoductai.costs import Limit
 from octoductai.texts import text
 
@@ -43,11 +43,11 @@ def text_of(given: str) -> str:
     return said
 
 
-def picture(path: Path) -> bytes:
-    """The whole of the picture's file."""
+def file_to_read(path: Path) -> bytes:
+    """The whole of a file of any kind that text models read."""
     content = read(path)
-    if not form_of(content, PICTURE):
-        raise WrongInputError(text("command.no_picture", path=path))
+    if not kind_of(content):
+        raise WrongInputError(text("command.no_readable_file", path=path))
     return content
 
 
@@ -55,15 +55,15 @@ def recording_of(args: argparse.Namespace) -> WorkPrompt:
     """What a transcript is made from: one sound, and the settings."""
     once(args.recording, *(value for _, value in args.set))
     content = read(args.recording)
-    if not form_of(content, SOUND):
+    if kind_of(content) != SOUND:
         raise WrongInputError(text("command.no_sound", path=args.recording))
     return WorkPrompt(args.command, files=[content], settings=settings_of(args.set))
 
 
 def file_to_work_from(path: Path) -> bytes:
-    """The whole of a file of any kind that models work from."""
+    """The whole of a file of any kind that other models work from."""
     content = read(path)
-    if not kind_of(content):
+    if kind_of(content) not in MATERIAL:
         raise WrongInputError(text("command.no_known_file", path=path))
     return content
 
@@ -85,8 +85,8 @@ def settings_of(given: Sequence[tuple[str, str]]) -> dict[str, str]:
 def prompt_of(args: argparse.Namespace) -> Prompt:
     once(args.prompt, args.system, *args.input, *(value for _, value in args.set))
     system = text_of(args.system) if args.system else ""
-    pictures = [picture(path) for path in args.input]
-    return Prompt(text_of(args.prompt), system, pictures, settings_of(args.set))
+    files = [file_to_read(path) for path in args.input]
+    return Prompt(text_of(args.prompt), system, files, settings_of(args.set))
 
 
 def work_prompt_of(args: argparse.Namespace) -> WorkPrompt:
