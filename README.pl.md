@@ -233,7 +233,7 @@ Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji Octodu
 Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz lub dźwięk. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
 
 **Co zostaje w ComfyUI po zadaniu?**
-Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje.
+Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje. Jeśli przerwiesz zadanie, gdy ComfyUI wczytuje duży model, może się ono skończyć za późno na to czyszczenie, a wtedy prompt zostaje na liście, dopóki ComfyUI się nie zamknie.
 
 **Ile kosztuje płatne zadanie?**
 Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy i dźwięki nic nie kosztują: powstają na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.

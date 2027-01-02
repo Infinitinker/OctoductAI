@@ -446,8 +446,13 @@ def test_a_job_that_fails_or_is_taken_away_is_said(
     painter: ComfyUI, capsys: pytest.CaptureFixture[str]
 ) -> None:
     painter.status = "error"
+    painter.file = WITH_WORDS
     assert main(["image", "Hi"]) == 1
     assert "could not do this job" in capsys.readouterr().err
+    # A picture from before the fault had the prompt in it.
+    [order], [kept] = painter.orders, painter.uploads
+    assert (kept["image"], kept["filename"]) == (PICTURE, "made.png")
+    assert painter.engine.answers[f"/history/{order['prompt_id']}"] == {}
     painter.engine.answers["/prompt"] = lambda body: {"prompt_id": body["prompt_id"]}
     history = painter.engine.answers
 

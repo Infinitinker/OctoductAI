@@ -133,7 +133,7 @@ A model of ComfyUI is a template of its gallery, or a workflow that the user sav
 
 Ctrl+C, and any error, stops this job alone: one that waits is taken out of the queue by its number, and one that runs is stopped with `/interrupt`, which names the number too. The app waits until the queue no longer has it.
 
-What is left behind: nothing in ComfyUI’s input and output folders. A picture goes there as a form that `httpx2` writes, which comes with `openai`: no name in it can break the form. The input picture and the finished file lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every PNG and FLAC, is taken out of both copies by `clean`, which refuses a file of any other form, and the job out of ComfyUI’s list of past ones. ComfyUI itself may keep the last job in its memory.
+What is left behind: nothing in ComfyUI’s input and output folders. A picture goes there as a form that `httpx2` writes, which comes with `openai`: no name in it can break the form. The input picture and the finished file lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every PNG and FLAC, is taken out of both copies by `clean`, which refuses a file of any other form, and the job out of ComfyUI’s list of past ones. A job that fails or is stopped is cleaned in the same way, unless ComfyUI takes longer than 20 s to stop it, as it can while it loads a model. ComfyUI itself may keep the last job in its memory.
 
 ### Helpers
 

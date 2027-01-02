@@ -231,7 +231,7 @@ Run `octoductai setup` and answer yes. The same helps after an update of Octoduc
 The list holds the templates of ComfyUI’s gallery and your own workflows that make an image or a sound. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
 
 **What stays in ComfyUI after a job?**
-Nothing in its input and output folders. The picture you gave with `--input` and the finished file stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it.
+Nothing in its input and output folders. The picture you gave with `--input` and the finished file stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it. If you stop a job while ComfyUI loads a large model, the job may end too late for that, and its prompt then stays in the list until ComfyUI ends.
 
 **What does a paid job cost?**
 The app shows the highest cost before the job and the real one after it. Images and sounds cost nothing: they are made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.

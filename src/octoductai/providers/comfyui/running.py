@@ -89,7 +89,7 @@ class Running:
         if not past:
             raise EngineError(text("comfyui.gone"))
         if past["status"]["status_str"] != "success":
-            self.forget(endpoint)
+            # Its cancel, which follows, cleans what it left.
             raise EngineError(text("comfyui.not_made"))
         files = self.take_all(endpoint, past)
         self.forget(endpoint)
@@ -102,7 +102,16 @@ class Running:
     def take_all(self, endpoint: Endpoint, past: dict[str, Any]) -> list[bytes]:
         outputs, name = past.get("outputs", {}), self.branch.takes
         files = [file for end in self.branch.files for file in outputs.get(end, {}).get(name, ())]
-        return [self.take(endpoint, file) for file in files]
+        taken, failed = [], None
+        for file in files:
+            # One that cannot be cleaned does not leave the others with their words.
+            try:
+                taken.append(self.take(endpoint, file))
+            except EngineError as error:
+                failed = error
+        if failed:
+            raise failed
+        return taken
 
     @staticmethod
     def take(endpoint: Endpoint, file: dict[str, str]) -> bytes:
