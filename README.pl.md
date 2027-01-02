@@ -193,7 +193,7 @@ octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-ggu
 octoductai speech - --output opowiadanie.wav < opowiadanie.txt
 ```
 
-Modele to te modele mowy, które pobierzesz w Unsloth Desktop. Głos jest ustawieniem modelu, a bez niego dostaniesz zwykły głos tego modelu. Aplikacja podaje głosy modelu tylko wtedy, gdy jest on wczytany, więc najpierw uruchom z nim zadanie, a potem `models` z jego nazwą: zobacz [Ustawienia modelu](#ustawienia-modelu). Kokoro nazywa głos według języka i płci: `af` to głos amerykański żeński, a `bm` brytyjski męski. Polskiego głosu nie ma. Model, który umie mówić głosem według opisu, ma ustawienie `instructions`, na przykład `--set "instructions=an old man with a deep, slow voice"`.
+Modele to te modele mowy, które pobierzesz w Unsloth Desktop. Model pobrany tylko w części też jest na liście, ale program odmówi, zanim cokolwiek się wczyta lub pobierze. Głos jest ustawieniem modelu, a bez niego dostaniesz zwykły głos tego modelu. Aplikacja podaje głosy modelu tylko wtedy, gdy jest on wczytany, więc najpierw uruchom z nim zadanie, a potem `models` z jego nazwą: zobacz [Ustawienia modelu](#ustawienia-modelu). Kokoro nazywa głos według języka i płci: `af` to głos amerykański żeński, a `bm` brytyjski męski. Polskiego głosu nie ma. Model, który umie mówić głosem według opisu, ma ustawienie `instructions`, na przykład `--set "instructions=an old man with a deep, slow voice"`.
 
 Głosu zrobionego z czyjegoś nagrania program nie oferuje, a modelu, który działa tylko w ten sposób, nie ma na liście.
 

@@ -193,7 +193,7 @@ octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-ggu
 octoductai speech - --output story.wav < story.txt
 ```
 
-The models are those for speech that you have downloaded in Unsloth Desktop. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. None of its voices is Polish. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
+The models are those for speech that you have downloaded in Unsloth Desktop. One that is there only in part is listed too, but it is refused before anything is loaded or downloaded. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. None of its voices is Polish. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
 
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
 
