@@ -193,7 +193,7 @@ octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-ggu
 octoductai speech - --output story.wav < story.txt
 ```
 
-The models are those for speech that you have downloaded in Unsloth Desktop. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
+The models are those for speech that you have downloaded in Unsloth Desktop. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. None of its voices is Polish. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
 
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
 
@@ -246,7 +246,7 @@ The model turns each text into a list of numbers, always of the same length. The
 
 The command prints a line for each text, in the order you gave them, with its numbers between spaces. With `--json` they are in `embeddings`, a list for each text. It takes `--max-cost`, as `text` does.
 
-Ollama refuses a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and in other languages sooner.
+Ollama refuses a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and of a Polish one after about 150.
 
 ### Settings of a model
 

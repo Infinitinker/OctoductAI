@@ -140,7 +140,7 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **The model** is loaded by the path of its file, like one for text. Before that the app is asked what a download of the model would fetch: anything but nothing, and the job is refused.
 - **Its voices** and what else can be set are told only while the model is loaded. So they are checked once it is, before the text goes out: the app would leave a voice that it does not know aside and take another.
 - **No copied voice:** what the app offers for copying a voice from a recording is left out of the settings, by what its description speaks of, and a model that can do nothing else is not listed.
-- **Nothing is kept:** the route is the one that the app’s own “read aloud” takes, which leaves no clip in its history. It gives a WAV without a word in it.
+- **Nothing is kept:** the route is the one that the app’s own “read aloud” takes, which leaves nothing in its history. It gives a WAV without a word in it.
 - **The name:** of a loaded model for speech the app tells only the first part, which many share. The whole name is the one whose file it calls resident.
 - **A transcript:** the request loads the model it names by itself, and would fetch one that is missing. So a model for that is listed, and found for a job, only when the app says that it is on the disk. The app does not say that it writes one: it lets it end before it unloads the model.
 - **The language** of a recording is a setting where the app tells no `auto` among the languages of the model. One that the model does not know the app would pass over, so it is refused here.
@@ -168,7 +168,7 @@ One heavy job at a time runs on this computer. A job takes the lock, or says tha
 
 1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One whose address takes no connection is not there. One that runs and does not tell, as when it refuses the key or breaks off, may be using the cards, so the job is refused as well.
 2. The other engines unload what they hold, and the app looks until nothing is held. ComfyUI, which does not tell all that it holds, is asked to free the cards whenever a model has to be loaded elsewhere. Unsloth Desktop, which loads one model for text or speech at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
-3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
+3. For a model for text or speech of Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request. Its other models load with the request itself.
 
 The model stays loaded when the job ends, so the next job on it starts at once. Whatever ends the wait for a load, Ctrl+C too, cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
 
