@@ -6,6 +6,7 @@ root after a change to the drawing: python tools/draw_icon.py
 
 import math
 from collections.abc import Sequence
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
@@ -23,7 +24,8 @@ type Layer = Image.Image
 
 PNG = Path("docs/images/icon.png")
 SAVED_SIZE = 256
-# The drawing is made larger than it is saved, which smooths its edges. The lengths below are in its pixels.
+# The drawing is made larger than it is saved, which smooths its edges. The lengths below are in its pixels,
+# those of the octopus before `fitted` gives it its size on the badge.
 SIZE = 1024
 MIDDLE = SIZE / 2
 
@@ -100,8 +102,11 @@ CURVE_STEPS = 70
 DISCS_A_STEP = 6
 SOLID = 150
 """A pixel with more alpha than this is part of the octopus; with less, it is the haze of the glow."""
+REACH = 430
+"""How far the octopus reaches from its middle: 86% of the radius of the badge."""
 SINK = 6
 """How far below the middle of the badge the octopus sits."""
+SEARCH_STEPS = 300
 
 
 class Place(NamedTuple):
@@ -162,6 +167,11 @@ def grown(mask: Mask, width: int) -> Mask:
 
 def weakened(mask: Mask, strength: float) -> Mask:
     return mask.point([int(value * strength) for value in range(256)])
+
+
+def above(mask: Mask, level: int) -> Mask:
+    """White where the mask is lighter than the level, and black elsewhere."""
+    return mask.point([255 * (value > level) for value in range(256)])
 
 
 def rows(mask: Mask) -> tuple[int, int]:
@@ -343,17 +353,47 @@ def octopus() -> Layer:
     return stacked(layers)
 
 
-def centered(layer: Layer) -> Layer:
-    """The layer moved so that what is drawn on it, without its haze, is in the middle of the badge."""
-    solid = layer.getchannel("A").point([255 * (value > SOLID) for value in range(256)])
-    left, top, right, bottom = solid.getbbox() or (0, 0, *layer.size)
-    moved = Image.new("RGBA", layer.size)
-    moved.paste(layer, (round(MIDDLE - (left + right) / 2), round(MIDDLE + SINK - (top + bottom) / 2)))
-    return moved
+def edges(layer: Layer) -> list[Point]:
+    """The first and the last solid point of each row, in the rows of the size at which the icon is saved."""
+    small = above(layer.getchannel("A"), SOLID).resize((SAVED_SIZE, SAVED_SIZE))
+    # A pixel there is solid when more than half of it is.
+    solid = above(small, 127)
+    unit = SIZE / SAVED_SIZE
+    points = []
+    for row in range(SAVED_SIZE):
+        box = solid.crop((0, row, SAVED_SIZE, row + 1)).getbbox()
+        if box:
+            points += [(x * unit, (row + 0.5) * unit) for x in (box[0] + 0.5, box[2] - 0.5)]
+    return points
+
+
+def smallest_circle(points: Sequence[Point]) -> tuple[Point, float]:
+    """The middle and the radius of the smallest circle around the points.
+
+    The middle moves toward the point farthest from it, by less each time, until it stands still.
+    """
+    middle = (MIDDLE, MIDDLE)
+    for step in range(SEARCH_STEPS):
+        farthest = max(points, key=partial(math.dist, middle))
+        middle = between(middle, farthest, 0.1 * 0.97**step)
+    return middle, max(math.dist(middle, point) for point in points)
+
+
+def fitted(layer: Layer) -> Layer:
+    """The drawing at its size and place on the badge.
+
+    The smallest circle around what is solid in it gets the radius `REACH`, and its middle comes to the middle
+    of the badge, `SINK` lower.
+    """
+    (x, y), radius = smallest_circle(edges(layer))
+    # Pillow asks where each pixel of the new picture comes from, so this is the way back.
+    back = radius / REACH
+    way = (back, 0, x - MIDDLE * back, 0, back, y - (MIDDLE + SINK) * back)
+    return layer.transform(layer.size, Image.Transform.AFFINE, way, Image.Resampling.BICUBIC)
 
 
 def draw_icon() -> Layer:
-    icon = Image.alpha_composite(badge(), centered(octopus()))
+    icon = Image.alpha_composite(badge(), fitted(octopus()))
     ImageDraw.Draw(icon).ellipse(BADGE, outline=RING, width=RING_WIDTH)
     icon.putalpha(ellipse(BADGE))
     return icon
