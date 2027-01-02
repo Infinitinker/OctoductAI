@@ -9,9 +9,11 @@ from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Model, Price, State, dollars
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
 from octoductai.contract.model_settings import Setting
 from octoductai.contract.prompts import WorkPrompt
 from octoductai.contract.provider import EMBEDDING, READS_PICTURES, TEXT, Provider, Work
+from octoductai.texts import text
 
 # What a token of the prompt and of the answer may be billed as.
 PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache_write_1h")
@@ -102,7 +104,9 @@ def limits(most: Price) -> dict[str, object]:
 def make(endpoint: Endpoint, name: str, prompt: WorkPrompt, _: Event) -> Work:
     """Held to the price that the list has now."""
     model = find(endpoint, name, EMBEDDING)
-    return embeddings(name, prompt, limits(model.price) if model and model.price else {})
+    if not model:
+        raise EngineError(text("job.no_host"))
+    return embeddings(name, prompt, limits(model.price) if model.price else {})
 
 
 PROVIDER = Provider(

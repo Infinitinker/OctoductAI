@@ -156,6 +156,12 @@ def test_a_paid_one_tells_its_price_first(openrouter: Engine, capsys: pytest.Cap
     said = capsys.readouterr().err
     assert "over the limit of $0.0001. Raise the limit, or name another model (`--max-cost`)" in said
     assert orders(openrouter, CLOUD) == []
+    # One that the service does not take costs nothing, so nothing is said of it.
+    openrouter.answers[CLOUD], answer = 429, openrouter.answers[CLOUD]
+    assert main(command) == 1
+    assert "what the job cost" not in capsys.readouterr().err
+    openrouter.sent.clear()
+    openrouter.answers[CLOUD] = answer
     assert main([*command, "--json"]) == 0
     done = capsys.readouterr()
     assert json.loads(done.out)["cost"] == 0.00002
@@ -171,3 +177,14 @@ def test_a_paid_one_tells_its_price_first(openrouter: Engine, capsys: pytest.Cap
             "provider": {"max_price": price, "require_parameters": True},
         }
     ]
+
+
+def test_a_model_that_is_gone_meanwhile_is_not_asked_for_at_any_price(
+    openrouter: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_settings(OPENROUTER_BASE_URLS="http://cloud.example/api", OPENROUTER_API_KEYS=CLOUD_KEY)
+    lists = iter([openrouter.answers["/api/v1/embeddings/models"]])
+    openrouter.answers["/api/v1/embeddings/models"] = lambda _: next(lists, {"data": []})
+    assert main(["embedding", "a boat", "--model", "openrouter:maker/vectors"]) == 1
+    assert "it is gone, down, or dearer than its list says" in capsys.readouterr().err
+    assert orders(openrouter, CLOUD) == []

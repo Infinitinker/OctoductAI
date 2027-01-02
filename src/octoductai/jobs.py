@@ -254,12 +254,17 @@ def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -
         begin = provider_of(endpoint).make
         work = ask_one(endpoint, lambda one: begin(one, model.name, prompt, caller.stop), caller.stop)
         with ready(where, model.name, prompt.kind, caller):
-            cost = None
+            # One that was stopped or broke off may cost too, unlike one that the service did not take.
+            billed, cost = True, None
             try:
                 made = finish(endpoint, work, caller)
                 cost = made.cost
+            except EngineError as error:
+                billed = isinstance(error, CutError)
+                raise
             finally:
-                costs.report(model.price, cost, caller)
+                if billed:
+                    costs.report(model.price, cost, caller)
             return made
 
 
