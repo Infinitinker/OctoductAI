@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Runs a chat or a decision on the model you choose, on this computer or in the cloud, makes images in ComfyUI, and shows which engines answer and which models you can run now.
+  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions and images.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@ English · [Polski](README.pl.md)
 
 You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all, for you and for the AI agents that work for you.
 
-It is at its beginning. Today it shows what runs, runs a chat or a decision on the model you choose, and makes images. A way in for AI agents comes next.
+It is at its beginning: more kinds of models and a way in for AI agents come next.
 
 ## What it does
 
@@ -30,15 +30,15 @@ It is at its beginning. Today it shows what runs, runs a chat or a decision on t
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
-- **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves the computer.
+- **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for images, is downloaded by `setup` if you agree.
 
 | Service | Its name in the commands | `status` | `models` | `chat` | `decide` | `image` |
 |---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), on this computer and in its cloud | `ollama` | yes | yes | yes | yes | no |
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no |
-| [ComfyUI](https://www.comfy.org), on this computer | `comfyui` | yes | yes | no | no | yes |
+| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no |
 
 ## Getting started
@@ -79,7 +79,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 
 | Option | What it does |
 |---|---|
-| `--provider NAME` | Asks this provider alone, also when it is not on this computer. |
+| `--provider NAME` | Asks this provider alone, also when it is not on your computer. |
 | `--endpoint N` | With `--provider`: asks only its address number N. |
 | `--json` | Prints the result as JSON, for programs. |
 
@@ -204,7 +204,7 @@ The list holds the templates of ComfyUI’s gallery that make an image from a pr
 Nothing in its input and output folders. The picture you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of the picture, where ComfyUI would write it.
 
 **What does a paid job cost?**
-The app shows the highest cost before the job and the real one after it. Images cost nothing: they are made on this computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+The app shows the highest cost before the job and the real one after it. Images cost nothing: they are made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.

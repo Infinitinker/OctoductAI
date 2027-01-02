@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
-  Prowadzi rozmowę lub podejmuje decyzję na wybranym przez Ciebie modelu, na tym komputerze lub w chmurze, tworzy obrazy w ComfyUI i pokazuje, które silniki odpowiadają i jakie modele możesz teraz uruchomić.
+  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji i obrazów.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich, dla Ciebie i dla agentów AI, które dla Ciebie pracują.
 
-To dopiero początek. Dziś program pokazuje, co działa, prowadzi rozmowę lub podejmuje decyzję na modelu, który wybierzesz, i tworzy obrazy. Następny będzie dostęp dla agentów AI.
+To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentów AI.
 
 ## Co robi
 
@@ -30,15 +30,15 @@ To dopiero początek. Dziś program pokazuje, co działa, prowadzi rozmowę lub 
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
-- **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza komputer.
+- **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do obrazów, pobiera `setup`, jeśli się zgodzisz.
 
 | Usługa | Nazwa w poleceniach | `status` | `models` | `chat` | `decide` | `image` |
 |---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), na tym komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie |
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie |
-| [ComfyUI](https://www.comfy.org), na tym komputerze | `comfyui` | tak | tak | nie | nie | tak |
+| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak |
 | [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie |
 
 ## Pierwsze kroki
@@ -79,7 +79,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 
 | Opcja | Co robi |
 |---|---|
-| `--provider NAZWA` | Pyta tylko tego dostawcę, także wtedy, gdy nie jest na tym komputerze. |
+| `--provider NAZWA` | Pyta tylko tego dostawcę, także wtedy, gdy nie jest na Twoim komputerze. |
 | `--endpoint N` | Razem z `--provider`: pyta tylko jego adres numer N. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
@@ -206,7 +206,7 @@ Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według promptu. 
 Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
 
 **Ile kosztuje płatne zadanie?**
-Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy nic nie kosztują: powstają na tym komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
+Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy nic nie kosztują: powstają na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
 
 **Pierwsze `models` trwa długo.**
 Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej. Po 30 sekundach `models` pokazuje to, co ma od pozostałych; spróbuj ponownie nieco później.
