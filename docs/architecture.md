@@ -171,17 +171,31 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **Unsloth Desktop** has one model for this in its settings, which the request loads, or fetches when it is missing. So it is listed, and found for a job, only when the app says that it is on the disk. It cuts a long text and does not tell. A loaded GGUF model for embeddings would answer in its place, so the name in the answer is compared.
 - **OpenRouter** has these models in a list of their own. A job is held to the price of that list, as one for a text is.
 
-### A ranking in llama.cpp
+### llama.cpp
 
-`providers/llamacpp` starts `llama-server` for a job and ends it after it. `gguf` reads what a model’s file says of itself, `rankers` finds the models for ranking, and `serving` is the job.
+`providers/llamacpp` starts `llama-server` for a job and ends it after it. `gguf` reads what a file says of itself, `files` finds the models and tells what each can do, `speech` holds what is known of each kind of speech model, and `serving` runs the program. The requests are those of the other engines, in `asking`.
 
-- **What is a model for ranking:** a GGUF file that has the tensor `cls.output.weight` and says `pooling_type` 4, or says nothing of that and has one class. A conversion without the tensor scores everything near zero. A file that ends before its last tensor begins is not whole. Files are found by their names’ end in the folder and all below it, and nothing is asked of a network.
-- **Before the cards are made ready** the program tells which cards it finds (`--list-devices`). One that finds none would run on the processor and not say so, so the job is refused.
-- **The program** listens on 127.0.0.1, on a port that was free a moment before, and takes only a request with the key that the job made for it. It gets the key in its surroundings, where other users cannot read it, and the texts in the request. It is given the path of the model and `--offline`, so it can fetch nothing.
+**What a model can do** its file says. A file of which that cannot be told is left out of the list. One that ends before its last tensor begins is not whole, and a model in several files needs all of them. Files are found by their names’ end in the folder and all below it, and nothing is asked of a network.
+
+| Kind | What the file has |
+|---|---|
+| ranking | the tensor `cls.output.weight`, and `pooling_type` 4, or nothing of that and one class. A conversion without the tensor scores everything near zero. |
+| embedding | `pooling_type` 1, 2 or 3 |
+| decision | a `decision.type` that `llama-server` knows |
+| text | a chat template, its words and its first layer, and nothing of the above. A helper that only guesses the next words of another model has no words of its own. |
+| transcript | as for text, with a projector that hears |
+| speech | a projector of a kind in `speech`, with a voice where the kind needs one. Kinds that make songs, or that only answer in a live connection, are not there. |
+
+- **A projector** is a file beside the model, with which it reads pictures and sounds or makes speech. Nothing in it names its model. So it is taken for the model’s only where all models beside it are the same one, in whatever quantization: in one version of a repository of Hugging Face, or in one folder. Of several it is the nearest to the model, then the largest.
+- **Videos,** and pictures in WebP, `llama-server` reads with `ffmpeg` and `ffprobe`, so a model is listed with them only when both are found.
+- **Before the program starts** the app asks it which cards it finds (`--list-devices`). One that finds none would run on the processor and not say so, so the job is refused. What of the model does not fit on the cards has to fit in the memory of the computer, with 4 GB to spare.
+- **The program** listens on 127.0.0.1, on a port that was free a moment before, and takes only a request with the key that the job made for it. It gets the key in its surroundings, where other users cannot read it, and the prompt in the request. It is given the paths of the files and `--offline`, so it can fetch nothing.
 - **Its home** is the user’s, unlike that of a helper. The driver of the cards keeps there what it has compiled for them, and with an empty home it compiled that for each job anew: on two RTX 3060 with Vulkan a short ranking then took 29 s in place of 14. Of the variables the program still gets only those it needs.
-- **The cards:** all of the model has to fit on them. The length that it reads at once is the longest question and text in bytes, with room for what the model puts around them, up to 8,192 tokens: with Qwen3-Reranker 4B the full length takes twice the memory of a short one.
-- **Its end:** the program ends with the job, whatever ended that. Ctrl+C ends it at once. An app that is killed, or whose terminal closes, takes it along on Windows, where both are in one job object; on Linux a terminal that closes sends a signal, and only `kill -9` leaves it behind.
-- **Nothing is held between two jobs,** so `gpu` has nothing to look at or unload here. Other engines may run a `llama-server` of their own, which this one never touches.
+- **The length:** for a ranking, an embedding and a decision the model reads all in one go, so it is the longest text in bytes, with room for what the model puts around it, up to 8,192 tokens, and all of the model has to fit on the cards. With Qwen3-Reranker 4B the full length takes twice the memory of a short one. For the other kinds the program finds by itself the length for which there is room, and how much of the model goes on the cards.
+- **A speech** is cut by the program without a word after some 40 seconds, unless the request names how long it may get. So it always does, by the length of the text.
+- **Its end:** the program ends with the job, whatever ended that: an error, Ctrl+C, or a reader who takes no more of an answer. It is ended itself and not only its connection, since one that is hard at work does not notice that. The lock is given back when it has ended. An app that is killed, or whose terminal closes, takes it along on Windows, where both are in one job object; on Linux a terminal that closes sends a signal, and only `kill -9` leaves it behind.
+- **Nothing is held between two jobs,** so `gpu` has nothing to unload here. Other engines may run a `llama-server` of their own, which this one never touches.
+- **Its age:** `llama-server` has a transcript since build b8784, a decision since b11253 and speech since b12238. An older one does not know the address, and the app says which build is needed.
 
 ### Helpers
 
@@ -229,7 +243,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 | `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision`, `embedding` or `speech`, with `vision` as pictures read and `audio` as sounds. A text model that reads sounds writes transcripts too. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest; what else the loaded one reads is in `/api/inference/status`. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
-| `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. |
+| `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. See [llama.cpp](#llamacpp) for what each can do. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
 | `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text, and in `input_modalities` what each reads. `/v1/embeddings/models` |
 

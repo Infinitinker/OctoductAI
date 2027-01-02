@@ -13,9 +13,11 @@ import pytest
 from settings_file import write_settings
 from stand_in_comfyui import ComfyUI, install_comfy_cli
 from stand_in_engine import COMFYUI, NOTHING_RUNS, OLLAMA, OPENROUTER, UNSLOTH, Engine, allow, running_engine
+from stand_in_llama import LlamaServer
 
 from octoductai import folders
 from octoductai.logs import log
+from octoductai.providers.llamacpp import serving
 
 
 @pytest.fixture(autouse=True)
@@ -82,6 +84,24 @@ def painter(comfyui: Engine) -> ComfyUI:
 def comfy_cli() -> Path:
     """comfy-cli is installed; gives the folder in which it notes each call."""
     return install_comfy_cli()
+
+
+@pytest.fixture
+def llama(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LlamaServer:
+    """llama.cpp is installed, with no model yet."""
+    folder = tmp_path / "server"
+    folder.mkdir()
+    found = LlamaServer(folder)
+    write_settings(**found.settings)
+    free_port = serving.free_port
+
+    def allowed_port() -> int:
+        port = free_port()
+        allow(port)
+        return port
+
+    monkeypatch.setattr(serving, "free_port", allowed_port)
+    return found
 
 
 @pytest.fixture

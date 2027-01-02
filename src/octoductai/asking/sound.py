@@ -6,6 +6,7 @@ from threading import Event
 from octoductai.asking import client
 from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.model_settings import SEED
 from octoductai.contract.prompts import SOUND, WorkPrompt, form_of
 from octoductai.contract.provider import Options, Work
 
@@ -42,9 +43,11 @@ def with_its_length(wav: bytes) -> bytes:
 def speech(model: str, prompt: WorkPrompt, values: Options) -> Work:
     """The text read aloud; `values` is what else goes with the request, such as the voice."""
     body = {"model": model, "input": prompt.text, "response_format": "wav", **values}
+    seed = values.get(SEED)
 
     def read_aloud(endpoint: Endpoint, stop: Event) -> Made:
-        return Made([with_its_length(client.post(endpoint, SPEECH_PATH, stop, body, gives=bytes))])
+        made = with_its_length(client.post(endpoint, SPEECH_PATH, stop, body, gives=bytes))
+        return Made([made], seed=seed if isinstance(seed, int) else None)
 
     return client.one_request(read_aloud)
 

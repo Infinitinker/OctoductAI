@@ -70,7 +70,9 @@ class Reader:
             self.at += dimensions * struct.calcsize("<Q") + struct.calcsize("<I")
             places[name] = self.number("Q")
         alignment = told.get("general.alignment", ALIGNMENT)
-        if not isinstance(alignment, int) or self.at + alignment + max(places.values()) >= len(self.content):
+        # The first of several files may have none of the tensors.
+        last = self.at + alignment + max(places.values()) if places and isinstance(alignment, int) else 0
+        if last >= len(self.content):
             return None
         return Described(told, frozenset(places))
 

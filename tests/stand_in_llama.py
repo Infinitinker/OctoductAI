@@ -1,14 +1,20 @@
 """A stand-in for `llama-server`: a program that answers as it does, and the file of a model for it."""
 
+import base64
 import json
 import struct
 import sys
 from pathlib import Path
 from typing import Any
 
+import psutil
+from stand_in_engine import Stream
+
+from octoductai import programs
+
 # Reads how to behave from `behavior.json` beside it, and notes there what it is given.
 SERVER = """
-import json, os, sys, time
+import base64, json, os, sys, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -27,22 +33,27 @@ if options == ["--list-devices"]:
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
-    def give(self, code, told):
+    def give(self, code, told, *parts):
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "text/event-stream" if parts else "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(told).encode())
+        for part in parts or [json.dumps(told).encode()]:
+            self.wfile.write(part)
     def do_GET(self):
         self.give(200 if behavior["loads"] else 503, {})
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        sent = self.rfile.read(int(self.headers["Content-Length"]))
+        is_json = self.headers["Content-Type"] == "application/json"
+        body = json.loads(sent) if is_json else sent.decode("latin-1")
         key = self.headers["Authorization"] == "Bearer " + os.environ["LLAMA_API_KEY"]
         note("asked.json", {"path": self.path, "body": body, "key": key})
         while behavior["holds"]:
             time.sleep(0.05)
         if behavior["ends"]:
             os._exit(1)
-        self.give(behavior["code"], behavior["told"])
+        self.give(behavior["code"], behavior["told"], *map(base64.b64decode, behavior["parts"]))
+        while behavior["stays"]:
+            time.sleep(0.05)
 
 port = options[options.index("--port") + 1]
 around = {"names": sorted(os.environ), "home": str(Path.home())}
@@ -59,6 +70,8 @@ USUAL: dict[str, object] = {
     "ends": False,
     "code": 200,
     "told": {},
+    "parts": [],
+    "stays": False,
 }
 
 
@@ -67,6 +80,8 @@ class LlamaServer:
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
+        self.models = folder / "models"
+        self.models.mkdir()
         self.behave()
         script = folder / "server.py"
         script.write_text(SERVER, encoding="utf-8")
@@ -79,6 +94,7 @@ class LlamaServer:
                 f'#!/bin/sh\nexec "{sys.executable}" -I "{script}" "$@"\n', encoding="utf-8"
             )
             self.program.chmod(0o700)
+        self.settings = {"LLAMACPP_PROGRAM": str(self.program), "LLAMACPP_MODELS": str(self.models)}
 
     def behave(self, **others: object) -> None:
         """Let it do as usual, but for these."""
@@ -88,6 +104,20 @@ class LlamaServer:
         """Let it give these scores to the texts, in another order than theirs."""
         found = [{"index": index, "relevance_score": score} for index, score in enumerate(scores)]
         self.behave(told={"object": "list", "results": found[::-1]})
+
+    def send(self, *parts: bytes, **others: object) -> None:
+        """Let it give an answer that is no JSON, as a whole or in parts."""
+        self.behave(parts=[base64.b64encode(part).decode() for part in parts], **others)
+
+    def stream(self, answer: Stream) -> None:
+        """Let it give a text model's answer; one that is held stays at work after the last part."""
+        self.send(*answer.parts, stays=answer.held)
+
+    def nothing_is_left(self) -> bool:
+        """Whether the program that it was has ended."""
+        started = self.noted("started")
+        assert started
+        return not programs.running and not psutil.pid_exists(started["number"])
 
     def noted(self, name: str) -> dict[str, Any] | None:
         """What it wrote down when it was started, or asked."""
@@ -106,6 +136,8 @@ def gguf(fields: dict[str, object], tensors: tuple[str, ...], *, rest: int = 64)
         told += word(name)
         if isinstance(value, str):
             told += struct.pack("<I", 8) + word(value)
+        elif isinstance(value, bool):
+            told += struct.pack("<I?", 7, value)
         elif isinstance(value, int):
             told += struct.pack("<II", 4, value)
         elif isinstance(value, list):
@@ -113,7 +145,7 @@ def gguf(fields: dict[str, object], tensors: tuple[str, ...], *, rest: int = 64)
     for place, name in enumerate(tensors):
         told += word(name) + struct.pack("<IQIQ", 1, 8, 0, 32 * place)
     head = b"GGUF" + struct.pack("<IQQ", 3, len(tensors), len(fields)) + told
-    return head + bytes(-len(head) % 32 + 32 * (len(tensors) - 1) + rest)
+    return head + bytes(-len(head) % 32 + 32 * (len(tensors) - 1) + rest) if tensors else head
 
 
 RANKS: dict[str, object] = {
@@ -124,3 +156,21 @@ RANKS: dict[str, object] = {
     "tokenizer.ggml.tokens": ["a", "boat"],
 }
 TENSORS = ("token_embd.weight", "cls.output.weight")
+WRITES: dict[str, object] = {
+    "general.architecture": "tiny",
+    "tiny.context_length": 2048,
+    "tiny.embedding_length": 64,
+    "tokenizer.chat_template": "{{ messages }}",
+}
+LAYERS = ("token_embd.weight", "blk.0.attn_q.weight")
+MEASURES = WRITES | {"tiny.pooling_type": 1}
+DECIDES = WRITES | {"tiny.decision.type": "laya"}
+SEES: dict[str, object] = {"general.architecture": "clip", "clip.has_vision_encoder": True}
+HEARS: dict[str, object] = {"general.architecture": "clip", "clip.has_audio_encoder": True}
+SPEAKS: dict[str, object] = {
+    "general.architecture": "clip",
+    "clip.has_gen_audio_encoder": True,
+    "clip.gen.audio.projector_type": "reverb_gen",
+    "clip.gen.audio.default_voice": "ben",
+}
+VOICES = ("a.gen.code.weight", "voice.anna", "voice.ben", "voice.ben.ref_tokens")

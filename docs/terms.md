@@ -52,6 +52,7 @@ The concepts of this project alone. A shared term means something else here only
 | caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
 | notice | A line that a job tells while it runs and that is not its result, such as what it waits for. | event, message, log line |
 | model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. In ComfyUI, a template or a workflow. | checkpoint, network |
+| projector | In llama.cpp, a file beside a model, with which it reads pictures and sounds or makes speech. In the texts for users, its second file. | adapter, encoder |
 | template | A ready workflow of ComfyUI’s gallery, which names its model files. Where the code says “template”, a workflow is meant too. | preset |
 | workflow | A template that the user saved in ComfyUI. | schema, project |
 | graph | A template in the form that ComfyUI runs: its nodes, each with its inputs. | API format, prompt (as ComfyUI calls it) |

@@ -141,7 +141,8 @@ def settings_of(where: Place, caller: Caller) -> list[Setting]:
 def ready(where: Place, model: str, kind: str, caller: Caller) -> Iterator[None]:
     """The endpoint with the model loaded; for work on this computer, with the graphics cards to itself."""
     endpoint = where.endpoint
-    check = provider_of(endpoint).check_loaded
+    provider = provider_of(endpoint)
+    check = provider.check_loaded
     with gpu.lock(caller) if endpoint.here else nullcontext():
         try:
             if endpoint.here:
@@ -149,8 +150,11 @@ def ready(where: Place, model: str, kind: str, caller: Caller) -> Iterator[None]
             if check:
                 ask_one(endpoint, lambda one: check(one, model, kind), caller.stop, MODELS_SECONDS)
             yield
-        except StoppedError:
-            if endpoint.here:
+        except BaseException as error:
+            # After Ctrl+C too: a program that was started for the job ends on the sign, before the lock does.
+            if provider.started:
+                caller.stop.set()
+            if endpoint.here and (provider.started or isinstance(error, StoppedError)):
                 gpu.settle(endpoint)
             raise
 

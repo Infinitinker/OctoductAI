@@ -208,6 +208,7 @@
     "broken": "has a `llama-server` that does not start. Check the program in `{setting}`",
     "no_folder": "has no folder `{path}`. Correct `{setting}`",
     "no_card": "has a `llama-server` that finds no graphics card, so the job would run slowly on the processor, and was not started. Install a llama.cpp that is built for the cards, with Vulkan or CUDA, or name its program in `{setting}`",
+    "too_old": "is too old for this job, which llama.cpp does since its build b{build}. Update it, or name a newer one in `{setting}`",
     "gone": "no longer has the model `{model}` whole on the disk. Name another one",
     "not_loaded": "could not load the model `{model}`. It may be too large for the graphics cards, or newer than this `llama-server`"
   },

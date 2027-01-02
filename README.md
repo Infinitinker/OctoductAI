@@ -29,11 +29,11 @@ It is at its beginning: a way in for AI agents comes next.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
-- **Reads aloud.** `speech` has Unsloth Desktop or Ollama read a text in one of the voices that the model has of its own.
+- **Reads aloud.** `speech` has Unsloth Desktop, Ollama or llama.cpp read a text in one of the voices that the model has of its own.
 - **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
 - **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
-- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop or Ollama.
+- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop, Ollama or llama.cpp.
 - **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
 - **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model that you have on the disk.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
@@ -45,7 +45,7 @@ It is at its beginning: a way in for AI agents comes next.
 |---|---|---|
 | [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp), on your computer | `llamacpp` | `ranking` |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp), on your computer | `llamacpp` | `text`, `decision`, `speech`, `transcript`, `embedding`, `ranking` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text`, `embedding` |
 
@@ -131,6 +131,7 @@ The fourth example reads the prompt from a file. PowerShell has no `<`; there, w
 `models` says beside each model which files it reads: `reads-pictures` (PNG, JPEG or WebP), `reads-sounds` (FLAC, WAV, MP3, M4A or Ogg), `reads-videos` (MP4, MOV, MKV or WebM) and `reads-pdfs`. A job with any other file is refused before it begins. The file is sent whole, never as an address. What to know of each service:
 
 - Ollama takes a sound only as WAV.
+- llama.cpp takes pictures as PNG or JPEG and sounds as WAV, MP3 or FLAC. For videos and WebP it needs [FFmpeg](https://ffmpeg.org) on your computer. It takes no PDF.
 - Unsloth Desktop tells that a model reads sounds or videos only while that model is loaded.
 - At OpenRouter every text model takes a PDF: for one that reads none, OpenRouter makes a text of it first, at no price. With a file, what a paid model will cost cannot be known beforehand, so the job needs `--no-cap`.
 
@@ -211,6 +212,8 @@ The command prints the path of the new WAV file. It takes `--output`, `--set` an
 
 **In Ollama** the models are those that it lists with `speech`, which it has since version 0.40.9. It takes up to 4,096 characters at once.
 
+**In llama.cpp** the models are those for speech of which both files are on the disk, such as Qwen3-TTS or Pocket TTS: see [Models in llama.cpp](#models-in-llamacpp). `voice` lists the voices that the model has. Where there is `lang`, give it the language of the text. `seed` makes the same speech again, and is told after each.
+
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
 
 ### Video
@@ -251,6 +254,8 @@ The command prints the text. It takes `--set` and `--max-cost`, as `image` does.
 
 **In Ollama** every text model that reads sounds writes a transcript too, such as Gemma 4. The recording is a WAV of up to 512 MB and two hours. `language` takes the name or the code of any language, and `prompt` words to know, such as names.
 
+**In llama.cpp** every text model that reads sounds does it too: see [Models in llama.cpp](#models-in-llamacpp). The recording is a WAV, MP3 or FLAC. `language` takes the name or the code of a language. `prompt` is what the model is told to do with the recording, in place of “Transcribe audio to text”.
+
 ### Embedding
 
 ```text
@@ -262,7 +267,7 @@ The model turns each text into a list of numbers, always of the same length. The
 
 The command prints a line for each text, in the order you gave them, with its numbers between spaces. With `--json` they are in `embeddings`, a list for each text. It takes `--max-cost`, as `text` does.
 
-Ollama refuses a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and of a Polish one after about 150.
+Ollama and llama.cpp refuse a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and of a Polish one after about 150.
 
 ### Ranking
 
@@ -274,16 +279,27 @@ The model reads the question with each text and gives the text a score. Unlike a
 
 The command prints a line for each text, the best first: its score, its place in what you gave, and how it begins. With `--json` the whole texts are there too, in `ranking`, and the scores are not rounded. What a score means depends on the model: with Qwen3-Reranker it goes from 0 to 1. Compare only scores of the same model and the same question. `-` in place of the question or of a text reads it from standard input.
 
-To set it up:
+The model is a GGUF file for ranking, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp): see [Models in llama.cpp](#models-in-llamacpp). Some conversions lack the part that gives the score, and those are not listed.
+
+The question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
+
+### Models in llama.cpp
+
+llama.cpp runs models from GGUF files on your disk, without an app that has to be open. To set it up:
 
 1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp), then open a new terminal:
    - Windows: `winget install ggml.llamacpp`
    - Linux: `pixi global install llama.cpp`, with [pixi](https://pixi.sh). It comes from conda-forge, which builds it for graphics cards, with CUDA and with Vulkan. The docs of llama.cpp list [other ways](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md).
-2. Get a model for ranking as a GGUF file, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp). It is found in the usual folder of Hugging Face, or in the one that you name in `LLAMACPP_MODELS`. Its name here is that of its file. Some conversions lack the part that gives the score, and those are not listed.
+2. Get a model as a GGUF file. It is found in the usual folder of Hugging Face, or in the one that you name in `LLAMACPP_MODELS`. Its name here is that of its file.
 
-OctoductAI finds `llama-server`, the program of llama.cpp, by its name. It starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew. The very first ranking takes some 15 seconds longer, while the driver of the graphics cards prepares itself. If OctoductAI says that `llama-server` finds no graphics card, your llama.cpp is built for the processor alone: install one that is built for the cards.
+`models` lists each with what it does, which its file says. Two things keep a model, or a part of what it does, out of the list:
 
-The question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
+- **Its second file is missing.** A model that reads pictures or sounds, or that reads aloud, has a file for that beside it, most often with `mmproj` in its name. Keep both in one folder, and no other model there: then it is clear whose file it is.
+- **The file does not say what the model is for.** OctoductAI does not guess.
+
+OctoductAI finds `llama-server`, the program of llama.cpp, by its name. It starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew: a large one takes a minute. The very first job takes some 15 seconds longer, while the driver of the graphics cards prepares itself. A text model that is too large for the cards runs in part on the processor, and then slowly.
+
+If OctoductAI says that `llama-server` finds no graphics card, your llama.cpp is built for the processor alone: install one that is built for the cards. If it says that `llama-server` is too old, update it: a decision needs build b11253 or later, speech b12238, and a transcript b8784.
 
 ### Settings of a model
 

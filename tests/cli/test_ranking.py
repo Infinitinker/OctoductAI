@@ -8,49 +8,23 @@ from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
 
-import psutil
 import pytest
 from settings_file import write_settings
-from stand_in_engine import LOCAL_KEY, Engine, allow
+from stand_in_engine import LOCAL_KEY, Engine
 from stand_in_llama import RANKS, TENSORS, LlamaServer, gguf
 
-from octoductai import programs
 from octoductai.__main__ import main
-from octoductai.providers.llamacpp import serving
 
 TEXTS = ["The boat is blue.", "Her name is Anna.", "Cats sleep."]
 COMMAND = ["ranking", "What is the boat called?", *TEXTS]
 
 
-@pytest.fixture
-def llama(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LlamaServer:
-    folder = tmp_path / "models"
-    folder.mkdir()
-    (folder / "ranker.gguf").write_bytes(gguf(RANKS, TENSORS))
-    server = tmp_path / "server"
-    server.mkdir()
-    found = LlamaServer(server)
-    write_settings(
-        LLAMACPP_PROGRAM=str(found.program),
-        LLAMACPP_MODELS=str(folder),
-        DEFAULT_RANKING_MODEL="llamacpp:ranker",
-    )
-    free_port = serving.free_port
-
-    def allowed_port() -> int:
-        port = free_port()
-        allow(port)
-        return port
-
-    monkeypatch.setattr(serving, "free_port", allowed_port)
-    found.score(0.25, 0.9921875, 0.00001)
-    return found
-
-
-def nothing_is_left(llama: LlamaServer) -> bool:
-    started = llama.noted("started")
-    assert started
-    return not programs.running and not psutil.pid_exists(started["number"])
+@pytest.fixture(autouse=True)
+def ranker(llama: LlamaServer) -> None:
+    (llama.models / "ranker.gguf").write_bytes(gguf(RANKS, TENSORS))
+    llama.settings |= {"DEFAULT_RANKING_MODEL": "llamacpp:ranker"}
+    write_settings(**llama.settings)
+    llama.score(0.25, 0.9921875, 0.00001)
 
 
 def test_the_best_comes_first_with_its_place(llama: LlamaServer, capsys: pytest.CaptureFixture[str]) -> None:
@@ -62,7 +36,7 @@ def test_the_best_comes_first_with_its_place(llama: LlamaServer, capsys: pytest.
     ]
     body = {"query": "What is the boat called?", "documents": TEXTS}
     assert llama.noted("asked") == {"path": "/v1/rerank", "body": body, "key": True}
-    assert nothing_is_left(llama)
+    assert llama.nothing_is_left()
 
 
 def test_json_has_the_whole_texts_and_scores(
@@ -119,8 +93,7 @@ def test_other_engines_make_room(
 ) -> None:
     write_settings(
         OLLAMA_BASE_URLS=ollama.address,
-        LLAMACPP_PROGRAM=str(llama.program),
-        LLAMACPP_MODELS=str(llama.folder.parent / "models"),
+        **llama.settings,
     )
     ollama.answers["/api/generate"] = lambda _: ollama.answers.update({"/api/ps": {"models": []}}) or {}
     assert main([*COMMAND, "--model", "llamacpp:ranker"]) == 0
@@ -153,7 +126,7 @@ def test_a_job_that_fails_leaves_no_program(
     assert main(COMMAND) == 1
     told = capsys.readouterr()
     assert (told.out, said in told.err) == ("", True)
-    assert nothing_is_left(llama)
+    assert llama.nothing_is_left()
 
 
 @pytest.mark.parametrize(("behavior", "begun"), [({"loads": False}, "started"), ({"holds": True}, "asked")])
@@ -168,7 +141,7 @@ def test_ctrl_c_ends_the_program_at_once(
     start = time.monotonic()
     assert main(COMMAND) == 130
     assert time.monotonic() - start < 30
-    assert nothing_is_left(llama)
+    assert llama.nothing_is_left()
 
 
 @pytest.mark.parametrize(
@@ -182,8 +155,7 @@ def test_ctrl_c_ends_the_program_at_once(
 def test_a_setting_that_leads_nowhere_is_named(
     llama: LlamaServer, capsys: pytest.CaptureFixture[str], settings: dict[str, str], said: str
 ) -> None:
-    usual = {"LLAMACPP_PROGRAM": str(llama.program), "LLAMACPP_MODELS": str(llama.folder)}
-    write_settings(**(usual | settings))
+    write_settings(**(llama.settings | settings))
     assert main(["models", "--provider", "llamacpp"]) != 0
     assert said in capsys.readouterr().err
 
