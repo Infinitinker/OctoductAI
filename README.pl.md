@@ -191,9 +191,9 @@ octoductai video --model comfyui:utility_relayvsr_video_x2_upscale --input lodka
 
 Modele wybiera się tak jak przy [obrazie](#obraz), a `models` mówi, z czego każdy korzysta: `from-a-picture` (z obrazu), `from-a-video` (z filmu) lub `from-a-sound` (z dźwięku). Każdy taki plik podaj w `--input`, w dowolnej kolejności; z dwóch obrazów film zaczyna się od pierwszego. Pisz wprost, co ma być widać: modele biorą słowa dosłownie.
 
-Film powstaje kilka minut, a długi lub duży znacznie dłużej. Długość jest ustawieniem modelu, podobnie jak szybszy tryb, który mają niektóre modele, tutaj `enable_turbo_mode`: zobacz [Ustawienia modelu](#ustawienia-modelu). Model, który zmienia film, ma własny rozmiar, więc podaj mu rozmiar swojego filmu.
+Film powstaje kilka minut, a długi lub duży znacznie dłużej. W tym czasie polecenie co dwie minuty mówi, że zadanie nadal trwa. Ctrl+C przerywa je, gdy ComfyUI skończy krok, przy którym jest: to może potrwać minutę. Długość jest ustawieniem modelu, podobnie jak szybszy tryb, który mają niektóre modele, tutaj `enable_turbo_mode`: zobacz [Ustawienia modelu](#ustawienia-modelu). Model, który zmienia film, ma własny rozmiar, więc podaj mu rozmiar swojego filmu.
 
-Polecenie podaje ścieżkę nowego pliku MP4. Przyjmuje `--input`, `--size`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Plikiem wejściowym może być obraz PNG, JPEG lub WebP, film MP4, MOV, MKV lub WebM albo dźwięk FLAC, WAV, MP3 lub Ogg.
+Polecenie podaje ścieżkę nowego pliku MP4. Przyjmuje `--input`, `--size`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Plikiem wejściowym może być obraz PNG, JPEG lub WebP, film MP4, MOV, MKV lub WebM albo dźwięk FLAC, WAV, MP3 lub Ogg. ComfyUI nie przyjmuje plików większych niż 100 MB, chyba że uruchomisz je z większym `--max-upload-size`.
 
 ### Obiekt 3D
 
@@ -203,7 +203,7 @@ octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input czajnik
 
 Modele wybiera się tak jak przy [obrazie](#obraz). Większość korzysta z jednego obrazu, na którym najlepiej widać cały obiekt na jednolitym tle, i nie przyjmuje promptu; jeśli model przyjmuje słowa, wpisz prompt przed opcjami.
 
-Polecenie podaje ścieżkę nowego pliku GLB, który otworzą Blender i silniki gier. Przyjmuje `--input`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`.
+Polecenie podaje ścieżkę nowego pliku GLB, który otworzą Blender i silniki gier. Przyjmuje `--input`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Jedno zadanie tworzy jeden obiekt, także wtedy, gdy ustawienie modelu mówi o kilku. Twój własny schemat też musi dawać plik GLB: inny rodzaj pliku 3D jest odrzucany, gdy już powstanie.
 
 ### Ustawienia modelu
 
@@ -241,7 +241,7 @@ Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Lista pomija modele, które tworzą tylko wektory (embeddings) lub dźwięk, modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst lub podejmują decyzje. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.
@@ -259,10 +259,10 @@ Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się
 Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
 **Na liście brakuje modelu, który mam w ComfyUI.**
-Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz, dźwięk, film lub obiekt 3D. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
+Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz, dźwięk, film lub obiekt 3D. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI. Jeśli na liście nie ma żadnego filmu ani obiektu 3D, zaktualizuj ComfyUI: stare nie ma węzłów, które je pokazują.
 
 **Co zostaje w ComfyUI po zadaniu?**
-Nic w jego folderach wejściowym i wyjściowym. Pliki podane w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje. Jeśli przerwiesz zadanie, gdy ComfyUI wczytuje duży model, może się ono skończyć za późno na to czyszczenie, a wtedy prompt zostaje na liście, dopóki ComfyUI się nie zamknie.
+Nic w jego folderach wejściowym i wyjściowym. Pliki podane w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje. Jeśli przerwiesz zadanie, gdy ComfyUI wczytuje duży model, albo naciśniesz Ctrl+C dwa razy, zadanie może się skończyć za późno na to czyszczenie, a wtedy prompt zostaje na liście, dopóki ComfyUI się nie zamknie.
 
 **Ile kosztuje płatne zadanie?**
 Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. To, co tworzy ComfyUI, nic nie kosztuje: powstaje na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.

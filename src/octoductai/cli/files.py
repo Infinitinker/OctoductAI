@@ -10,7 +10,7 @@ from tempfile import TemporaryFile
 from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.texts import text
 
-# More than an image or a long piece of music takes.
+# More than an image, a long piece of music or half a minute of a large video takes.
 ROOM_BYTES = 128 * 1024**2
 
 

@@ -6,7 +6,6 @@ from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import closing, contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 from decimal import Decimal
-from threading import Event
 
 from octoductai import costs, gpu
 from octoductai.asking.waiting import as_it_comes, ask_one
@@ -34,7 +33,10 @@ from octoductai.texts import text
 
 # Between two looks at whether an engine is done.
 LOOK_SECONDS = 0.5
-CANCEL_SECONDS = 45
+# Between two notices that a long job still runs.
+NOTICE_SECONDS = 120
+# The longest wait for an engine to stop a job that makes files: more than any of them gives itself.
+CANCEL_SECONDS = 150
 
 
 @dataclass(frozen=True)
@@ -253,20 +255,26 @@ def make(where: Place, prompt: FilePrompt, limit: costs.Limit, caller: Caller) -
         with ready(where, model.name, prompt.kind, caller):
             cost = None
             try:
-                made = finish(endpoint, work, caller.stop)
+                made = finish(endpoint, work, caller)
                 cost = made.cost
             finally:
                 costs.report(model.price, cost, caller)
             return made
 
 
-def finish(endpoint: Endpoint, work: Work, stop: Event) -> Made:
+def finish(endpoint: Endpoint, work: Work, caller: Caller) -> Made:
     """Order the work and wait for its end. Whatever breaks that off, Ctrl+C too, stops it in the engine."""
+    begun = told = time.monotonic()
     try:
-        ask_one(endpoint, work.start, stop)
-        while (made := ask_one(endpoint, work.made, stop)) is None:
+        ask_one(endpoint, work.start, caller.stop)
+        while (made := ask_one(endpoint, work.made, caller.stop)) is None:
             time.sleep(LOOK_SECONDS)
-    except BaseException:
+            if (now := time.monotonic()) - told >= NOTICE_SECONDS:
+                told = now
+                caller.tell(text("job.runs", minutes=round((now - begun) / 60)))
+    except BaseException as error:
+        if not isinstance(error, EngineError):
+            caller.tell(text("job.stopping", provider=endpoint.provider))
         with suppress(EngineError):
             ask_one(endpoint, work.cancel, None, CANCEL_SECONDS)
         raise

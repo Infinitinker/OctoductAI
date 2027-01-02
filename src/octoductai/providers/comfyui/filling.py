@@ -3,12 +3,14 @@
 import json
 import secrets
 from collections.abc import Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import cycle
 from pathlib import Path
 from threading import Event
 from typing import Any, cast
 
+from octoductai.asking.http import ask
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
 from octoductai.contract.model_settings import SEED, SIZE, Setting, taken
@@ -36,6 +38,8 @@ from octoductai.texts import text
 PROMPTS = Path(__file__).with_name("prompts.json")
 # A seed by chance is below this, which every node that has one takes.
 SEEDS = 2**31
+# What the form around a file takes, and more.
+FORM_BYTES = 1024
 
 
 @dataclass
@@ -132,8 +136,21 @@ def leave_out(infos: dict[str, Any], graph: Graph, number: str, kind: str) -> No
             del node["inputs"][name]
 
 
+def check_size(endpoint: Endpoint, files: Iterable[bytes]) -> None:
+    """Refuse a file that ComfyUI would not take, before the cards are made ready for the job."""
+    largest = max(map(len, files), default=0)
+    most = None
+    if largest:
+        # An old ComfyUI does not tell it.
+        with suppress(EngineError):
+            most = ask(endpoint, "/features").get("max_upload_size")
+    if most and largest + FORM_BYTES > most:
+        raise EngineError(text("comfyui.too_large", most=most // 1024**2), Part.INPUT)
+
+
 def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Work:
     """The template of this name, filled in and ready to order. Nothing has reached a card yet."""
+    check_size(endpoint, prompt.files)
     gallery = Gallery(endpoint)
     infos = gallery.infos
     filled = opened(gallery, model, prompt.kind, stop)

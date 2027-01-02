@@ -21,7 +21,9 @@ from octoductai.providers.comfyui.graph import Branch, Graph
 from octoductai.texts import text
 
 STEP_SECONDS = 0.3
-CANCEL_SECONDS = 20
+ANSWER_SECONDS = 20
+# ComfyUI stops between two steps, and one of a video can take a minute.
+STOP_SECONDS = 120
 # The folder that ComfyUI clears when it starts and when it ends.
 TEMPORARY = "temp"
 
@@ -135,8 +137,8 @@ class Running:
             if not self.sent:
                 return
         # One that is on its way would begin after a cancel that came too early.
-        self.answered.wait(CANCEL_SECONDS)
-        end = time.monotonic() + CANCEL_SECONDS
+        self.answered.wait(ANSWER_SECONDS)
+        end = time.monotonic() + STOP_SECONDS
         while (part := self.place(endpoint)) and time.monotonic() < end:
             if part == "queue_pending":
                 order(endpoint, "/queue", {"delete": [self.number]})

@@ -167,6 +167,8 @@
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
+    "stopping": "stopping the job. {provider} may have to finish the step that it is at",
+    "runs": "the job still runs. Minutes so far: {minutes}",
     "cut": "broke off in the middle of the answer. Try again",
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model"
@@ -179,6 +181,7 @@
     "saves": "would save more than the result with these settings of the model `{model}`. Change them, or name another model",
     "no_prompt": "does not say for certain where the model `{model}` takes its prompt, so it is not run on a guess. Use it in ComfyUI itself, or name another model",
     "more_inputs": "needs one more file of this kind for the model: {kind}. Give it, or name another model",
+    "too_large": "takes no file larger than {most} MB. Give a smaller one, or raise that limit in ComfyUI",
     "lacking": "lacks files that the model needs with these settings: {files}. Change them, or get the files in ComfyUI",
     "fewer_inputs": "takes no more files of the kind `{kind}` than this for the model: {most}. Leave the others out",
     "other_form": "made a file that OctoductAI does not know, so the prompt could not be taken out of it. Name another model",

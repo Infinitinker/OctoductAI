@@ -1,6 +1,8 @@
 """video: a video from a prompt, a picture or another video, in a file without the prompt."""
 
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from settings_file import write_settings
@@ -10,9 +12,9 @@ from octoductai import jobs
 from octoductai.__main__ import main
 
 FORM = b"\0\0\0\x0cftypisom"
-FILM = b"\0\0\0\x0cmdatfilm"
-WITH_WORDS = FORM + b"\0\0\0\x0dudtawords" + FILM
-CLEAN = FORM + b"\0\0\0\x0dfree\0\0\0\0\0" + FILM
+SEEN = b"\0\0\0\x0cmdatseen"
+WITH_WORDS = FORM + b"\0\0\0\x0dudtawords" + SEEN
+CLEAN = FORM + b"\0\0\0\x0dfree\0\0\0\0\0" + SEEN
 SAVED = {"8": node("CreateVideo", images=["6", 0], fps=16)}
 SAVED["7"] = node("SaveVideo", video=["8", 0], filename_prefix="video/example", format="auto")
 DREAM = PAINT | SAVED
@@ -44,7 +46,7 @@ def cinema(painter: ComfyUI, comfy_cli: Path, monkeypatch: pytest.MonkeyPatch, t
     }
     painter.file = WITH_WORDS
     Path("old.png").write_bytes(PICTURE)
-    Path("old.mp4").write_bytes(FORM + FILM)
+    Path("old.mp4").write_bytes(FORM + SEEN)
     write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_VIDEO_MODEL="comfyui:dream")
     return painter
 
@@ -105,6 +107,46 @@ def test_a_file_that_no_model_reads_is_named(cinema: ComfyUI, capsys: pytest.Cap
     assert main(["video", "Hi", "--input", "old.avi"]) == 2
     assert "the file `old.avi` is none that a model works from" in capsys.readouterr().err
     assert cinema.orders == []
+
+
+def test_a_long_job_says_that_it_still_runs(
+    cinema: ComfyUI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    now = 0.0
+
+    def sleep(_: float) -> None:
+        """Let 50 seconds go by at each wait."""
+        nonlocal now
+        now += 50
+
+    monkeypatch.setattr(jobs, "time", SimpleNamespace(monotonic=lambda: now, sleep=sleep))
+    cinema.held = True
+
+    def queue(body: dict[str, Any] | None) -> object:
+        """Let the job end after five minutes."""
+        if cinema.running and now >= 300:
+            [order] = cinema.orders
+            cinema.running.clear()
+            cinema.end(order["prompt_id"], order["prompt"])
+        return cinema.queue(body)
+
+    cinema.engine.answers["/queue"] = queue
+    assert main(["video", "a paper boat", "--output", "boat.mp4"]) == 0
+    printed = capsys.readouterr()
+    assert printed.out == f"{Path('boat.mp4').absolute()}\n"
+    told = [line for line in printed.err.splitlines() if "still runs" in line]
+    assert told == [f"octoductai: the job still runs. Minutes so far: {minutes}" for minutes in (2, 5)]
+
+
+def test_a_file_that_is_too_large_is_refused_before_the_cards_are_made_ready(
+    cinema: ComfyUI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cinema.engine.answers["/features"] = {"max_upload_size": 1024**2}
+    Path("large.mp4").write_bytes(FORM + SEEN + bytes(1024**2))
+    assert main(["video", "--model", "comfyui:smooth", "--input", "large.mp4"]) == 1
+    [line] = capsys.readouterr().err.splitlines()
+    assert "takes no file larger than 1 MB" in line
+    assert (cinema.orders, cinema.uploads) == ([], [])
 
 
 def test_models_says_what_a_video_is_made_from(cinema: ComfyUI, capsys: pytest.CaptureFixture[str]) -> None:

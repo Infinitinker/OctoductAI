@@ -191,9 +191,9 @@ octoductai video --model comfyui:utility_relayvsr_video_x2_upscale --input boat.
 
 The models are found as for an [image](#image), and `models` says what each works from: `from-a-picture`, `from-a-video` or `from-a-sound`. Give each with `--input`, in any order; of two pictures, the video begins with the first one. Say plainly what is to be seen: the models take words literally.
 
-A video takes minutes, and a long or a large one many. The length is a setting of the model, and so is the quicker way that some models have, here `enable_turbo_mode`: see [Settings of a model](#settings-of-a-model). A model that edits a video has a size of its own, so give it the one of your video.
+A video takes minutes, and a long or a large one many. While it is made, the command says every two minutes that the job still runs. Ctrl+C stops it, once ComfyUI is through with the step that it is at: that can take a minute. The length is a setting of the model, and so is the quicker way that some models have, here `enable_turbo_mode`: see [Settings of a model](#settings-of-a-model). A model that edits a video has a size of its own, so give it the one of your video.
 
-The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3 or Ogg sound.
+The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3 or Ogg sound. ComfyUI takes none over 100 MB unless it is started with a higher `--max-upload-size`.
 
 ### 3D object
 
@@ -203,7 +203,7 @@ octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input teapot.
 
 The models are found as for an [image](#image). Most work from one picture of the object, best a whole one on a plain background, and take no prompt; for one that takes words, write the prompt before the options.
 
-The command prints the path of the new GLB file, a form that Blender and game engines open. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does.
+The command prints the path of the new GLB file, a form that Blender and game engines open. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. One job makes one object, also when a setting of the model asks for several. A workflow of yours has to give a GLB too: another form of 3D file is refused once it is made.
 
 ### Settings of a model
 
@@ -239,7 +239,7 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
+Of Ollama and Unsloth Desktop, the list has only the models that write text or make decisions. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.
@@ -257,10 +257,10 @@ The model is loading. It stays loaded after the job, so the next one starts soon
 Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli, and when comfy-cli no longer starts.
 
 **A model I have in ComfyUI is not on the list.**
-The list holds the templates of ComfyUI’s gallery and your own workflows that make an image, a sound, a video or a 3D object. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
+The list holds the templates of ComfyUI’s gallery and your own workflows that make an image, a sound, a video or a 3D object. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI. If no video or 3D object is on the list, update ComfyUI: an old one lacks the nodes that show them.
 
 **What stays in ComfyUI after a job?**
-Nothing in its input and output folders. The files you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it. If you stop a job while ComfyUI loads a large model, the job may end too late for that, and its prompt then stays in the list until ComfyUI ends.
+Nothing in its input and output folders. The files you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it. If you stop a job while ComfyUI loads a large model, or press Ctrl+C twice, the job may end too late for that, and its prompt then stays in the list until ComfyUI ends.
 
 **What does a paid job cost?**
 The app shows the highest cost before the job and the real one after it. What ComfyUI makes costs nothing: it is made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.

@@ -435,7 +435,9 @@ def test_ctrl_c_stops_this_job_and_no_other(
     painter.engine.answers["/prompt"] = meanwhile
     interrupt(lambda: bool(painter.orders))
     assert main(["image", "Hi"]) == 130
-    assert capsys.readouterr().err.endswith("octoductai: stopped with Ctrl+C\n")
+    said = capsys.readouterr().err.splitlines()[-2:]
+    assert said[0].startswith("octoductai: stopping the job. comfyui may have to finish the step")
+    assert said[1] == "octoductai: stopped with Ctrl+C"
     assert (painter.running, painter.waiting) == (ahead, [])
     [job] = painter.orders
     stops = [body for path, body in painter.engine.sent if path == "/interrupt"]
