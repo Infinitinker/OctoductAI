@@ -107,7 +107,7 @@ root_package = "octoductai"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Layers: command line > jobs > engines > cards, costs and settings > providers > asking and programs > contract > folders and texts"
+name = "Layers: command line > jobs > engines > cards, costs and settings > providers > asking and environments > programs > contract > folders and texts"
 type = "layers"
 layers = [
     "octoductai.__main__",
@@ -116,7 +116,8 @@ layers = [
     "octoductai.engines",
     "octoductai.gpu | octoductai.costs | octoductai.settings",
     "octoductai.providers",
-    "octoductai.asking | octoductai.programs",
+    "octoductai.asking | octoductai.environments",
+    "octoductai.programs",
     "octoductai.contract",
     "octoductai.folders | octoductai.texts",
 ]

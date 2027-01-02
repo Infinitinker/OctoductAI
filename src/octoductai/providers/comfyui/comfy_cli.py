@@ -15,7 +15,7 @@ from octoductai.asking.waiting import at_once
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import Helper
-from octoductai.programs import Environment
+from octoductai.environments import Environment
 from octoductai.providers.comfyui.graph import Graph
 from octoductai.texts import text
 

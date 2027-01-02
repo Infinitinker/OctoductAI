@@ -17,9 +17,10 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, `embeddings` for what every engine does alike with those, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
-| `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
+| `environments` | The helpers: each installed in a Python environment of its own. |
+| `programs` | A separate program, run with no key, no prompt and an empty home, and ended with the app. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
-| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
+| `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a program in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
 
@@ -35,7 +36,7 @@ How the folders are organized:
 
 `lint-imports` holds them, each as a contract in `pyproject.toml`:
 
-1. **Imports run only down the layers:** `cli`, then `jobs` and `logs`, `engines`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `programs`, `contract`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
+1. **Imports run only down the layers:** `cli`, then `jobs` and `logs`, `engines`, then `gpu`, `costs` and `settings`, then `providers`, then `asking` and `environments`, `programs`, `contract`, and at the bottom `folders` and `texts`. Those on one level do not import each other.
 2. **The core knows no provider:** only the list in `providers/__init__.py` imports them.
 3. **A provider never imports another.**
 4. **The parts of `cli/` do not import each other:** only `commands` puts them together.
@@ -154,7 +155,7 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 
 ### Helpers
 
-A helper is a separate program that a provider needs, today only comfy-cli. It is no dependency of the package: its own packages would hold those of the app to their versions, and its license is GPL-3.0 alone. `programs` puts it into a Python environment of its own, from a list that ships in the package (`providers/comfyui/comfy-cli.txt`), with the version and the checksum of everything, and only from built packages, so that no code of theirs runs during the install.
+A helper is a separate program that a provider needs, today only comfy-cli. It is no dependency of the package: its own packages would hold those of the app to their versions, and its license is GPL-3.0 alone. `environments` puts it into a Python environment of its own, from a list that ships in the package (`providers/comfyui/comfy-cli.txt`), with the version and the checksum of everything, and only from built packages, so that no code of theirs runs during the install.
 
 - **Whole or not there:** the last file written names the list and the Python it was made with. Without it, or with another list, as after an update of the app, the helper counts as missing. An install that breaks off is removed. `setup` also looks whether every file is there and the program starts, and installs a broken one anew. A job takes the same look only when comfy-cli gives no graph: it tells a comfy-cli that does not start, as after the Python it was made with is removed, from a template that it cannot convert.
 - **Nothing of the user’s:** it gets none of the app’s keys and no variable it does not need. Its home is an empty folder, removed after each call, so it is never signed in, changes no settings of a comfy-cli that the user has, and leaves nothing behind.
