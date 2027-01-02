@@ -49,6 +49,9 @@ def test_it_is_refused_with_what_is_wrong(made: Callable[[], object], problem: s
         (b"\0\0\0\x14ftypqt  ", VIDEO),
         (b"\x1a\x45\xdf\xa3webm", VIDEO),
         (b"\0\0\0\x20ftypM4A ", SOUND),
+        # A recording that begins as a video.
+        (b"\0\0\0\x20ftypisom and hdlr\0\0\0\0\0\0\0\0soun", SOUND),
+        (b"\0\0\0\x20ftypisom hdlr\0\0\0\0\0\0\0\0soun hdlr\0\0\0\0\0\0\0\0vide", VIDEO),
         # The same beginning, for a picture that no model reads.
         (b"\0\0\0\x20ftypavif", None),
         (b"\0\0\0\x20ftypheic", None),

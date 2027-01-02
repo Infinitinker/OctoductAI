@@ -116,8 +116,8 @@ def test_a_model_that_is_not_on_the_disk_is_never_asked(
 
 def test_only_a_sound_is_sent(writer: Engine, capsys: pytest.CaptureFixture[str]) -> None:
     Path("boat.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    assert main(["transcript", "boat.png"]) == 1
-    assert "picture" in capsys.readouterr().err
+    assert main(["transcript", "boat.png"]) == 2
+    assert "the file `boat.png` is not a FLAC, WAV, MP3, M4A or Ogg sound" in capsys.readouterr().err
     assert main(["transcript", "missing.wav"]) == 2
     assert orders(writer) == []
 

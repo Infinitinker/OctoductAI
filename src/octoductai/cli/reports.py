@@ -12,12 +12,12 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part, ToldError
 from octoductai.contract.model_settings import Form, Setting
 from octoductai.contract.model_settings import described as takes
-from octoductai.jobs import Place
+from octoductai.jobs import Decisions, Place
 from octoductai.texts import text
 
-# What the command line calls each part of a job.
 # How much of a text is shown where it is only named.
 WIDEST = 60
+# What the command line calls each part of a job.
 OPTIONS = {
     Part.MODEL: "`--model`",
     Part.MODELS: text("command.models"),
@@ -160,7 +160,7 @@ def ran_on(where: Place) -> dict[str, object]:
     return {"model": f"{where.endpoint.provider}:{where.model}", "endpoint": where.endpoint.number}
 
 
-def cost_of(job: End | Made) -> float | None:
+def cost_of(job: Decisions | End | Made) -> float | None:
     """In dollars, and None, which is null in JSON, when the service told none."""
     return None if job.cost is None else float(job.cost)
 
@@ -198,8 +198,9 @@ def verdict_lines(verdicts: Sequence[Verdict]) -> str:
     return "\n".join(lines)
 
 
-def verdict_json(where: Place, verdicts: Sequence[Verdict]) -> str:
-    return in_json({**ran_on(where), "answers": [asdict(verdict) for verdict in verdicts]})
+def decisions_json(where: Place, told: Decisions) -> str:
+    answers = [asdict(verdict) for verdict in told.verdicts]
+    return in_json({**ran_on(where), "answers": answers, "cost": cost_of(told)})
 
 
 def embedding_lines(made: Made) -> str:

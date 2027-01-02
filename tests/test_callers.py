@@ -128,7 +128,7 @@ def test_an_unloading_is_over_before_the_cards_are_free(ollama: Engine, threads:
 
 
 @pytest.mark.parametrize("pieces", [(), ("Hel",)])
-def test_a_chat_is_stopped_before_and_after_its_first_piece(
+def test_a_text_is_stopped_before_and_after_its_first_piece(
     ollama: Engine, threads: ThreadPoolExecutor, pieces: tuple[str, ...]
 ) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)

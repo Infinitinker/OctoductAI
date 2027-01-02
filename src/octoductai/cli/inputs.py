@@ -10,7 +10,7 @@ from typing import Any
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
 from octoductai.contract.model_settings import SEED, SIZE
-from octoductai.contract.prompts import PICTURE, Prompt, WorkPrompt, check_text, form_of, kind_of
+from octoductai.contract.prompts import PICTURE, SOUND, Prompt, WorkPrompt, check_text, form_of, kind_of
 from octoductai.costs import Limit
 from octoductai.texts import text
 
@@ -49,6 +49,15 @@ def picture(path: Path) -> bytes:
     if not form_of(content, PICTURE):
         raise WrongInputError(text("command.no_picture", path=path))
     return content
+
+
+def recording_of(args: argparse.Namespace) -> WorkPrompt:
+    """What a transcript is made from: one sound, and the settings."""
+    once(args.recording, *(value for _, value in args.set))
+    content = read(args.recording)
+    if not form_of(content, SOUND):
+        raise WrongInputError(text("command.no_sound", path=args.recording))
+    return WorkPrompt(args.command, files=[content], settings=settings_of(args.set))
 
 
 def file_to_work_from(path: Path) -> bytes:

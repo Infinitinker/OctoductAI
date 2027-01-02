@@ -1,4 +1,4 @@
-"""What Unsloth Desktop does with speech: it reads a text aloud, and writes down what is said in a sound.
+"""What Unsloth Desktop does with speech: it reads a text aloud, and writes down what is said in a recording.
 
 A text is read in a voice that the model has of its own. The app can copy one from a recording too, and
 nothing here offers that: not as a setting either.
@@ -90,7 +90,7 @@ def languages(endpoint: Endpoint, model: str) -> list[Setting]:
 
 
 def transcript(endpoint: Endpoint, model: str, prompt: WorkPrompt) -> Work:
-    """What is said in the sound."""
+    """What is said in the recording."""
     values = taken(languages(endpoint, model), prompt.settings) if prompt.settings else {}
 
     def write_down(endpoint: Endpoint, stop: Event) -> Made:

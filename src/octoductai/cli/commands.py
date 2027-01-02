@@ -18,6 +18,7 @@ from octoductai.cli.inputs import (
     limit_of,
     prompt_of,
     questions_of,
+    recording_of,
     text_of,
     work_prompt_of,
 )
@@ -151,7 +152,7 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     where = jobs.place(settings, args.model, args.endpoint, DECISION)
     questions = questions_of(args)
     told = jobs.decide(where, text_of(args.about), questions, limit_of(args), Caller(log.info))
-    show(reports.verdict_json(where, told.verdicts) if args.json else reports.verdict_lines(told.verdicts))
+    show(reports.decisions_json(where, told) if args.json else reports.verdict_lines(told.verdicts))
     return 0
 
 
@@ -174,9 +175,9 @@ def show_files(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def show_transcript(settings: Settings, args: argparse.Namespace) -> int:
-    """Print what is said in the sound; where nothing is, say so beside the empty result."""
+    """Print what is said in the recording; where nothing is, say so beside the empty result."""
     where = jobs.place(settings, args.model, args.endpoint, TRANSCRIPT)
-    made = jobs.make(where, work_prompt_of(args), limit_of(args), Caller(log.info))
+    made = jobs.make(where, recording_of(args), limit_of(args), Caller(log.info))
     [said] = made.texts
     show(reports.transcript_json(where, said, made) if args.json else readable(said))
     if not said.strip():

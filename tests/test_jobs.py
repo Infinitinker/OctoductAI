@@ -39,7 +39,7 @@ def chats(engine: Engine) -> list[dict[str, object]]:
     return [body for path, body in engine.sent if path.endswith(CHAT)]
 
 
-def test_chat_prints_the_answer_and_nothing_else(
+def test_text_prints_the_answer_and_nothing_else(
     chatting: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["text", "Hi", "--model", "ollama:small"]) == 0
@@ -50,7 +50,7 @@ def test_chat_prints_the_answer_and_nothing_else(
     ]
 
 
-def test_everything_a_chat_can_have(
+def test_everything_a_text_can_have(
     chatting: Engine, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO("\ufeffCo widać?".encode())))
@@ -454,6 +454,7 @@ def test_decide_asks_the_questions_of_a_file(
     assert main([*command, "--json"]) == 0
     told = json.loads(capsys.readouterr().out)
     assert [one["answer"] for one in told["answers"]] == [True, "go", 1.4]
+    assert told["cost"] is None
     assert told["answers"][2]["probabilities"] == {"cold": 0.1, "mild": 0.4, "hot": 0.5}
 
 

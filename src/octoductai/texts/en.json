@@ -24,8 +24,8 @@
     "video_command": "Have a video model make a video from a prompt or a picture, or change one.",
     "video_prompt": "what to show, or what to change; `-` reads it from standard input",
     "video_input": "the file to work from, for a model that needs one: a picture, a video or a sound; repeat it for a model that takes more; `-` reads it from standard input",
-    "transcript_command": "Have a transcript model write down what is said in a sound.",
-    "transcript_input": "the sound in which someone speaks: FLAC, WAV, MP3, M4A or Ogg; `-` reads it from standard input",
+    "transcript_command": "Have a transcript model write down what is said in a recording.",
+    "recording": "the file of the recording: FLAC, WAV, MP3, M4A or Ogg; `-` reads it from standard input",
     "embedding_command": "Have an embedding model turn each text into the numbers that stand for its meaning.",
     "embedding_texts": "a text, one or several, each in quotes; `-` reads one from standard input",
     "3d_command": "Have a 3D model make a 3D object from a picture, or from a prompt.",
@@ -78,6 +78,7 @@
     "no_folder": "the folder `{path}` of `--output` does not exist. Make it first",
     "unreadable": "the file `{path}` could not be read: {reason}",
     "no_picture": "the file `{path}` is not a PNG, JPEG or WebP picture",
+    "no_sound": "the file `{path}` is not a FLAC, WAV, MP3, M4A or Ogg sound",
     "no_known_file": "the file `{path}` is none that a model works from: a picture in PNG, JPEG or WebP, a video in MP4, MOV, MKV or WebM, or a sound in FLAC, WAV, MP3, M4A or Ogg",
     "stray_options": "`--option` goes with `--choice`, and `--level` with `--score`",
     "stdin_twice": "only one part of the command can come from standard input",
@@ -180,7 +181,7 @@
     "cut": "broke off in the middle of the answer. Try again",
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model",
-    "nothing_said": "nothing that is said was found in the sound"
+    "nothing_said": "nothing that is said was found in the recording"
   },
   "comfyui": {
     "elsewhere": "is not on this computer, where its jobs run. Name the ComfyUI of this computer first in `COMFYUI_BASE_URLS`",

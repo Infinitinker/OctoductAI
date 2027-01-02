@@ -59,12 +59,13 @@ The concepts of this project alone. A shared term means something else here only
 | helper | A separate program that a provider needs and `setup` installs, such as comfy-cli. | plugin, dependency, tool |
 | prompt | What the user asks a model for, in words. In Polish “prompt” too, since “polecenie” is a command. | query, instruction |
 | picture, image | An image is what a model makes; a picture is what it is given. In running text, “picture” may stand for either. | photo, graphic |
-| audio, sound | Audio is the kind: music, a song or any other sound, in one file. In running text it is “a sound”. | track, clip, recording |
+| audio, sound | Audio is the kind: music, a song or any other sound, in one file. In running text it is “a sound”. | track, clip |
+| recording | A sound in which someone speaks: what a transcript is made from. | |
 | speech | A text read aloud, in one file. | voice, narration, TTS |
 | voice | How a model for speech sounds, one of those that it has of its own or one by a description. Never one copied from a recording. | speaker |
 | video | Moving pictures, with or without sound, in one file: what a model makes, and what one may be given. | film, clip, movie |
 | 3D object | A shape with its textures, in one file, a GLB. In the code `SHAPE`, since no name there begins with a number. | 3D model (a model is what makes it), mesh, asset |
-| transcript | What is said in a sound, as text. | transcription, subtitles, captions |
+| transcript | What is said in a recording, as text. | transcription, subtitles, captions |
 | embedding | The numbers that stand for the meaning of a text. | vector, representation |
 | file to work from | A picture, a video or a sound that a model is given beside the prompt or in its place. | input, source, reference |
 | lyrics | The words of a song: a setting of its model, apart from the prompt, which is the style. | text |

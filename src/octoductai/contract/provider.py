@@ -26,7 +26,7 @@ SPEECH = "speech"
 SHAPE = "3d"
 """A 3D object."""
 TRANSCRIPT = "transcript"
-"""What is said in a sound."""
+"""What is said in a recording."""
 EMBEDDING = "embedding"
 """The numbers that stand for the meaning of a text."""
 # The kinds that are files, and the form that every provider gives each in. A video may also be what one is

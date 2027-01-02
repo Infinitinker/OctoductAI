@@ -168,8 +168,7 @@ def add_shape(command: argparse.ArgumentParser) -> None:
 
 
 def add_transcript(command: argparse.ArgumentParser) -> None:
-    file = text("help.file")
-    command.add_argument("input", nargs=1, type=given_path, metavar=file, help=text("help.transcript_input"))
+    command.add_argument("recording", type=given_path, help=text("help.recording"))
     add_settings(command)
     add_cost(command)
     add_job(command)

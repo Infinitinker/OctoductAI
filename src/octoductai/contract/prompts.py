@@ -24,6 +24,8 @@ FORMS = {
         "ogg": rb"OggS",
     },
 }
+# What stands before the kind of a track in an MP4.
+TRACK = b"hdlr" + bytes(8)
 
 
 def check_text(given: str) -> None:
@@ -37,7 +39,13 @@ def check_text(given: str) -> None:
 
 
 def form_of(content: bytes, kind: str) -> str | None:
-    """The form of a file of this kind, by how it begins; None for one that no model reads."""
+    """The form of a file of this kind, by how it begins; None for one that no model reads.
+
+    Some recorders begin an M4A as a video. Its tracks tell: there is one of sound, and none of pictures.
+    """
+    only_sound = TRACK + b"soun" in content and TRACK + b"vide" not in content
+    if only_sound and re.match(FORMS[VIDEO]["mp4"], content, re.DOTALL):
+        return "m4a" if kind == SOUND else None
     forms = (form for form, beginning in FORMS[kind].items() if re.match(beginning, content, re.DOTALL))
     return next(forms, None)
 
