@@ -1,8 +1,9 @@
 name: Advisories
 
 # Checks the pinned packages against the published security advisories. It fails on any advisory of a package that
-# the app runs with, comfy-cli included, and only lists those of the packages that build it or serve the work on
-# the code. Every week too, because an advisory can appear for a pin that has not changed.
+# the app runs with, comfy-cli included, or whose exact version pyproject.toml sets for building it on the users'
+# computers, and only lists those of the other packages. Every week too, because an advisory can appear for a pin
+# that has not changed.
 on:
   schedule:
     - cron: "0 6 * * 1" # Mondays, 06:00 UTC.
@@ -43,16 +44,26 @@ jobs:
           PIP_BUILD_CONSTRAINT: tools/constraints.txt
         run: python -m pip install --only-deps --target "$RUNNER_TEMP/shipped" . -c tools/constraints.txt
       # An advisory with no fix yet is let through with --ignore-vuln <ID>, under a comment that says why and
-      # when to look again; never in another way. The same goes for comfy-cli.
+      # when to look again; never in another way. The same goes for the next two checks.
       - name: Check what ships
         run: pip-audit --path "$RUNNER_TEMP/shipped"
+      # `uv tool install` builds the package on the users' computers, with just these versions of the packages in
+      # [build-system], so a flaw in one stays with every install until its pin moves. uv takes the newest version
+      # of what they need themselves. The list comes from pyproject.toml, and grep fails the step when it is empty.
+      - name: Check what builds the package
+        if: success() || failure()
+        run: |
+          python -c 'import sys, tomllib
+          print(*tomllib.load(sys.stdin.buffer)["build-system"]["requires"], sep="\n")' < pyproject.toml |
+            grep . > "$RUNNER_TEMP/build-system.txt"
+          pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/build-system.txt"
       # `setup` installs comfy-cli on the users' computers, so any advisory fails here too. The pins as they stand,
       # with nothing resolved or installed: the file is the whole set, and some of it installs only on Windows.
       - name: Check the pins of comfy-cli
         if: success() || failure()
         run: pip-audit --no-deps --disable-pip -r src/octoductai/providers/comfyui/comfy-cli.txt
-      # The app never runs the rest of the pins, which build it, check it and draw its icon, and pip-audit does not
-      # say how grave an advisory is. So this one only lists: its step shows the failure, and the run still passes.
+      # The rest of the pins serve the work on the code or are what hatchling needs, and pip-audit does not say how
+      # grave an advisory is. So this one only lists: its step shows the failure, and the run still passes.
       - name: List the advisories of every pin
         if: success() || failure()
         continue-on-error: true
