@@ -100,7 +100,8 @@ The pins hold for development and CI. `uv tool install` takes the newest version
 
 A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
 
-- `openai` carries the jobs for all services but ComfyUI, and reads a text as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a file.
+- `openai` carries the jobs for all services but ComfyUI, and reads a text as it arrives.
+- `httpx2` writes the form that gives ComfyUI a file, and its errors tell why `openai` got no connection. `openai` brings it anyway.
 - `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free, and ends the programs that a helper started.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.

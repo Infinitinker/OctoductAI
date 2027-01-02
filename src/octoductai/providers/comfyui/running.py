@@ -31,8 +31,8 @@ TEMPORARY = "temp"
 def upload(endpoint: Endpoint, name: str, content: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
     """Put a file into one of ComfyUI's folders; gives what it was named there.
 
-    The form is written by the package that `openai` brings: it takes what a name has in it that would break
-    a form, which ComfyUI chooses for its own files.
+    The form is written by `httpx2`, which takes what a name has in it that would break a form: ComfyUI
+    chooses those of its own files.
     """
     from httpx2 import Request  # noqa: PLC0415 - takes half a second to load, which only this needs
 

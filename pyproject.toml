@@ -14,6 +14,7 @@ authors = [{ name = "Infinitinker" }]
 requires-python = ">=3.13"
 dependencies = [
     "filelock>=4",
+    "httpx2>=2",
     "mcp>=2",
     "openai>=3.76",
     "platformdirs>=4",
