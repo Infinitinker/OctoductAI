@@ -5,7 +5,9 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
+from threading import Timer
 
 import psutil
 import pytest
@@ -87,3 +89,26 @@ def test_an_app_that_is_killed_takes_its_programs_with_it(tmp_path: Path) -> Non
     while psutil.pid_exists(int(done.stdout)) and time.monotonic() < end:
         time.sleep(0.05)
     assert not psutil.pid_exists(int(done.stdout))
+
+
+def test_what_a_program_started_has_ended_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    told = tmp_path / "number"
+    sleeps = "import time; time.sleep(60)"
+    code = (
+        "import pathlib, subprocess, sys;"
+        f"one = subprocess.Popen([sys.executable, '-c', {sleeps!r}]);"
+        f"pathlib.Path({str(told)!r}).write_text(str(one.pid)); one.wait()"
+    )
+    kill = psutil.Process.kill
+
+    def kill_late(one: psutil.Process) -> None:
+        # One may be gone already, with the other that it belongs to.
+        with suppress(psutil.Error):
+            kill(one)
+
+    # The system may take a moment to end a program.
+    monkeypatch.setattr(psutil.Process, "kill", lambda one: Timer(0.5, kill_late, [one]).start())
+    with programs.beside([sys.executable, "-c", code], programs.surroundings(programs.KEPT)):
+        while not (told.exists() and told.read_text(encoding="utf-8")):
+            time.sleep(0.05)
+    assert not psutil.pid_exists(int(told.read_text(encoding="utf-8")))

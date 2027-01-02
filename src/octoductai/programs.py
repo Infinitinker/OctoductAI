@@ -26,6 +26,8 @@ from octoductai.contract.errors import StoppedError
 
 # Windows lets no Ctrl+C into a wait, so a long one is made of short ones.
 STEP_SECONDS = 0.2
+# The system ends a program at once, or a moment later when it has much to do.
+END_SECONDS = 10
 # Without it, a program for the terminal opens a window when the app itself has none.
 NO_WINDOW = 0
 if sys.platform == "win32":
@@ -55,13 +57,16 @@ def surroundings(kept: set[str]) -> dict[str, str]:
 
 
 def end(process: subprocess.Popen[bytes]) -> None:
-    """End the program, and the ones it started."""
+    """End the program, and the ones it started, and wait until all of them have ended."""
+    others: list[psutil.Process] = []
     with suppress(psutil.Error):
-        for started in psutil.Process(process.pid).children(recursive=True):
-            with suppress(psutil.Error):
-                started.kill()
+        others = psutil.Process(process.pid).children(recursive=True)
+    for other in others:
+        with suppress(psutil.Error):
+            other.kill()
     process.kill()
     process.wait()
+    psutil.wait_procs(others, timeout=END_SECONDS)
 
 
 def end_with_the_app(process: subprocess.Popen[bytes]) -> None:
