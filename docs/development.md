@@ -102,11 +102,14 @@ A new package needs a license that `tools/licenses.py` allows, and a reason that
 - `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
+- `mcp` is for the MCP server that the app will have. Nothing imports it yet. On Windows it brings `pywin32`.
 - `pillow` draws the icon. It is only in the `dev` extra, and nothing in `src` imports it.
+
+The license check reads only what a package says of itself. `pywin32` names the license of Python, but holds parts under others: `adodbapi` under the LGPL, version 2.1 or later, and the rest under the license of Python or permissive ones, such as BSD and MIT. All of them fit the GPL.
 
 `Advisories` looks for published security advisories every Monday, and when the pins or `pyproject.toml` change:
 
-- **What ships**, the dependencies of the package with their own, without the `dev` extra: any advisory fails the run.
+- **What ships**, the dependencies of the package with their own, without the `dev` extra: any advisory fails the run. It runs on Windows and on Linux, since some packages are asked for on one of them only, such as `pywin32`. The other checks read lists that name the packages of both systems, so they run on Linux alone.
 - **What builds the package**, `hatchling` and `editables` in `[build-system]` of `pyproject.toml`: any advisory fails the run. `uv tool install` builds the package on the user’s computer with just these versions, so a flaw in one stays with every install until its pin moves.
 - **The pins of comfy-cli**, which `setup` installs on the users’ computers: any advisory fails the run.
 - **Every pin in `tools/constraints.txt`:** the advisories are only listed, in the last step. The packages that the checks above leave out serve the work on the code, or are needed by `hatchling` itself, and of those uv takes the newest version for a user.
@@ -116,8 +119,6 @@ What to do about an advisory:
 - **Of a package that ships, builds the package or belongs to comfy-cli:** take a version with the fix. While there is none, an advisory that does no harm here is let through in `advisories.yml` with `--ignore-vuln <ID>`, under a comment that says why and when to look again.
 - **Of any other package:** it fails nothing. Update the package once a version with the fix works here.
 - **Of a package that turns out to be malicious:** remove it at once, whatever it is for.
-
-The dependencies are the same on Windows and Linux, so the check of what ships runs on Linux alone. With a dependency that only one system asks for, it has to run on both.
 
 ## Linux checks on Windows (WSL)
 

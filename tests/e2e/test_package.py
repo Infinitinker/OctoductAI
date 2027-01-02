@@ -66,7 +66,7 @@ def test_setup_makes_the_settings_in_the_folder_of_the_installed_app(programs: P
 
 def test_every_module_finds_the_packages_it_needs(programs: Path, tmp_path: Path) -> None:
     code = (
-        "import pathlib, pkgutil, octoductai, openai, httpx2;"
+        "import pathlib, pkgutil, octoductai, openai, httpx2, mcp;"
         "[__import__(one.name) for one in pkgutil.walk_packages(octoductai.__path__, 'octoductai.')"
         " if not one.name.endswith('__main__')];"
         "print(pathlib.Path(octoductai.__file__).parent)"

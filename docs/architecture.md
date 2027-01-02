@@ -40,7 +40,8 @@ How the folders are organized:
 3. **A provider never imports another.**
 4. **The parts of `cli/` do not import each other:** only `commands` puts them together.
 5. **Only `asking/client` imports `openai`,** which takes over a second to load.
-6. **Only the command line imports `argparse`.**
+6. **Nothing imports `mcp` yet,** which takes two seconds to load, so no command waits for it. It is there for the MCP server.
+7. **Only the command line imports `argparse`.**
 
 ### A new provider
 
