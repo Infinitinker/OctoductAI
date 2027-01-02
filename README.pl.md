@@ -24,7 +24,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D czytać tekst na głos albo spisywać, co ktoś mówi. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D czytać tekst na głos, spisywać, co ktoś mówi, albo tworzyć embeddingi. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
@@ -34,6 +34,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 - **Tworzy obiekty 3D.** `3d` zleca ComfyUI obiekt 3D na podstawie obrazu, w pliku, który otworzy Blender i inne programy 3D.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Spisuje, co ktoś mówi.** `transcript` zamienia nagranie w tekst, modelem z Unsloth Desktop.
+- **Porównuje znaczenia.** `embedding` zleca modelowi zamianę tekstów na liczby, które są sobie bliskie, gdy teksty znaczą coś podobnego: to podstawa wyszukiwania według znaczenia.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
@@ -41,10 +42,10 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 
 | Usługa | Nazwa w poleceniach | Co tu robi, oprócz `status` i `models` |
 |---|---|---|
-| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision` |
-| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech`, `transcript` |
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision`, `embedding` |
+| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | `image`, `audio`, `video`, `3d` |
-| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | `text` |
+| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | `text`, `embedding` |
 
 ## Pierwsze kroki
 
@@ -84,6 +85,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai video PROMPT` | Tworzy film według promptu lub na podstawie obrazu albo zmienia podany. |
 | `octoductai 3d --input PLIK` | Tworzy obiekt 3D na podstawie obrazu albo według promptu, jeśli model go przyjmuje. |
 | `octoductai transcript PLIK` | Spisuje, co ktoś mówi w nagraniu. |
+| `octoductai embedding TEKST` | Zamienia tekst, lub każdy z kilku, na liczby, które oddają jego znaczenie. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -233,6 +235,19 @@ Modele to te modele transkrypcji, które pobierzesz w Unsloth Desktop. Nagranie 
 
 Polecenie wypisuje tekst. Przyjmuje `--set` i `--max-cost`, tak jak `image`. Model najlepiej słyszy słowa, gdy ktoś mówi: w piosence może zgubić wiele z nich, a w ciszy usłyszeć takie, których nikt nie powiedział. Unsloth Desktop nie przyjmuje plików większych niż 25 MB: długi WAV zapisz jako MP3.
 
+### Embedding
+
+```text
+octoductai embedding "Kot śpi." "Kociak drzemie." "Stopy wzrosły." --model ollama:embeddinggemma-2:740m-q8_0
+octoductai embedding - --model ollama:embeddinggemma-2:740m-q8_0 --json < notatka.txt
+```
+
+Model zamienia każdy tekst na listę liczb (embedding), zawsze tej samej długości. Im bliżej siebie są dwie listy, tym bliższe są znaczenia: tak program znajduje notatki według tego, o czym są. Porównuj tylko embeddingi z tego samego modelu.
+
+Polecenie wypisuje wiersz na każdy tekst, w podanej kolejności, z liczbami oddzielonymi spacjami. Z `--json` są one w `embeddings`, po liście na każdy tekst. Przyjmuje `--max-cost`, tak jak `text`.
+
+Ollama odrzuca tekst zbyt długi dla modelu. Unsloth Desktop, który ma do tego jeden model, pomija koniec długiego tekstu i nie mówi o tym: w polskim to, co jest dalej niż mniej więcej pierwsze 150 słów, a w angielskim 450.
+
 ### Ustawienia modelu
 
 W modelu można na jedno zadanie zmienić więcej, na przykład liczbę kroków, w których powstaje obraz. `models` z nazwą modelu pokazuje, co da się ustawić, jakie wartości są przyjmowane i jaka jest teraz:
@@ -269,7 +284,7 @@ Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst, podejmują decyzje, czytają tekst na głos lub spisują, co ktoś mówi. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Na liście są tylko modele, dla których jest tu polecenie, więc nie ma na przykład takich, które tylko rozdzielają dźwięk na części. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.

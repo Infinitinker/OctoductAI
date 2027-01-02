@@ -1,15 +1,17 @@
-"""OpenRouter: text models of many companies, in the cloud."""
+"""OpenRouter: models for text and embeddings of many companies, in the cloud."""
 
 from decimal import Decimal, InvalidOperation
 from threading import Event
 from typing import Any
 
 from octoductai.asking import client
+from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Model, Price, State, dollars
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.model_settings import Setting
-from octoductai.contract.provider import READS_PICTURES, TEXT, Provider
+from octoductai.contract.prompts import WorkPrompt
+from octoductai.contract.provider import EMBEDDING, READS_PICTURES, TEXT, Provider, Work
 
 # What a token of the prompt and of the answer may be billed as.
 PROMPT_PRICES = ("prompt", "input_cache_read", "input_cache_write", "input_cache_write_1h")
@@ -48,8 +50,7 @@ def price(listed: dict[str, Any]) -> Price | None:
     return Price(highest(*PROMPT_PRICES), highest(*COMPLETION_PRICES), highest("request"), free=not costly)
 
 
-def models(endpoint: Endpoint) -> list[Model]:
-    """The models that answer with text."""
+def text_models(endpoint: Endpoint) -> list[Model]:
     listed = ask(endpoint, "/v1/models")["data"]
     return [
         Model(
@@ -62,8 +63,27 @@ def models(endpoint: Endpoint) -> list[Model]:
     ]
 
 
-def settings(endpoint: Endpoint, name: str, _: str, _stop: Event) -> list[Setting]:
+def embedding_models(endpoint: Endpoint) -> list[Model]:
+    """They are in a list of their own."""
+    listed = ask(endpoint, "/v1/embeddings/models")["data"]
+    return [Model(model["id"], (EMBEDDING,), price(model.get("pricing"))) for model in listed]
+
+
+def models(endpoint: Endpoint) -> list[Model]:
+    return [*text_models(endpoint), *embedding_models(endpoint)]
+
+
+def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
+    """Only the list of the kind is asked for."""
+    lists = {TEXT: text_models, EMBEDDING: embedding_models}
+    found = lists[kind](endpoint) if kind in lists else []
+    return next((model for model in found if model.name == name), None)
+
+
+def settings(endpoint: Endpoint, name: str, kind: str, _stop: Event) -> list[Setting]:
     """What the model takes, as its entry in the list says."""
+    if kind != TEXT:
+        return []
     listed = ask(endpoint, "/v1/models")["data"]
     said = {one for model in listed if model["id"] == name for one in model.get("supported_parameters") or ()}
     return [setting for setting in client.SETTINGS if setting.name in said]
@@ -79,4 +99,12 @@ def limits(most: Price) -> dict[str, object]:
     return {"provider": most_told}
 
 
-PROVIDER = Provider("openrouter", status, models, answer=client.answer, settings=settings, limits=limits)
+def make(endpoint: Endpoint, name: str, prompt: WorkPrompt, _: Event) -> Work:
+    """Held to the price that the list has now."""
+    model = find(endpoint, name, EMBEDDING)
+    return embeddings(name, prompt, limits(model.price) if model and model.price else {})
+
+
+PROVIDER = Provider(
+    "openrouter", status, models, find, client.answer, make=make, settings=settings, limits=limits
+)

@@ -68,6 +68,8 @@ UNSLOTH: dict[str, object] = {
             "downloaded_models": ["maker/sounds/writer-GGUF"],
         },
     },
+    "/api/settings/embedding-model": {"embedding_model": "maker/vectors", "loaded": False},
+    "/api/settings/embedding-model/resolve": {"backend": "own", "cached": True},
     "/api/models/local": {
         "models": [
             {"id": "maker/whole-GGUF", "partial": False},
@@ -108,6 +110,9 @@ OPENROUTER: dict[str, object] = {
                 "architecture": {"input_modalities": ["text"], "output_modalities": ["image"]},
             },
         ]
+    },
+    "/api/v1/embeddings/models": {
+        "data": [{"id": "maker/vectors", "pricing": {"prompt": "0.00001", "completion": "0"}}]
     },
 }
 

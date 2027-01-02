@@ -12,9 +12,13 @@ from octoductai.contract.endpoint import Endpoint
 def test_ollama(ollama: Engine) -> None:
     asked = [endpoint("ollama", ollama)]
     assert ask_each(asked, status, None, 10) == [State("0.40.1", ("small:latest",))]
-    # Neither the model for embeddings nor the one that Ollama would pass on to its cloud.
+    # Not the one that Ollama would pass on to its cloud. One for embeddings reads no picture here.
     assert ask_each(asked, models, None, 10) == [
-        [Model("small:latest", ("text", "reads-pictures")), Model("judge:latest", ("decision",))]
+        [
+            Model("small:latest", ("text", "reads-pictures")),
+            Model("judge:latest", ("decision",)),
+            Model("vectors:latest", ("embedding",)),
+        ]
     ]
     assert {authorization for _, authorization in ollama.asked} == {None}
 

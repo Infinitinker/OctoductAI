@@ -16,7 +16,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
-| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, `embeddings` for what every engine does alike with those, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
@@ -51,7 +51,7 @@ Its module in `providers/` ends with one `Provider`, which names it and says wha
 - its two settings in `.env.example`;
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes files, whatever their kind. `make` gets a `WorkPrompt`, with the kind, the prompt, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. A provider that learns another kind of file lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `FILES` of `contract/provider.py`, with the form of its files, a default model in `.env.example` and a command in `cli/arguments.py`.
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript or embeddings. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any, a default model in `.env.example` and a command in `cli/arguments.py`.
 
 Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up, and that makes a kind of its own.
 
@@ -101,7 +101,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech or a transcript. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech, a transcript or embeddings. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
@@ -144,6 +144,13 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **The name:** of a loaded model for speech the app tells only the first part, which many share. The whole name is the one whose file it calls resident.
 - **A transcript:** the request loads the model it names by itself, and would fetch one that is missing. So a model for that is listed, and found for a job, only when the app says that it is on the disk. The app does not say that it writes one: it lets it end before it unloads the model.
 - **The language** of a recording is a setting where the app tells no `auto` among the languages of the model. One that the model does not know the app would pass over, so it is refused here.
+
+### Embeddings
+
+- **One request** holds all the texts of a job. The result has one list of numbers for each, all of the same length, or it is no answer.
+- **Ollama** is asked by its own route, `/api/embed`, with `truncate` off: it refuses a text that is too long, where the common route cuts it.
+- **Unsloth Desktop** has one model for this in its settings, which the request loads, or fetches when it is missing. So it is listed, and found for a job, only when the app says that it is on the disk. It cuts a long text and does not tell. A loaded GGUF model for embeddings would answer in its place, so the name in the answer is compared.
+- **OpenRouter** has these models in a list of their own. A job is held to the price of that list, as one for a text is.
 
 ### Helpers
 
@@ -188,11 +195,11 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 
 | Provider | `status` | `models` |
 |---|---|---|
-| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text) or `decision`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
+| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
-| `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, and `/api/inference/images/status` and `video/status` | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. The loaded decision model. |
+| `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
-| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text |
+| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text. `/v1/embeddings/models` |
 
 What is known of these answers and not in the engines’ documentation:
 

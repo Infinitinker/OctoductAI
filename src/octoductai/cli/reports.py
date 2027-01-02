@@ -200,3 +200,15 @@ def verdict_lines(verdicts: Sequence[Verdict]) -> str:
 
 def verdict_json(where: Place, verdicts: Sequence[Verdict]) -> str:
     return in_json({**ran_on(where), "answers": [asdict(verdict) for verdict in verdicts]})
+
+
+def embedding_lines(made: Made) -> str:
+    """A line for each text, in the order they were given, with its numbers between spaces."""
+    return "\n".join(" ".join(map(str, numbers)) for numbers in made.numbers)
+
+
+def embeddings_json(where: Place, made: Made) -> str:
+    """On one line, since each text has hundreds of numbers."""
+    return json.dumps(
+        {**ran_on(where), "embeddings": made.numbers, "cost": cost_of(made)}, ensure_ascii=False
+    )

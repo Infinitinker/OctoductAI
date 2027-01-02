@@ -26,6 +26,8 @@
     "video_input": "the file to work from, for a model that needs one: a picture, a video or a sound; repeat it for a model that takes more; `-` reads it from standard input",
     "transcript_command": "Have a transcript model write down what is said in a sound.",
     "transcript_input": "the sound in which someone speaks: FLAC, WAV, MP3, M4A or Ogg; `-` reads it from standard input",
+    "embedding_command": "Have an embedding model turn each text into the numbers that stand for its meaning.",
+    "embedding_texts": "a text, one or several, each in quotes; `-` reads one from standard input",
     "3d_command": "Have a 3D model make a 3D object from a picture, or from a prompt.",
     "3d_prompt": "what to make, for a model that takes words; `-` reads it from standard input",
     "3d_input": "the picture of the object, for a model that works from a picture: PNG, JPEG or WebP; repeat it for a model that takes more; `-` reads it from standard input",
@@ -234,8 +236,10 @@
     "no_price": "what this job would cost cannot be known beforehand. To run it at any price, lift its limit",
     "unknown_price": "what this job costs cannot be known beforehand, and it runs without a limit",
     "before": "the model takes {prompt} for a million tokens read and {completion} for a million written. This job can cost {highest} at most, with an answer of up to {tokens} tokens",
+    "before_read": "the model takes {prompt} for a million tokens read. This job can cost {highest} at most",
     "before_whole": "this job can cost {highest} at most",
     "too_much": "this job could cost {highest}, over the limit of {limit}. Raise the limit, ask for a shorter answer, or name another model",
+    "too_much_read": "this job could cost {highest}, over the limit of {limit}. Raise the limit, or name another model",
     "after": "the job cost {cost}",
     "not_told": "the service did not say what the job cost. Your account there shows it"
   }

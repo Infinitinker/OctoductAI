@@ -80,15 +80,22 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
     write_settings(OLLAMA_BASE_URLS=ollama.address, OPENROUTER_BASE_URLS=CLOUD, OPENROUTER_API_KEYS=CLOUD_KEY)
     assert main(["models"]) == 0
     said = capsys.readouterr()
-    assert said.out == "ollama:small:latest  text, reads-pictures\nollama:judge:latest  decision\n"
+    assert said.out.splitlines() == [
+        "ollama:small:latest    text, reads-pictures",
+        "ollama:judge:latest    decision",
+        "ollama:vectors:latest  embedding",
+    ]
     assert (said.err, openrouter.asked) == ("", [])
     assert main(["models", "--provider", "openrouter"]) == 0
     said = capsys.readouterr()
-    assert (
-        said.out == "openrouter:maker/reader:free  text, reads-pictures\nopenrouter:maker/writer       text\n"
-    )
+    assert said.out.splitlines() == [
+        "openrouter:maker/reader:free  text, reads-pictures",
+        "openrouter:maker/writer       text",
+        "openrouter:maker/vectors      embedding",
+    ]
     assert said.err == "octoductai: asking cloud.example: the question leaves this computer\n"
-    assert openrouter.asked == [(f"{CLOUD}/v1/models", f"Bearer {CLOUD_KEY}")]
+    paths = ("/v1/models", "/v1/embeddings/models")
+    assert openrouter.asked == [(f"{CLOUD}{path}", f"Bearer {CLOUD_KEY}") for path in paths]
 
 
 def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(
@@ -97,7 +104,7 @@ def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(
     write_settings(OLLAMA_BASE_URLS=f"{unsloth.address};{ollama.address}")
     assert main(["models"]) == 0
     said = capsys.readouterr()
-    assert said.out.splitlines()[1] == "ollama:judge:latest  decision  endpoint 2"
+    assert said.out.splitlines()[1] == "ollama:judge:latest    decision  endpoint 2"
     assert said.err.startswith(f"octoductai: ollama 1 ({unsloth.address}): answered with HTTP error 404.")
     asked = len(unsloth.asked)
     assert main(["models", "--provider", "ollama", "--endpoint", "2", "--json"]) == 0

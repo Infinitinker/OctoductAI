@@ -10,6 +10,7 @@ from octoductai.contract.errors import EngineError
 from octoductai.contract.prompts import SOUND
 from octoductai.contract.provider import (
     DECISION,
+    EMBEDDING,
     FROM,
     READS_PICTURES,
     SPEECH,
@@ -47,9 +48,11 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
     return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
 
 
-def transcribers(endpoint: Endpoint) -> list[dict[str, Any]]:
+TRANSCRIBERS = "/api/inference/audio/stt/status"
+
+
+def transcribers(told: dict[str, Any]) -> list[dict[str, Any]]:
     """The parts of the app that write down what is said, each with what it has on the disk and loaded."""
-    told = ask(endpoint, "/api/inference/audio/stt/status")
     return [part for part in told.values() if isinstance(part, dict) and "loaded_model" in part]
 
 
@@ -61,7 +64,9 @@ def sound_models(endpoint: Endpoint) -> list[Model]:
     itself, so that one has to be on the disk.
     """
     listed = ask(endpoint, "/v1/models")["data"]
-    on_disk = {name for part in transcribers(endpoint) for name in part["downloaded_models"]}
+    on_disk = {
+        name for part in transcribers(ask(endpoint, TRANSCRIBERS)) for name in part["downloaded_models"]
+    }
     found = []
     for model in listed:
         name, does = model["id"], model.get("audio_workflows", ())
@@ -72,6 +77,14 @@ def sound_models(endpoint: Endpoint) -> list[Model]:
         elif "transcribe" in does and name in on_disk:
             found.append(Model(name, (TRANSCRIPT, FROM[SOUND], WITHOUT_PROMPT)))
     return found
+
+
+def embedder(endpoint: Endpoint) -> Model | None:
+    """The app's one model for embeddings, if it is whole on the disk; a request would load or fetch it."""
+    name = ask(endpoint, "/api/settings/embedding-model")["embedding_model"]
+    found = ask(endpoint, f"/api/settings/embedding-model/resolve?{urlencode({'model': name})}")
+    here = found["cached"] and found["backend"] != "connection"
+    return Model(name, (EMBEDDING,)) if here else None
 
 
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:

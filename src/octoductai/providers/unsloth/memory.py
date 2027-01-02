@@ -4,16 +4,19 @@ It answers with the model it has loaded, whatever a request names, so a text mod
 checked. A load by the path of a file never downloads, one by the name of a model may.
 """
 
+from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Any
 from uuid import uuid4
 
 from octoductai.asking.http import ask, order
+from octoductai.asking.waiting import at_once
 from octoductai.contract.answers import Cards
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import SPEECH, TEXT, Load, same_model
 from octoductai.providers.unsloth.disk import (
+    TRANSCRIBERS,
     file_of,
     full_name,
     sound_models,
@@ -26,6 +29,16 @@ from octoductai.texts import text
 MEDIA = ("images", "video")
 # A load that is over, or none.
 STILL = {None, "ready", "error"}
+# What the app is asked to learn whether it is at work, and the answers that say so.
+WORK: dict[str, Callable[[Any], bool]] = {
+    "/api/inference/active-generations": lambda told: told["count"] > 0,
+    "/api/inference/load-progress": lambda told: told["phase"] not in STILL,
+    "/api/settings/systemone": lambda told: told["loading_model"] is not None,
+    TRANSCRIBERS: lambda told: any(part["loading"] for part in transcribers(told)),
+    "/api/train/status": lambda told: told["is_training_running"],
+    **{f"/api/inference/{kind}/generate-progress": lambda told: told["active"] for kind in MEDIA},
+    **{f"/api/inference/{kind}/load-progress": lambda told: told["phase"] not in STILL for kind in MEDIA},
+}
 
 
 def name_of(endpoint: Endpoint, loaded: dict[str, Any]) -> str:
@@ -45,8 +58,12 @@ def loaded_models(endpoint: Endpoint) -> dict[str, str]:
     return {model["id"]: name_of(endpoint, model) for model in listed}
 
 
+def full_names(endpoint: Endpoint) -> list[str]:
+    return [*loaded_models(endpoint).values()]
+
+
 def is_loaded(endpoint: Endpoint, model: str) -> bool:
-    return any(same_model(model, name) for name in loaded_models(endpoint).values())
+    return any(same_model(model, name) for name in full_names(endpoint))
 
 
 def loaded_decision_model(endpoint: Endpoint) -> list[str]:
@@ -56,18 +73,39 @@ def loaded_decision_model(endpoint: Endpoint) -> list[str]:
 
 
 def loaded_transcribers(endpoint: Endpoint) -> list[str]:
-    return [part["loaded_model"] for part in transcribers(endpoint) if part["loaded_model"]]
+    parts = transcribers(ask(endpoint, TRANSCRIBERS))
+    return [part["loaded_model"] for part in parts if part["loaded_model"]]
+
+
+def loaded_embedder(endpoint: Endpoint) -> list[str]:
+    told = ask(endpoint, "/api/settings/embedding-model")
+    return [told["embedding_model"]] if told["loaded"] else []
+
+
+def loaded_media(endpoint: Endpoint, kind: str) -> list[str]:
+    told = ask(endpoint, f"/api/inference/{kind}/status")
+    return [told["repo_id"]] if told["loaded"] else []
+
+
+def all_at_once[T](calls: Sequence[Callable[[], T]]) -> list[T]:
+    """What each gives. One after the other, they could take longer than a look at an engine may.
+
+    On Windows a connection to `localhost` alone takes two seconds.
+    """
+    told = at_once(calls, None)
+    return [told[place] for place in range(len(calls))]
 
 
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
     """Every kind of model counts, since any of them holds the graphics cards."""
-    names = [
-        *loaded_models(endpoint).values(),
-        *loaded_decision_model(endpoint),
-        *loaded_transcribers(endpoint),
-    ]
-    media = [ask(endpoint, f"/api/inference/{kind}/status") for kind in MEDIA]
-    return (*names, *(state["repo_id"] for state in media if state["loaded"]))
+    looks = (full_names, loaded_decision_model, loaded_transcribers, loaded_embedder)
+    media = [partial(loaded_media, endpoint, kind) for kind in MEDIA]
+    found = all_at_once([*(partial(look, endpoint) for look in looks), *media])
+    return tuple(name for names in found for name in names)
+
+
+def works(endpoint: Endpoint, path: str, sign: Callable[[Any], bool]) -> bool:
+    return sign(ask(endpoint, path))
 
 
 def cards(endpoint: Endpoint) -> Cards:
@@ -75,15 +113,7 @@ def cards(endpoint: Endpoint) -> Cards:
 
     It does not tell whether it writes a transcript, but lets one end before it unloads the model.
     """
-    working = (
-        ask(endpoint, "/api/inference/active-generations")["count"] > 0
-        or ask(endpoint, "/api/inference/load-progress")["phase"] not in STILL
-        or ask(endpoint, "/api/settings/systemone")["loading_model"] is not None
-        or any(part["loading"] for part in transcribers(endpoint))
-        or ask(endpoint, "/api/train/status")["is_training_running"]
-        or any(ask(endpoint, f"/api/inference/{kind}/generate-progress")["active"] for kind in MEDIA)
-        or any(ask(endpoint, f"/api/inference/{kind}/load-progress")["phase"] not in STILL for kind in MEDIA)
-    )
+    working = any(all_at_once([partial(works, endpoint, path, sign) for path, sign in WORK.items()]))
     return Cards(working, loaded(endpoint))
 
 
@@ -95,6 +125,8 @@ def unload(endpoint: Endpoint) -> None:
         order(endpoint, "/api/settings/systemone/unload", {})
     if loaded_transcribers(endpoint):
         order(endpoint, "/api/inference/audio/stt/unload", {})
+    if loaded_embedder(endpoint):
+        order(endpoint, "/api/settings/embedding-model/unload", {})
     for kind in MEDIA:
         state = ask(endpoint, f"/api/inference/{kind}/status")
         if state["loaded"]:
@@ -126,7 +158,7 @@ def whole_speech_model(endpoint: Endpoint, model: str) -> str:
 def load(endpoint: Endpoint, model: str, kind: str) -> Load:
     """The load of a model for text or speech from its file, and only into an app with no other and no work.
 
-    The app loads a model for decisions or transcripts by itself.
+    The app loads a model for decisions, transcripts or embeddings by itself.
     """
     if kind not in {TEXT, SPEECH}:
         return Load()

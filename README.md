@@ -24,7 +24,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, or write down what is said. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, or make embeddings. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
@@ -34,6 +34,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 - **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop.
+- **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
@@ -41,10 +42,10 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 
 | Service | Its name in the commands | What it does here, beside `status` and `models` |
 |---|---|---|
-| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision` |
-| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript` |
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision`, `embedding` |
+| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text` |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text`, `embedding` |
 
 ## Getting started
 
@@ -84,6 +85,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai video PROMPT` | Makes a video from the prompt or a picture, or changes one. |
 | `octoductai 3d --input FILE` | Makes a 3D object from the picture, or from a prompt with a model that takes one. |
 | `octoductai transcript FILE` | Writes down what is said in a recording. |
+| `octoductai embedding TEXT` | Turns the text, or each of several, into the numbers that stand for its meaning. |
 
 `status` and `models` take these options:
 
@@ -233,6 +235,19 @@ The models are those for transcripts that you have downloaded in Unsloth Desktop
 
 The command prints the text. It takes `--set` and `--max-cost`, as `image` does. A model hears words best when someone speaks: of a song it may miss many, and in silence it may hear words that nobody said. Unsloth Desktop takes no file over 25 MB: save a long WAV as MP3.
 
+### Embedding
+
+```text
+octoductai embedding "The cat sleeps." "A kitten naps." "Rates went up." --model ollama:embeddinggemma-2:740m-q8_0
+octoductai embedding - --model ollama:embeddinggemma-2:740m-q8_0 --json < note.txt
+```
+
+The model turns each text into a list of numbers, always of the same length. The nearer two lists are, the closer the meanings: that is how a program finds notes by what they say. Compare only embeddings of the same model.
+
+The command prints a line for each text, in the order you gave them, with its numbers between spaces. With `--json` they are in `embeddings`, a list for each text. It takes `--max-cost`, as `text` does.
+
+Ollama refuses a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and in other languages sooner.
+
 ### Settings of a model
 
 A model has more that can be set for a job, such as how many steps an image takes. `models` with the name of a model lists it, with what each takes and what it is now:
@@ -267,7 +282,7 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-Of Ollama and Unsloth Desktop, the list has only the models that write text, make decisions, read a text aloud or write down what is said. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
+The list has only models for which there is a command here, so none that only takes a sound apart, for example. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.

@@ -27,6 +27,7 @@ def test_unsloth(unsloth: Engine) -> None:
             Model("maker/sounds/reader-GGUF", ("speech",)),
             Model("maker/sounds/writer-GGUF", ("transcript", "from-a-sound", "without-a-prompt")),
             Model("judge-1b", ("decision",)),
+            Model("maker/vectors", ("embedding",)),
         ]
     ]
     assert {authorization for _, authorization in unsloth.asked} == {f"Bearer {LOCAL_KEY}"}

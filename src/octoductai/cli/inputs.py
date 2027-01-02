@@ -81,15 +81,17 @@ def prompt_of(args: argparse.Namespace) -> Prompt:
 
 
 def work_prompt_of(args: argparse.Namespace) -> WorkPrompt:
-    """What the command has of it: not every kind has a prompt, a size, a seed or a file to work from."""
+    """What the command has of it: not every kind has a prompt, settings or a file to work from."""
     given: list[Path] = getattr(args, "input", [])
-    prompt = getattr(args, "prompt", None)
-    once(prompt, *given, *(value for _, value in args.set))
+    chosen: list[tuple[str, str]] = getattr(args, "set", [])
+    prompt: str | list[str] | None = getattr(args, "prompt", None)
+    prompts = prompt if isinstance(prompt, list) else [] if prompt is None else [prompt]
+    once(*prompts, *given, *(value for _, value in chosen))
     # A file ends with a line break, which would make another result from the same words and seed.
-    said = "" if prompt is None else text_of(prompt).rstrip("\r\n")
+    said, *more = [text_of(one).rstrip("\r\n") for one in prompts] or [""]
     options = ((SIZE, getattr(args, "size", None)), (SEED, getattr(args, "seed", None)))
-    settings = settings_of([*args.set, *((name, value) for name, value in options if value is not None)])
-    return WorkPrompt(args.command, said, [file_to_work_from(path) for path in given], settings)
+    settings = settings_of([*chosen, *((name, value) for name, value in options if value is not None)])
+    return WorkPrompt(args.command, said, [file_to_work_from(path) for path in given], settings, more)
 
 
 def question(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file

@@ -86,7 +86,7 @@ class Model:
 
 @dataclass(frozen=True)
 class Made:
-    """What a model made: the whole of each file, and the text that came beside them, or in their place."""
+    """What a model made: the whole of each file, a text beside them or in their place, or numbers."""
 
     files: Sequence[bytes] = ()
     texts: Sequence[str] = ()
@@ -94,6 +94,8 @@ class Made:
     """What the chance in it began from: the same seed gives the same result. None when it has none."""
     cost: Decimal | None = None
     """In dollars, if that was told."""
+    numbers: Sequence[Sequence[float]] = ()
+    """The embedding of each text that the model was given, in the same order."""
 
 
 @dataclass(frozen=True)

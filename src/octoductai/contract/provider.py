@@ -27,10 +27,12 @@ SHAPE = "3d"
 """A 3D object."""
 TRANSCRIPT = "transcript"
 """What is said in a sound."""
+EMBEDDING = "embedding"
+"""The numbers that stand for the meaning of a text."""
 # The kinds that are files, and the form that every provider gives each in. A video may also be what one is
 # made from, so its name is in `prompts`.
 FILES = {IMAGE: ".png", AUDIO: ".flac", SPEECH: ".wav", VIDEO: ".mp4", SHAPE: ".glb"}
-KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT)
+KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT, EMBEDDING)
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
 # What a model works from besides the prompt, or in its place: a file of this kind.

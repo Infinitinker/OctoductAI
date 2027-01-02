@@ -42,7 +42,7 @@ def test_the_models_of_one_endpoint() -> None:
     [(endpoint, models)] = engines.models(load_settings(), "ollama", 1, Caller(print))
     assert endpoint.number == 1
     assert isinstance(models, list)
-    assert [model.name for model in models] == ["small:latest", "judge:latest"]
+    assert [model.name for model in models] == ["small:latest", "judge:latest", "vectors:latest"]
 
 
 @pytest.mark.parametrize(

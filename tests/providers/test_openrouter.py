@@ -25,6 +25,9 @@ def test_openrouter() -> None:
                 ("text",),
                 Price(Decimal("0.000001"), Decimal("0.00001"), Decimal(0), free=False),
             ),
+            Model(
+                "maker/vectors", ("embedding",), Price(Decimal("0.00001"), Decimal(0), Decimal(0), free=False)
+            ),
         ]
     ]
 

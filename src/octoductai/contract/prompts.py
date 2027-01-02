@@ -91,13 +91,19 @@ class WorkPrompt:
     """What the model works from, each the whole of a file."""
     settings: Mapping[str, str] = field(default_factory=dict)
     """The values of the model's settings, as the user writes them: `model_settings` reads them."""
+    more: Sequence[str] = ()
+    """Further texts, for a kind that gives a result for each."""
 
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""
-        if self.text:
-            check_text(self.text)
+        for one in self.texts:
+            check_text(one)
         if not all(map(kind_of, self.files)):
             raise WrongInputError(text("given.no_known_file"))
+
+    @property
+    def texts(self) -> list[str]:
+        return [self.text, *self.more] if self.text or self.more else []
 
     def by_kind(self) -> dict[str, list[bytes]]:
         """The files of each kind, in the order they were given."""

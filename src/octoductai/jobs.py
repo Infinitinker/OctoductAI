@@ -249,7 +249,8 @@ def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -
     with errors_of(endpoint):
         model = find(where, prompt.kind, caller)
         check_given(model, prompt)
-        costs.allow(model.price, prompt.text.encode(), limit, caller, bounded=not prompt.files)
+        sent = json.dumps(prompt.texts, ensure_ascii=False).encode()
+        costs.allow(model.price, sent, limit, caller, bounded=not prompt.files)
         begin = provider_of(endpoint).make
         work = ask_one(endpoint, lambda one: begin(one, model.name, prompt, caller.stop), caller.stop)
         with ready(where, model.name, prompt.kind, caller):

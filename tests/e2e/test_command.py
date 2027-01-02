@@ -62,7 +62,11 @@ def test_from_setup_to_the_list_of_models(ollama: Engine) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     done = run("models")
     assert (done.returncode, done.stderr) == (0, "")
-    assert done.stdout == "ollama:small:latest  text, reads-pictures\nollama:judge:latest  decision\n"
+    assert done.stdout.splitlines() == [
+        "ollama:small:latest    text, reads-pictures",
+        "ollama:judge:latest    decision",
+        "ollama:vectors:latest  embedding",
+    ]
 
 
 def test_a_picture_from_a_prompt_through_a_pipe(painter: ComfyUI, comfy_cli: Path, tmp_path: Path) -> None:

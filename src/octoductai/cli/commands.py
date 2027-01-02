@@ -24,7 +24,7 @@ from octoductai.cli.inputs import (
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
 from octoductai.contract.errors import EngineError, JobError, StoppedError, WrongInputError
-from octoductai.contract.provider import DECISION, FILES, TEXT, TRANSCRIPT, Helper
+from octoductai.contract.provider import DECISION, EMBEDDING, FILES, TEXT, TRANSCRIPT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
@@ -184,6 +184,13 @@ def show_transcript(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def show_embeddings(settings: Settings, args: argparse.Namespace) -> int:
+    where = jobs.place(settings, args.model, args.endpoint, EMBEDDING)
+    made = jobs.make(where, work_prompt_of(args), limit_of(args), Caller(log.info))
+    show(reports.embeddings_json(where, made) if args.json else reports.embedding_lines(made))
+    return 0
+
+
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "setup":
         return set_the_app_up(args.env, args.install)
@@ -193,6 +200,7 @@ def run_command(args: argparse.Namespace) -> int:
         "text": show_answer,
         "decision": show_decisions,
         "transcript": show_transcript,
+        "embedding": show_embeddings,
         **dict.fromkeys(FILES, show_files),
     }
     return commands[args.command](load_settings(args.env), args)

@@ -1,15 +1,28 @@
 """Ollama: the app on a computer, and its cloud at ollama.com."""
 
 from functools import partial
+from threading import Event
 from typing import Any
 
 from octoductai.asking import client
+from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import FREE, Cards, Model, State
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.provider import DECISION, READS_PICTURES, TEXT, OnCards, Provider
+from octoductai.contract.prompts import WorkPrompt
+from octoductai.contract.provider import (
+    DECISION,
+    EMBEDDING,
+    READS_PICTURES,
+    TEXT,
+    OnCards,
+    Options,
+    Provider,
+    Work,
+)
 
 CLOUD = "ollama.com"
+KINDS = {TEXT: "completion", DECISION: "decision", EMBEDDING: "embedding"}
 
 
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
@@ -23,10 +36,10 @@ def status(endpoint: Endpoint) -> State:
 
 
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
-    """What the model can do here; none for one that only makes embeddings."""
+    """What the model can do here. For an embedding it gets no picture."""
     said = model["capabilities"]
-    kinds = [name for name, word in ((TEXT, "completion"), (DECISION, "decision")) if word in said]
-    return (*kinds, READS_PICTURES) if kinds and "vision" in said else tuple(kinds)
+    kinds = [kind for kind, word in KINDS.items() if word in said]
+    return (*kinds, READS_PICTURES) if "vision" in said and kinds != [EMBEDDING] else tuple(kinds)
 
 
 def models(endpoint: Endpoint) -> list[Model]:
@@ -64,6 +77,14 @@ def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     return next((one for one in models(endpoint) if one.name in names and kind in one.can), None)
 
 
+def make(_: Endpoint, model: str, prompt: WorkPrompt, _stop: Event) -> Work:
+    """By Ollama's own route, which refuses a text that is too long where the other one cuts it."""
+    whole: Options = {"truncate": False}
+    return embeddings(
+        model, prompt, whole, path="/api/embed", found=lambda told: told["embeddings"], same=same_model
+    )
+
+
 PROVIDER = Provider(
     "ollama",
     status,
@@ -71,6 +92,7 @@ PROVIDER = Provider(
     find,
     answer=partial(client.answer, same=same_model),
     decide=partial(client.decide, same=same_model),
+    make=make,
     settings=client.settings,
     cards=OnCards(cards, unload),
     same_model=same_model,
