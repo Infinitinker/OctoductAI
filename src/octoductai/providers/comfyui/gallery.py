@@ -15,7 +15,7 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import FROM_PICTURE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
 from octoductai.providers.comfyui.comfy_cli import check_installed
-from octoductai.providers.comfyui.fields import LOADS_IMAGE, text_encoders
+from octoductai.providers.comfyui.fields import LOADS_IMAGE, LOADS_OTHERS, text_encoders
 from octoductai.providers.comfyui.graph import Graph, cut_down
 from octoductai.providers.comfyui.page import Page, is_model_file, lay_open
 from octoductai.providers.comfyui.results import RESULTS
@@ -111,7 +111,10 @@ class Gallery:
         made = [
             kind
             for kind, part in parts.items()
-            if part.files and all(files[number] <= self.files for number in part.graph)
+            if part.files
+            and all(files[number] <= self.files for number in part.graph)
+            # The workflows of the user have the files that they load.
+            and (name in self.own or not LOADS_OTHERS & {node["class_type"] for node in part.graph.values()})
         ]
         return Model(name, (*made, *self.needs(name, parts[made[0]].graph))) if made else None
 

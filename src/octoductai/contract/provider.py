@@ -19,8 +19,10 @@ from octoductai.contract.prompts import FilePrompt
 TEXT = "text"
 DECISION = "decision"
 IMAGE = "image"
+AUDIO = "audio"
+"""Music, or any other sound."""
 # The kinds that are files, and the form that every provider gives each in.
-FILES = {IMAGE: ".png"}
+FILES = {IMAGE: ".png", AUDIO: ".flac"}
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
 # What a model that makes files needs besides the prompt, or in its place.

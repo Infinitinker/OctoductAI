@@ -102,6 +102,8 @@ class Branch:
     files: list[str]
     """The nodes that give the files."""
     texts: list[str]
+    takes: str
+    """The name of the files in what ComfyUI tells."""
 
     def ends(self) -> list[str]:
         return [*self.files, *self.texts]
@@ -124,7 +126,7 @@ def cut_down(graph: Graph, infos: dict[str, Any], kind: str) -> Branch:
         source = direct[number]["inputs"][input_of(direct[number])]
         shows, takes = (result.shows, result.takes) if number in files else (SHOWS_TEXT, TEXTS[SHOWS_TEXT])
         direct[number] = {"class_type": shows, "inputs": {takes: source}}
-    return Branch(before(direct, [*files, *texts]), files, texts)
+    return Branch(before(direct, [*files, *texts]), files, texts, result.takes)
 
 
 def input_of(node: Node) -> str:

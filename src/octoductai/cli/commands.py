@@ -1,7 +1,7 @@
 """The commands: what each does with its arguments, and the questions of `setup`.
 
 `setup` makes the settings file and installs what a provider needs. `status` tells what each engine is doing,
-and `models` which models can run now. `text`, `decision` and `image` run a job.
+and `models` which models can run now. The others, such as `text`, run a job.
 """
 
 import argparse

@@ -23,7 +23,7 @@ body:
     id: jobs
     attributes:
       label: What you would run on it
-      description: A text, a decision, images? One example helps.
+      description: A text, a decision, images, audio? One example helps.
     validations:
       required: true
   - type: input

@@ -5,16 +5,16 @@ from urllib.parse import quote
 
 import pytest
 from asked import endpoint, models
-from stand_in_comfyui import EDIT, INFOS, PAINT, ComfyUI, node, template
+from stand_in_comfyui import EDIT, INFOS, PAINT, ComfyUI, info, node, template
 from stand_in_engine import Engine
 
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import FROM_PICTURE, IMAGE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
+from octoductai.contract.provider import AUDIO, FROM_PICTURE, IMAGE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
+from octoductai.providers.comfyui.clean import without_words
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
-from octoductai.providers.comfyui.running import without_words
 
 
 def fields(graph: dict[str, Any], *known: str) -> Fields:
@@ -172,5 +172,51 @@ def test_a_comfyui_elsewhere_is_not_asked(openrouter: Engine) -> None:
     assert openrouter.asked == []
 
 
-def test_what_is_no_png_keeps_all_it_has() -> None:
-    assert without_words(b"\xff\xd8\xff and the rest") == b"\xff\xd8\xff and the rest"
+def flac(*blocks: tuple[int, bytes]) -> bytes:
+    """A sound with these blocks before it: the kind of each and what it holds."""
+    last = len(blocks) - 1
+    parts = [
+        bytes([kind | (0x80 if place == last else 0)]) + len(held).to_bytes(3) + held
+        for place, (kind, held) in enumerate(blocks)
+    ]
+    return b"fLaC" + b"".join(parts) + b"the sound"
+
+
+@pytest.mark.parametrize(
+    ("given", "clean"),
+    [
+        (flac((0, b"how"), (4, b"the prompt")), flac((0, b"how"))),
+        (
+            flac((0, b"how"), (4, b"the prompt"), (6, b"a cover"), (3, b"where")),
+            flac((0, b"how"), (3, b"where")),
+        ),
+        (flac((0, b"how")), flac((0, b"how"))),
+    ],
+)
+def test_a_sound_loses_its_words_and_nothing_else(given: bytes, clean: bytes) -> None:
+    assert without_words(given) == clean
+
+
+@pytest.mark.parametrize("content", [b"\xff\xd8\xff and the rest", b"ID3 and the rest", b"fLaC\x04"])
+def test_a_file_that_may_have_words_is_not_given(content: bytes) -> None:
+    with pytest.raises(EngineError, match="could not be taken out"):
+        without_words(content)
+
+
+def test_the_style_of_a_song_is_the_prompt_and_its_words_are_not() -> None:
+    song = node("SongEncode", tags="pop", lyrics="la la", clip=["1", 0])
+    graph = PAINT | {"2": song, "7": node("SaveAudioMP3", audio=["6", 0])}
+    branch = cut_down(graph, INFOS, AUDIO)
+    assert branch.graph["7"] == node("PreviewAudio", audio=["6", 0])
+    assert find_fields(branch.graph).prompt == (("2", "tags"),)
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_template_that_works_from_a_sound_is_left_out(painter: ComfyUI) -> None:
+    infos = {"LoadAudio": info("AUDIO", audio="COMBO"), "SaveAudio": info("AUDIO", audio="AUDIO")}
+    painter.engine.answers["/object_info"] = INFOS | infos
+    loud = template({"1": node("LoadAudio", audio="voice.mp3"), "2": node("SaveAudio", audio=["1", 0])})
+    painter.engine.answers["/templates/edit.json"] = loud
+    painter.save(louder=loud)
+    found = models(endpoint("comfyui", painter.engine))
+    assert found == [Model("paint", (IMAGE,)), Model("workflows/louder", (AUDIO, WITHOUT_PROMPT))]

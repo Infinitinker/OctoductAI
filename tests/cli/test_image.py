@@ -46,7 +46,7 @@ def test_an_image_is_made_and_only_its_path_is_the_result(
     painter: ComfyUI, comfy_cli: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("COMFY_API_KEY", LOCAL_KEY)
-    painter.image = WITH_WORDS
+    painter.file = WITH_WORDS
     assert main(["image", PROMPT, "--size", "512x768", "--seed", "7", "--output", "boat.png"]) == 0
     said = capsys.readouterr()
     assert said.out == f"{Path('boat.png').absolute()}\n"
@@ -310,7 +310,7 @@ def test_without_comfy_cli_the_way_to_it_is_said(
     painter: ComfyUI, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["image", "Hi"]) == 1
-    assert "needs comfy-cli for images" in capsys.readouterr().err
+    assert "needs comfy-cli, which is not installed" in capsys.readouterr().err
     assert painter.orders == []
 
 
@@ -349,7 +349,7 @@ def test_a_comfy_cli_that_does_not_start_is_not_the_fault_of_the_model(
     said = capfd.readouterr()
     assert said.out == ""
     [line] = said.err.splitlines()
-    assert "comfy-cli for images, which is installed but does not start" in line
+    assert "comfy-cli, which is installed but does not start" in line
     assert "Run `octoductai setup`, which repairs it" in line
     assert painter.orders == []
 
@@ -421,7 +421,7 @@ def test_ctrl_c_stops_this_job_and_no_other(
 def test_an_error_right_after_the_end_leaves_no_prompt_in_comfyui(
     painter: ComfyUI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    painter.image = WITH_WORDS
+    painter.file = WITH_WORDS
 
     def broken(*_: object) -> None:
         raise EngineError("broke off")

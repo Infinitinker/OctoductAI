@@ -135,7 +135,7 @@ class ComfyUI:
         self.uploads: list[dict[str, Any]] = []
         self.said: list[str] = []
         """What the nodes that show a text say."""
-        self.image = PICTURE
+        self.file = PICTURE
         engine.answers |= {
             "/templates/index.json": [
                 {"type": "image", "templates": [{"name": name} for name in self.templates]},
@@ -151,7 +151,7 @@ class ComfyUI:
             "/interrupt": self.interrupt,
             "/history": self.forget,
             "/upload/image": self.keep,
-            "/view": lambda _: self.image,
+            "/view": lambda _: self.file,
             "/free": {},
         }
 
@@ -181,7 +181,11 @@ class ComfyUI:
 
     def end(self, job: str, graph: dict[str, Any]) -> None:
         file = {"filename": "made.png", "subfolder": "", "type": "temp"}
-        told = {"PreviewImage": {"images": [file]}, "PreviewAny": {"text": self.said}}
+        told = {
+            "PreviewImage": {"images": [file]},
+            "PreviewAudio": {"audio": [file | {"filename": "made.flac"}]},
+            "PreviewAny": {"text": self.said},
+        }
         types = {number: one["class_type"] for number, one in graph.items()}
         outputs = {number: told[name] for number, name in types.items() if name in told}
         past = {"status": {"status_str": self.status}, "outputs": outputs}

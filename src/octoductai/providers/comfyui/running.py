@@ -15,6 +15,7 @@ from octoductai.asking.http import ask, download, order, send
 from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
+from octoductai.providers.comfyui.clean import without_words
 from octoductai.providers.comfyui.graph import Branch, Graph
 from octoductai.texts import text
 
@@ -22,33 +23,17 @@ STEP_SECONDS = 0.3
 CANCEL_SECONDS = 20
 # The folder that ComfyUI clears when it starts and when it ends.
 TEMPORARY = "temp"
-PNG = b"\x89PNG\r\n\x1a\n"
-# The parts of a PNG that hold words: ComfyUI writes the whole job into them, with the prompt.
-WORDS = {b"tEXt", b"zTXt", b"iTXt", b"eXIf"}
 
 
-def without_words(image: bytes) -> bytes:
-    """The PNG without the parts that hold words; anything else as it is."""
-    if not image.startswith(PNG):
-        return image
-    kept, at = [PNG], len(PNG)
-    while at < len(image):
-        end = at + 12 + int.from_bytes(image[at : at + 4])
-        if image[at + 4 : at + 8] not in WORDS:
-            kept.append(image[at:end])
-        at = end
-    return b"".join(kept)
-
-
-def upload(endpoint: Endpoint, name: str, image: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
-    """Put a picture into one of ComfyUI's folders; gives what it was named there.
+def upload(endpoint: Endpoint, name: str, content: bytes, fields: dict[str, str]) -> Any:  # noqa: ANN401 - as in `ask`
+    """Put a file into one of ComfyUI's folders; gives what it was named there.
 
     The form is written by the package that `openai` brings: it takes what a name has in it that would break
-    a form, which ComfyUI chooses for its own images.
+    a form, which ComfyUI chooses for its own files.
     """
     from httpx2 import Request  # noqa: PLC0415 - takes half a second to load, which only this needs
 
-    form = Request("POST", endpoint.address, data=fields, files={"image": (name, image)})
+    form = Request("POST", endpoint.address, data=fields, files={"image": (name, content)})
     return send(endpoint, "/upload/image", form.read(), form.headers["Content-Type"])
 
 
@@ -115,19 +100,19 @@ class Running:
         return Made(files, texts, self.seed)
 
     def take_all(self, endpoint: Endpoint, past: dict[str, Any]) -> list[bytes]:
-        outputs = past.get("outputs", {})
-        files = [file for end in self.branch.files for file in outputs.get(end, {}).get("images", ())]
+        outputs, name = past.get("outputs", {}), self.branch.takes
+        files = [file for end in self.branch.files for file in outputs.get(end, {}).get(name, ())]
         return [self.take(endpoint, file) for file in files]
 
     @staticmethod
     def take(endpoint: Endpoint, file: dict[str, str]) -> bytes:
-        """The image, without its words, which ComfyUI's own file does not keep either."""
+        """The file, without its words, which ComfyUI's own copy does not keep either."""
         place = {key: file[key] for key in ("filename", "subfolder", "type")}
-        image = without_words(download(endpoint, f"/view?{urlencode(place)}"))
+        content = without_words(download(endpoint, f"/view?{urlencode(place)}"))
         if file["type"] == TEMPORARY:
             fields = {"type": TEMPORARY, "subfolder": file["subfolder"], "overwrite": "true"}
-            upload(endpoint, file["filename"], image, fields)
-        return image
+            upload(endpoint, file["filename"], content, fields)
+        return content
 
     def forget(self, endpoint: Endpoint) -> None:
         """Take this job, with its prompt, out of the list of past ones."""
@@ -147,7 +132,9 @@ class Running:
             else:
                 order(endpoint, "/interrupt", {"prompt_id": self.number})
             time.sleep(STEP_SECONDS)
-        # One that was over by then has left its image, with the prompt in it.
-        if past := self.past(endpoint):
-            self.take_all(endpoint, past)
-        self.forget(endpoint)
+        # One that was over by then has left its files, with the prompt in them.
+        try:
+            if past := self.past(endpoint):
+                self.take_all(endpoint, past)
+        finally:
+            self.forget(endpoint)

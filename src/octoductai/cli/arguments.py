@@ -149,6 +149,11 @@ def add_image(command: argparse.ArgumentParser) -> None:
     add_files(command)
 
 
+def add_audio(command: argparse.ArgumentParser) -> None:
+    command.add_argument("prompt", nargs="?", help=text("help.audio_prompt"))
+    add_files(command)
+
+
 def add_decision(command: argparse.ArgumentParser) -> None:
     command.add_argument("about", help=text("help.about"))
     question = command.add_mutually_exclusive_group(required=True)
@@ -186,6 +191,7 @@ def parser() -> Parser:
         ("text", text("help.text_command"), add_text),
         ("decision", text("help.decision_command"), add_decision),
         ("image", text("help.image_command"), add_image),
+        ("audio", text("help.audio_command"), add_audio),
     ):
         add(commands.add_parser(name, help=about, description=about))
     return main

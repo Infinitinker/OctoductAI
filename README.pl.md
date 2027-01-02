@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
-  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji i obrazów.
+  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji, obrazów i dźwięku.
 </p>
 
 <p align="center">
@@ -24,22 +24,23 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy lub dźwięki. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
+- **Tworzy muzykę i dźwięki.** `audio` zleca ComfyUI piosenkę, utwór lub dźwięk według Twojego opisu.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
-- **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do obrazów, pobiera `setup`, jeśli się zgodzisz.
+- **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do modeli ComfyUI, pobiera `setup`, jeśli się zgodzisz.
 
-| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` |
-|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie |
-| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak |
-| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie |
+| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` | `audio` |
+|---|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie | nie |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie | nie |
+| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak | tak |
+| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie | nie |
 
 ## Pierwsze kroki
 
@@ -53,7 +54,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
    uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
    Jeśli terminal nie znajduje potem polecenia `octoductai`, uruchom `uv tool update-shell` i otwórz nowy terminal.
-3. Uruchom `octoductai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest. Potem zapyta, czy zainstalować comfy-cli, darmowy program potrzebny do obrazów: to około 80 MB pobierania i około 260 MB na dysku. Jeśli nie chcesz obrazów, odmów; `setup` możesz uruchomić ponownie w każdej chwili.
+3. Uruchom `octoductai setup`. Polecenie utworzy Twój plik ustawień, `.env`, i powie, gdzie on jest. Potem zapyta, czy zainstalować comfy-cli, darmowy program potrzebny do obrazów i dźwięków: to około 80 MB pobierania i około 260 MB na dysku. Jeśli nie chcesz ani jednych, ani drugich, odmów; `setup` możesz uruchomić ponownie w każdej chwili.
 4. Otwórz ten plik i dopisz klucze do usług, które ich wymagają; plik mówi, skąd wziąć każdy z nich. Typowe adresy już w nim są:
    - Windows, w programie PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
    - Linux: `nano ~/.config/OctoductAI/.env`
@@ -68,12 +69,13 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 
 | Polecenie | Co robi |
 |---|---|
-| `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebuje `image`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
+| `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebują `image` i `audio`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
 | `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
 | `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. Z nazwą modelu wymienia to, co można w nim [ustawić](#ustawienia-modelu). |
 | `octoductai text PROMPT` | Daje prompt modelowi tekstowemu i pokazuje jego odpowiedź. |
 | `octoductai decision TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
 | `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
+| `octoductai audio PROMPT` | Tworzy muzykę lub inny dźwięk według promptu. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -83,16 +85,16 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `--endpoint N` | Razem z `--provider`: pyta tylko jego adres numer N. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-`text`, `decision` i `image` przyjmują te:
+`text`, `decision`, `image` i `audio` przyjmują te:
 
 | Opcja | Co robi |
 |---|---|
-| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models` lub `status`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` lub `DEFAULT_IMAGE_MODEL`. |
+| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models` lub `status`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL`, `DEFAULT_IMAGE_MODEL` lub `DEFAULT_AUDIO_MODEL`. |
 | `--endpoint N` | Wybiera adres dostawcy numer N; bez tej opcji używany jest pierwszy. |
 | `--no-cap` | Uruchamia zadanie także wtedy, gdy jego kosztu nie da się poznać z góry lub gdy przekracza limit. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-Jeśli zamiast tekstu podasz `-`, `text`, `decision` i `image` odczytają go ze standardowego wejścia.
+Jeśli zamiast tekstu podasz `-`, `text`, `decision`, `image` i `audio` odczytają go ze standardowego wejścia.
 
 ### Tekst
 
@@ -163,6 +165,17 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 | `--set NAZWA=WARTOŚĆ` | Zmienia na to zadanie coś innego w modelu. Zobacz [Ustawienia modelu](#ustawienia-modelu). |
 | `--max-cost DOLARY` | Tak jak przy tekście; to, co tworzy ComfyUI, nic nie kosztuje. |
 
+### Dźwięk
+
+```text
+octoductai audio "łagodny deszcz na blaszanym dachu" --model comfyui:audio_stable_audio_3_medium --set duration=12
+octoductai audio "spokojny folk, ciepły kobiecy głos, gitara" --model comfyui:audio_yue2_text2music --set lyrics=- < piosenka.txt
+```
+
+Modele wybiera się tak jak przy [obrazie](#obraz). Prompt mówi, jak to ma brzmieć. Słowa piosenki są ustawieniem jej modelu, tutaj czytanym z pliku; bez nich dostaniesz słowa z przykładu w szablonie. Ustawieniem jest też długość. Każdy model nazywa je po swojemu, a wymienia je `models`: zobacz [Ustawienia modelu](#ustawienia-modelu).
+
+Polecenie podaje ścieżkę nowego pliku FLAC. Przyjmuje `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Modeli, które korzystają z podanego dźwięku, nie ma jeszcze na liście, poza Twoimi własnymi schematami.
+
 ### Ustawienia modelu
 
 W modelu można na jedno zadanie zmienić więcej, na przykład liczbę kroków, w których powstaje obraz. `models` z nazwą modelu pokazuje, co da się ustawić, jakie wartości są przyjmowane i jaka jest teraz:
@@ -213,17 +226,17 @@ Na kartach graficznych jest miejsce na jedno ciężkie zadanie, więc model, kt�
 **Pierwsza odpowiedź trwa kilka minut.**
 Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się szybciej; Ollama zwalnia go po 5 minutach, chyba że ustawisz w niej inaczej.
 
-**ComfyUI „needs comfy-cli for images” (potrzebuje comfy-cli do obrazów).**
+**ComfyUI „needs comfy-cli” (potrzebuje comfy-cli).**
 Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
-**Na liście brakuje modelu obrazów, który mam w ComfyUI.**
-Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
+**Na liście brakuje modelu, który mam w ComfyUI.**
+Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz lub dźwięk. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
 
-**Co zostaje w ComfyUI po obrazie?**
-Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
+**Co zostaje w ComfyUI po zadaniu?**
+Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje.
 
 **Ile kosztuje płatne zadanie?**
-Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy nic nie kosztują: powstają na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
+Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy i dźwięki nic nie kosztują: powstają na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
 
 **Pierwsze `models` trwa długo.**
 Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej. Po 30 sekundach `models` pokazuje to, co ma od pozostałych; spróbuj ponownie nieco później.

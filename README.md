@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions and images.
+  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions, images and audio.
 </p>
 
 <p align="center">
@@ -24,22 +24,23 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images or sounds. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
+- **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
-- **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for images, is downloaded by `setup` if you agree.
+- **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for the models of ComfyUI, is downloaded by `setup` if you agree.
 
-| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` |
-|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no |
-| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no |
+| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` | `audio` |
+|---|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no | no |
+| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no | no |
+| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes | yes |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no | no |
 
 ## Getting started
 
@@ -53,7 +54,7 @@ You need git, and Windows (x64) or Linux (x86_64).
    uv tool install git+https://github.com/Infinitinker/OctoductAI
    ```
    If the terminal does not find `octoductai` afterwards, run `uv tool update-shell` and open a new one.
-3. Run `octoductai setup`. It makes your settings file, `.env`, and says where it is. Then it asks whether to install comfy-cli, a free program that images need: a download of about 80 MB, which takes about 260 MB on the disk. If you want no images, answer no; you can run `setup` again at any time.
+3. Run `octoductai setup`. It makes your settings file, `.env`, and says where it is. Then it asks whether to install comfy-cli, a free program that images and sounds need: a download of about 80 MB, which takes about 260 MB on the disk. If you want neither, answer no; you can run `setup` again at any time.
 4. Open that file and add the keys of the services that need one; the file says where to get each. The usual addresses are already there:
    - Windows, in PowerShell: `notepad "$env:LOCALAPPDATA\OctoductAI\.env"`
    - Linux: `nano ~/.config/OctoductAI/.env`
@@ -68,12 +69,13 @@ You need git, and Windows (x64) or Linux (x86_64).
 
 | Command | What it does |
 |---|---|
-| `octoductai setup` | Makes the settings file, and never changes one that is there. Offers to install comfy-cli, which `image` needs, and repairs it when something of it is missing. `--install comfy-cli` installs it without a question, for a script. |
+| `octoductai setup` | Makes the settings file, and never changes one that is there. Offers to install comfy-cli, which `image` and `audio` need, and repairs it when something of it is missing. `--install comfy-cli` installs it without a question, for a script. |
 | `octoductai status` | Shows which engines answer, and what each has loaded or in its queue. |
 | `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. With the name of a model, lists what can be [set](#settings-of-a-model) for it. |
 | `octoductai text PROMPT` | Has a text model answer the prompt. |
 | `octoductai decision TEXT` | Has a decision model answer questions about the text. |
 | `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
+| `octoductai audio PROMPT` | Makes music or another sound from the prompt. |
 
 `status` and `models` take these options:
 
@@ -83,16 +85,16 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--endpoint N` | With `--provider`: asks only its address number N. |
 | `--json` | Prints the result as JSON, for programs. |
 
-`text`, `decision` and `image` take these:
+`text`, `decision`, `image` and `audio` take these:
 
 | Option | What it does |
 |---|---|
-| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` or `DEFAULT_IMAGE_MODEL`. |
+| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL`, `DEFAULT_IMAGE_MODEL` or `DEFAULT_AUDIO_MODEL`. |
 | `--endpoint N` | Runs on the provider’s address number N; without it, on the first. |
 | `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
 | `--json` | Prints the result as JSON, for programs. |
 
-With `-` in place of the text, `text`, `decision` and `image` read it from standard input.
+With `-` in place of the text, `text`, `decision`, `image` and `audio` read it from standard input.
 
 ### Text
 
@@ -163,6 +165,17 @@ The command prints the path of the new PNG file. A file that is there is never w
 | `--set NAME=VALUE` | Sets something else of the model for this job. See [Settings of a model](#settings-of-a-model). |
 | `--max-cost DOLLARS` | As for a text; what ComfyUI makes costs nothing. |
 
+### Audio
+
+```text
+octoductai audio "gentle rain on a tin roof" --model comfyui:audio_stable_audio_3_medium --set duration=12
+octoductai audio "slow folk, warm female vocal, acoustic guitar" --model comfyui:audio_yue2_text2music --set lyrics=- < song.txt
+```
+
+The models are found as for an [image](#image). The prompt says how it should sound. The words of a song are a setting of its model, here read from a file; without them you get those of the template’s example. So is the length. Each model has its own names for these, and `models` lists them: see [Settings of a model](#settings-of-a-model).
+
+The command prints the path of the new FLAC file. It takes `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A model that works from a sound you give it is not listed yet, apart from your own workflows.
+
 ### Settings of a model
 
 A model has more that can be set for a job, such as how many steps an image takes. `models` with the name of a model lists it, with what each takes and what it is now:
@@ -211,17 +224,17 @@ The graphics cards have room for one heavy job, so a model that waits idle in an
 **The first answer takes minutes.**
 The model is loading. It stays loaded after the job, so the next one starts sooner; Ollama frees it after 5 minutes unless you set it otherwise there.
 
-**ComfyUI “needs comfy-cli for images”.**
+**ComfyUI “needs comfy-cli”.**
 Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli, and when comfy-cli no longer starts.
 
-**An image model I have in ComfyUI is not on the list.**
-The list holds the templates of ComfyUI’s gallery and your own workflows that make an image. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
+**A model I have in ComfyUI is not on the list.**
+The list holds the templates of ComfyUI’s gallery and your own workflows that make an image or a sound. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
 
-**What stays in ComfyUI after an image?**
-Nothing in its input and output folders. The picture you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of the picture, where ComfyUI would write it.
+**What stays in ComfyUI after a job?**
+Nothing in its input and output folders. The picture you gave with `--input` and the finished file stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it.
 
 **What does a paid job cost?**
-The app shows the highest cost before the job and the real one after it. Images cost nothing: they are made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+The app shows the highest cost before the job and the real one after it. Images and sounds cost nothing: they are made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.

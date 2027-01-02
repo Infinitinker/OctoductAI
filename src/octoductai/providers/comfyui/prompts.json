@@ -1,4 +1,5 @@
 {
+  "audio_stable_audio_3_medium": ["52:39.replace"],
   "image_ernie_image": ["88:83.replace"],
   "image_ernie_image_turbo": ["88:93.replace"],
   "image_krea2_turbo_t2i": ["30:17.string_b"],

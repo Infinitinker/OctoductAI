@@ -7,7 +7,7 @@ shown in a folder that it clears when it starts and ends.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from octoductai.contract.provider import IMAGE
+from octoductai.contract.provider import AUDIO, IMAGE
 
 
 @dataclass(frozen=True)
@@ -26,12 +26,16 @@ RESULTS = {
     IMAGE: Result(
         frozenset({"SaveImage", "SaveImageAdvanced", "SaveImageWebsocket"}), "PreviewImage", "images"
     ),
+    AUDIO: Result(
+        frozenset({"SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced"}),
+        "PreviewAudio",
+        "audio",
+    ),
 }
 # What saves a file of a kind that has no command yet.
 SAVES_OTHERS = {
-    *("SaveVideo", "SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveAudio", "SaveAudioMP3"),
-    *("SaveAudioOpus", "SaveAudioAdvanced", "SaveSVGNode", "SaveGLB", "Save3DAdvanced", "SaveGaussianSplat"),
-    "SavePointCloud",
+    *("SaveVideo", "SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveSVGNode", "SaveGLB"),
+    *("Save3DAdvanced", "SaveGaussianSplat", "SavePointCloud"),
 }
 SHOWS_TEXT = "PreviewAny"
 # The nodes that give a text, with the input that takes it.

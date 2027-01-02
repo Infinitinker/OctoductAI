@@ -12,12 +12,15 @@ from typing import Any
 from octoductai.providers.comfyui.graph import Field, Graph, Node, is_link, links
 
 LOADS_IMAGE = "LoadImage"
+# What loads a file that no command takes yet.
+LOADS_OTHERS = {"Load3D", "Load3DAdvanced", "LoadAudio", "LoadVideo"}
 # Where the prompt's side of a sampler, or of what guides it, begins.
 GUIDED = ("positive", "cond1")
 # The same where there is no other side to tell it from.
 ALONE = ("conditioning",)
 ENCODERS = {"text_g", "text_l", "clip_l", "clip_g", "t5xxl", "llama"}
-TEXTS = {"text", "prompt", *ENCODERS}
+# A song has its style for a prompt, and its words in a field of their own.
+TEXTS = {"text", "prompt", "tags", "style", *ENCODERS}
 # Joins texts, so the prompt may be one of its parts.
 JOINS = "StringConcatenate"
 PARTS = {"string_a", "string_b"}

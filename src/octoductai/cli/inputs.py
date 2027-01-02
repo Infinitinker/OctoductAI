@@ -73,12 +73,14 @@ def prompt_of(args: argparse.Namespace) -> Prompt:
 
 
 def file_prompt_of(args: argparse.Namespace) -> FilePrompt:
-    once(args.prompt, *args.input, *(value for _, value in args.set))
-    # A file ends with a line break, which would make another picture from the same words and seed.
+    """What the command has of it; not every kind has a size or a picture to work from."""
+    given: list[Path] = getattr(args, "input", [])
+    once(args.prompt, *given, *(value for _, value in args.set))
+    # A file ends with a line break, which would make another result from the same words and seed.
     said = "" if args.prompt is None else text_of(args.prompt).rstrip("\r\n")
     options = ((SIZE, getattr(args, "size", None)), (SEED, args.seed))
     settings = settings_of([*args.set, *((name, value) for name, value in options if value is not None)])
-    return FilePrompt(args.command, said, [picture(path) for path in args.input], settings)
+    return FilePrompt(args.command, said, [picture(path) for path in given], settings)
 
 
 def question(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file
