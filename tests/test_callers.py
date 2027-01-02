@@ -1,6 +1,6 @@
 """jobs, for a caller that is a program: no terminal, several jobs at once, each with its own sign to stop."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
@@ -257,3 +257,20 @@ def test_a_helper_is_stopped(painter: ComfyUI, comfy_cli: Path, threads: ThreadP
     # It is ended, so nothing has to wait for it.
     with COMFY_CLI.held(SOON / 2):
         assert programs.running == {}
+
+
+def test_an_answer_is_closed_when_showing_it_breaks_off(ollama: Engine) -> None:
+    def answer() -> Generator[str | End]:
+        yield "Hel"
+        yield End(limited=False, cost=None)
+
+    def show(_: str) -> None:
+        raise KeyboardInterrupt
+
+    begun = answer()
+    here = Endpoint("ollama", 1, ollama.address)
+    with pytest.raises(KeyboardInterrupt) as broken_off:
+        jobs.pass_on(None, begun, here, show, Program().caller)
+    # The error still holds all that was at work, so nothing is closed by being let go.
+    assert broken_off.traceback
+    assert list(begun) == []

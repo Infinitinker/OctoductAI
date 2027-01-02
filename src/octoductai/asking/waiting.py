@@ -6,7 +6,8 @@ place is for what has to be done whatever happens.
 
 import math
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
+from contextlib import suppress
 from functools import partial
 from threading import Event, Thread
 
@@ -91,7 +92,16 @@ def ask_one[T](
     return told
 
 
-def as_it_comes[T](endpoint: Endpoint, source: Iterator[T], stop: Event) -> Iterator[T]:
-    """The endpoint's answer in pieces."""
-    while (piece := ask_one(endpoint, lambda _: next(source, None), stop)) is not None:
-        yield piece
+def as_it_comes[T](endpoint: Endpoint, source: Generator[T], stop: Event) -> Generator[T]:
+    """The endpoint's answer in pieces. However the wait for them ends, the source is closed.
+
+    Ctrl+C may come while a thread is being started, and Python then keeps that thread, with the source in
+    it, until its very end. A source that is only closed there finds its modules gone, and complains of it.
+    """
+    try:
+        while (piece := ask_one(endpoint, lambda _: next(source, None), stop)) is not None:
+            yield piece
+    finally:
+        # One that a thread still waits for cannot be closed from here, and ends with that thread.
+        with suppress(ValueError):
+            source.close()

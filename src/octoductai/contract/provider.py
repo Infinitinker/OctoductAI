@@ -4,7 +4,7 @@ A provider's module ends with one `Provider`, and the list in `providers` names 
 contract and never the name of a provider, so a new one changes nothing else.
 """
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass
 from threading import Event
 from typing import NoReturn
@@ -110,7 +110,7 @@ class Provider:
     """The models that can run now, without a download."""
     find: Callable[[Endpoint, str, str], Model | None] | None = None
     """The model that a name means for a kind; without it, the one of just that name in `models`."""
-    answer: Callable[[Endpoint, str, Messages, Options, Event], Iterator[str | End]] = not_offered
+    answer: Callable[[Endpoint, str, Messages, Options, Event], Generator[str | End]] = not_offered
     """The answer in pieces and then its end; it refuses to pass on the answer of another model.
 
     This and the two below get the caller's sign to stop, and end their work in the engine on it.

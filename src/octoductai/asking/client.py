@@ -8,7 +8,7 @@ said about an error.
 
 import os
 import socket
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager, suppress
 from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, cast
@@ -142,7 +142,7 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     stop: Event,
     *,
     same: SameModel = same_model,
-) -> Iterator[str | End]:
+) -> Generator[str | End]:
     """The answer in pieces, as they arrive, and then how it ended.
 
     One of another model than asked for, which Unsloth Desktop would give, is refused before its first piece.

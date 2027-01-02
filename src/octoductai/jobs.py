@@ -2,8 +2,8 @@
 
 import json
 import time
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager, nullcontext, suppress
+from collections.abc import Callable, Generator, Iterator, Sequence
+from contextlib import closing, contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 from decimal import Decimal
 from threading import Event
@@ -177,7 +177,7 @@ def answer(
 
 def pass_on(
     price: Price | None,
-    answer: Iterator[str | End],
+    answer: Generator[str | End],
     endpoint: Endpoint,
     show: Callable[[str], None],
     caller: Caller,
@@ -185,14 +185,15 @@ def pass_on(
     """Show the answer and tell its cost. One that broke off may cost too, unlike one that never began."""
     billed, shown, cost = True, False, None
     try:
-        for piece in as_it_comes(endpoint, answer, caller.stop):
-            if isinstance(piece, End):
-                cost = piece.cost
-                if shown or piece.limited:
-                    return piece
-                raise CutError(text("job.empty"))
-            show(piece)
-            shown = True
+        with closing(as_it_comes(endpoint, answer, caller.stop)) as pieces:
+            for piece in pieces:
+                if isinstance(piece, End):
+                    cost = piece.cost
+                    if shown or piece.limited:
+                        return piece
+                    raise CutError(text("job.empty"))
+                show(piece)
+                shown = True
     except EngineError as error:
         billed = isinstance(error, CutError)
         raise

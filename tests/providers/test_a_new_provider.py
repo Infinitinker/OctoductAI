@@ -1,6 +1,6 @@
 """A provider made up here and added to the list: the app gives it everything, with no change elsewhere."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from decimal import Decimal
 from pathlib import Path
 from threading import Event
@@ -75,7 +75,7 @@ class MadeUp:
 
     def answer(
         self, _: Endpoint, model: str, messages: Messages, options: Options, _stop: Event
-    ) -> Iterator[str | End]:
+    ) -> Generator[str | End]:
         with pytest.raises(Timeout):
             FileLock(lock_file()).acquire(timeout=0)
         yield f"{model} got {messages[0]['content']} and {options}"

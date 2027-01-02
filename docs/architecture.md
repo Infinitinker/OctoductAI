@@ -117,7 +117,7 @@ A job knows no terminal: whoever has it done gives it a `Caller`, one for each j
 - **Settings of a model:** a provider lists what a model takes, such as a size or a seed, each with its form and its limits (`Setting`). The function is the provider’s `settings`, and `models MODEL` shows the list. `taken` reads what the caller gave by it, so a name or a value that is not on it is refused, with what the list has.
 - **Cost:** the result of every job has the cost that the service told, None when it told none.
 
-Ctrl+C and the signals need no sign: they raise an error in the main thread, which ends the wait there, and what cleans up is the same.
+Ctrl+C and the signals need no sign: they raise an error in the main thread, which ends the wait there, and what cleans up is the same. An answer in pieces is closed then and there, also between two pieces: Python may keep a thread that was just being started until its very end, and what that thread holds would be closed without its modules.
 
 ### A job in ComfyUI
 

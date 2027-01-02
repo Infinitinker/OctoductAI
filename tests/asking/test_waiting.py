@@ -2,14 +2,15 @@
 
 import socket
 import time
+from collections.abc import Generator
 from dataclasses import replace
-from threading import Event
+from threading import Event, Thread
 
 import pytest
 from asked import endpoint, status
 from stand_in_engine import Engine, allow
 
-from octoductai.asking.waiting import ask_each, ask_one
+from octoductai.asking.waiting import as_it_comes, ask_each, ask_one
 from octoductai.contract.answers import State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import StoppedError
@@ -62,3 +63,52 @@ def test_what_is_stopped_already_is_not_asked(ollama: Engine) -> None:
     with pytest.raises(StoppedError):
         ask_one(endpoint("ollama", ollama), lambda _: asked.set(), stop)
     assert not asked.wait(0.5)
+
+
+def test_ctrl_c_as_the_next_wait_begins_closes_the_answer(
+    ollama: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed, kept = Event(), []
+
+    def answer() -> Generator[str]:
+        try:
+            yield "Hel"
+            yield "lo"
+        finally:
+            closed.set()
+
+    def start(thread: Thread) -> None:
+        # Python keeps a thread whose start is broken off until its very end.
+        kept.append(thread)
+        raise KeyboardInterrupt
+
+    told = as_it_comes(endpoint("ollama", ollama), answer(), Event())
+    assert next(told) == "Hel"
+    monkeypatch.setattr(Thread, "start", start)
+    with pytest.raises(KeyboardInterrupt):
+        next(told)
+    assert kept
+    assert closed.is_set()
+
+
+def test_an_answer_that_a_thread_still_waits_for_ends_with_it(ollama: Engine) -> None:
+    stop, asked, go_on, closed = Event(), Event(), Event(), Event()
+
+    def answer() -> Generator[str]:
+        try:
+            asked.set()
+            go_on.wait(20)
+            yield "late"
+        finally:
+            closed.set()
+
+    def stops() -> None:
+        asked.wait(20)
+        stop.set()
+
+    Thread(target=stops, daemon=True).start()
+    with pytest.raises(StoppedError):
+        next(as_it_comes(endpoint("ollama", ollama), answer(), stop))
+    assert not closed.is_set()
+    go_on.set()
+    assert closed.wait(20)
