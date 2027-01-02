@@ -31,8 +31,6 @@ class Result:
     """Whether that node does nothing else, so that a template which ends in it makes this kind too."""
     with_words: bool = True
     """Whether that node writes the job into the file."""
-    from_files: bool = True
-    """Whether its command takes files to work from."""
 
 
 RESULTS = {
@@ -47,7 +45,6 @@ RESULTS = {
         "PreviewAudio",
         "audio",
         "audio",
-        from_files=False,
     ),
     # No node is for showing a video alone. This one shows what it cut, and without a cut that is all of it.
     VIDEO: Result(

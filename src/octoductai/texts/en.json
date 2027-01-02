@@ -25,6 +25,7 @@
     "speech_prompt": "the text to read aloud; `-` reads it from standard input",
     "video_command": "Have a video model make a video from a prompt or a picture, or change one.",
     "video_prompt": "what to show, or what to change; `-` reads it from standard input",
+    "audio_input": "the file to work from, for a model that takes one: a picture or a sound; repeat it for a model that takes more; `-` reads it from standard input",
     "video_input": "the file to work from, for a model that needs one: a picture, a video or a sound; repeat it for a model that takes more; `-` reads it from standard input",
     "transcript_command": "Have a transcript model write down what is said in a recording.",
     "recording": "the file of the recording: FLAC, WAV, MP3, M4A or Ogg; `-` reads it from standard input",

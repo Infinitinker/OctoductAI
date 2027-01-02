@@ -201,7 +201,6 @@ def test_a_template_may_work_from_any_kind_of_file(painter: ComfyUI) -> None:
         )
         for name, loader in loads.items()
     }
-    # `audio` takes no files, so a template that works from one is of no use there.
     heard = template({"1": node("LoadAudio", audio="voice.mp3"), "2": node("SaveAudio", audio=["1", 0])})
     templates["heard"] = heard
     painter.engine.answers["/templates/index.json"] = [
@@ -212,6 +211,7 @@ def test_a_template_may_work_from_any_kind_of_file(painter: ComfyUI) -> None:
     assert models(endpoint("comfyui", painter.engine)) == [
         Model("voice", (IMAGE, FROM[SOUND], WITHOUT_PROMPT)),
         Model("moving", (IMAGE, FROM[VIDEO], WITHOUT_PROMPT)),
+        Model("heard", (AUDIO, FROM[SOUND], WITHOUT_PROMPT)),
         Model("workflows/heard", (AUDIO, OWN[SOUND], WITHOUT_PROMPT)),
     ]
 

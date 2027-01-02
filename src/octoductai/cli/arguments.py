@@ -153,6 +153,7 @@ def add_video(command: argparse.ArgumentParser) -> None:
 
 def add_audio(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", nargs="?", help=text("help.audio_prompt"))
+    add_input(command, text("help.audio_input"))
     add_files(command)
 
 

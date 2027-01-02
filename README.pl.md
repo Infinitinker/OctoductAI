@@ -195,7 +195,7 @@ octoductai audio "spokojny folk, ciepły kobiecy głos, gitara" --model comfyui:
 
 Modele wybiera się tak jak przy [obrazie](#obraz). Prompt mówi, jak to ma brzmieć. Słowa piosenki są ustawieniem jej modelu, tutaj czytanym z pliku; bez nich dostaniesz słowa z przykładu w szablonie. Ustawieniem jest też długość. Każdy model nazywa je po swojemu, a wymienia je `models`: zobacz [Ustawienia modelu](#ustawienia-modelu).
 
-Polecenie podaje ścieżkę nowego pliku FLAC. Przyjmuje `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Modeli, które korzystają z podanego dźwięku, nie ma jeszcze na liście, poza Twoimi własnymi schematami.
+Polecenie podaje ścieżkę nowego pliku FLAC. Przyjmuje `--input`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`.
 
 ### Mowa
 

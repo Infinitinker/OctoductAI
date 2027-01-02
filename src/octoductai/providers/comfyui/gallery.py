@@ -126,17 +126,14 @@ class Gallery:
             if part.files
             and all(files.get(number, set()) <= self.files for number in part.graph)
             and not self.saves(part.graph)
-            and (name in self.own or self.can_be_given(kind, part.graph))
+            and (name in self.own or self.can_be_given(part.graph))
         ]
         return Model(name, (*made, *self.needs(name, parts[made[0]].graph))) if made else None
 
     @staticmethod
-    def can_be_given(kind: str, graph: Graph) -> bool:
-        """Whether the command of the kind takes every file that a template loads."""
-        types = {node["class_type"] for node in graph.values()}
-        return not types & LOADS_OTHERS and (
-            RESULTS[kind].from_files or not types & dict(LOADS.values()).keys()
-        )
+    def can_be_given(graph: Graph) -> bool:
+        """Whether a command takes every file that a template loads."""
+        return not {node["class_type"] for node in graph.values()} & LOADS_OTHERS
 
     def saves(self, graph: Graph) -> bool:
         """Whether a node of a graph keeps something on its way to the result, such as a latent image."""

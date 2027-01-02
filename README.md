@@ -195,7 +195,7 @@ octoductai audio "slow folk, warm female vocal, acoustic guitar" --model comfyui
 
 The models are found as for an [image](#image). The prompt says how it should sound. The words of a song are a setting of its model, here read from a file; without them you get those of the template’s example. So is the length. Each model has its own names for these, and `models` lists them: see [Settings of a model](#settings-of-a-model).
 
-The command prints the path of the new FLAC file. It takes `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A model that works from a sound you give it is not listed yet, apart from your own workflows.
+The command prints the path of the new FLAC file. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does.
 
 ### Speech
 
