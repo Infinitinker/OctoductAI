@@ -85,7 +85,7 @@ What only a real engine can show is not tested: whether its answers still have t
 
 ## Pinned versions
 
-- **Python packages:** `pyproject.toml` names what the project needs, `tools/constraints.txt` pins every package with everything it depends on, for both systems, and pip-audit too. To refresh them: install into a new environment without `-c`, on Windows and on Linux, write the versions down, install again with the file, then run the checks, and commit it all as one `build:` commit. They have no schedule: refresh them when `Advisories` reports a package. The versions of `hatchling` and `editables` in `pyproject.toml` move with the file.
+- **Python packages:** `pyproject.toml` names what the project needs, `tools/constraints.txt` pins every package with everything it depends on, for both systems, and pip-audit too. To refresh them: install into a new environment without `-c`, on Windows and on Linux, write the versions down, install again with the file, then run the checks, and commit it all as one `build:` commit. They have no schedule: refresh them when `Advisories` asks for it, as below. The versions of `hatchling` and `editables` in `pyproject.toml` move with the file.
 - **comfy-cli:** `src/octoductai/providers/comfyui/comfy-cli.txt` pins it with everything it brings, for both systems, with checksums. To take another version, have uv write the list anew, keep the comment at its top, and try `setup` and an `image`:
   ```text
   echo comfy-cli==1.33.0 > comfy-cli.in
@@ -104,7 +104,19 @@ A new package needs a license that `tools/licenses.py` allows, and a reason that
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
 - `pillow` draws the icon. It is only in the `dev` extra, and nothing in `src` imports it.
 
-`Advisories` checks both lists every Monday and when they change. When it fails, take a version with the fix.
+`Advisories` looks for published security advisories every Monday, and when the pins or `pyproject.toml` change:
+
+- **What ships**, the dependencies of the package with their own, without the `dev` extra: any advisory fails the run.
+- **The pins of comfy-cli**, which `setup` installs on the users’ computers: any advisory fails the run.
+- **Every pin in `tools/constraints.txt`:** the advisories are only listed, in the last step, since the app never runs the ones that the first check leaves out: they build it or serve the work on the code.
+
+What to do about an advisory:
+
+- **Of a package that ships, or of comfy-cli:** take a version with the fix. While there is none, an advisory that does no harm here is let through in `advisories.yml` with `--ignore-vuln <ID>`, under a comment that says why and when to look again.
+- **Of any other package:** it fails nothing. Update the package once a version with the fix works here.
+- **Of a package that turns out to be malicious:** remove it at once, whatever it is for.
+
+The dependencies are the same on Windows and Linux, so the check of what ships runs on Linux alone. With a dependency that only one system asks for, it has to run on both.
 
 ## Linux checks on Windows (WSL)
 

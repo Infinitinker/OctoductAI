@@ -1,18 +1,21 @@
 name: Advisories
 
-# Checks every pinned package against the published security advisories and fails on any it finds. Every week
-# too, because an advisory can appear for a pin that has not changed.
+# Checks the pinned packages against the published security advisories. It fails on any advisory of a package that
+# the app runs with, comfy-cli included, and only lists those of the packages that build it or serve the work on
+# the code. Every week too, because an advisory can appear for a pin that has not changed.
 on:
   schedule:
     - cron: "0 6 * * 1" # Mondays, 06:00 UTC.
   push:
     branches: [main, dev]
     paths:
+      - pyproject.toml # It decides which packages ship.
       - tools/constraints.txt
       - src/octoductai/providers/comfyui/comfy-cli.txt
       - .github/workflows/advisories.yml
   pull_request:
     paths:
+      - pyproject.toml # It decides which packages ship.
       - tools/constraints.txt
       - src/octoductai/providers/comfyui/comfy-cli.txt
       - .github/workflows/advisories.yml
@@ -31,16 +34,26 @@ jobs:
       - uses: ./.github/actions/python
       - name: Install pip-audit
         run: python -m pip install pip-audit -c tools/constraints.txt
-      # The pins as they stand, with nothing resolved or installed: the file is the whole set, and some of its
-      # packages install only on Windows.
-      #
+      # What ships: the dependencies of the package with their own, at the pinned versions and without the dev
+      # extra, in a folder of their own. They are the same on Windows and Linux, so one system is enough;
+      # with a dependency for one system only, this has to run on both. The variable pins what builds the package,
+      # which pip needs to read its dependencies.
+      - name: Gather what ships
+        env:
+          PIP_BUILD_CONSTRAINT: tools/constraints.txt
+        run: python -m pip install --only-deps --target "$RUNNER_TEMP/shipped" . -c tools/constraints.txt
       # An advisory with no fix yet is let through with --ignore-vuln <ID>, under a comment that says why and
-      # when to look again; never in another way.
-      #
-      # GHSA-rr9w-vmjp-9cg9: a picture made for it can crash a division in Pillow's ImageMath. Pillow only draws
-      # the icon here, which opens no picture and divides none. Look again when a Pillow after 13.0.0 is out.
-      - name: Check the pins
-        run: pip-audit --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r tools/constraints.txt
+      # when to look again; never in another way. The same goes for comfy-cli.
+      - name: Check what ships
+        run: pip-audit --path "$RUNNER_TEMP/shipped"
+      # `setup` installs comfy-cli on the users' computers, so any advisory fails here too. The pins as they stand,
+      # with nothing resolved or installed: the file is the whole set, and some of it installs only on Windows.
       - name: Check the pins of comfy-cli
         if: success() || failure()
         run: pip-audit --no-deps --disable-pip -r src/octoductai/providers/comfyui/comfy-cli.txt
+      # The app never runs the rest of the pins, which build it, check it and draw its icon, and pip-audit does not
+      # say how grave an advisory is. So this one only lists: its step shows the failure, and the run still passes.
+      - name: List the advisories of every pin
+        if: success() || failure()
+        continue-on-error: true
+        run: pip-audit --no-deps --disable-pip -r tools/constraints.txt
