@@ -16,7 +16,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
-| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
@@ -101,7 +101,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
@@ -135,6 +135,14 @@ Ctrl+C, and any error, stops this job alone: one that waits is taken out of the 
 
 What is left behind: nothing in ComfyUI’s input and output folders. A file to work from goes there as a form that `httpx2` writes, which comes with `openai`: no name in it can break the form. That file and the finished one lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every PNG and FLAC, is taken out of both copies by `clean`, which refuses a file of a form that it does not know. A video and a 3D object come without it, so only the user’s copy is cleaned, to be sure. The job itself is taken out of ComfyUI’s list of past ones. A job that fails or is stopped is cleaned in the same way, unless ComfyUI takes longer than two minutes to stop it, as it can while it loads a large model. ComfyUI itself may keep the last job in its memory.
 
+### Speech in Unsloth Desktop
+
+- **The model** is loaded by the path of its file, like one for text. Before that the app is asked what a download of the model would fetch: anything but nothing, and the job is refused.
+- **Its voices** and what else can be set are told only while the model is loaded. So they are checked once it is, before the text goes out: the app would leave a voice that it does not know aside and take another.
+- **No copied voice:** what the app offers for copying a voice from a recording is left out of the settings, by what its description speaks of, and a model that can do nothing else is not listed.
+- **Nothing is kept:** the route is the one that the app’s own “read aloud” takes, which leaves no clip in its history. It gives a WAV without a word in it.
+- **The name:** of a loaded model for speech the app tells only the first part, which many share. The whole name is the one whose file it calls resident.
+
 ### Helpers
 
 A helper is a separate program that a provider needs, today only comfy-cli. It is no dependency of the package: its own packages would hold those of the app to their versions, and its license is GPL-3.0 alone. `programs` puts it into a Python environment of its own, from a list that ships in the package (`providers/comfyui/comfy-cli.txt`), with the version and the checksum of everything, and only from built packages, so that no code of theirs runs during the install.
@@ -150,7 +158,7 @@ A helper is a separate program that a provider needs, today only comfy-cli. It i
 One heavy job at a time runs on this computer. A job takes the lock, or says that it waits and tries again until the lock is free. The system frees it when the program that holds it ends, however it ends. Under the lock:
 
 1. Every engine on this computer tells what it does. When one is at work, the job is refused and the work left alone. One whose address takes no connection is not there. One that runs and does not tell, as when it refuses the key or breaks off, may be using the cards, so the job is refused as well.
-2. The other engines unload what they hold, and the app looks until nothing is held. ComfyUI, which does not tell all that it holds, is asked to free the cards whenever a model has to be loaded elsewhere. Unsloth Desktop, which loads one text model at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
+2. The other engines unload what they hold, and the app looks until nothing is held. ComfyUI, which does not tell all that it holds, is asked to free the cards whenever a model has to be loaded elsewhere. Unsloth Desktop, which loads one model for text or speech at a time, unloads its own other models too, and another quantization of the same model counts as another model. Ollama swaps its models by itself.
 3. For Unsloth Desktop the app checks that the computer has the memory for the load and 4 GB to spare, loads the model, and checks the list of loaded models right before the request.
 
 The model stays loaded when the job ends, so the next job on it starts at once. Whatever ends the wait for a load, Ctrl+C too, cancels that load alone, by the number the app gave it. Two addresses with the same port on this computer are one engine.
@@ -158,7 +166,7 @@ The model stays loaded when the job ends, so the next job on it starts at once. 
 | Engine | At work | Holds the cards | Unloading |
 |---|---|---|---|
 | Ollama | does not tell; it lets a model finish before it unloads it | `/api/ps` | `/api/generate` with `keep_alive` 0 |
-| Unsloth Desktop | an answer, a picture, a video, a training or a load that goes on | every loaded model, of any kind | `/v1/unload`, and a route for each other kind; never by force |
+| Unsloth Desktop | an answer, a text read aloud, a picture, a video, a training or a load that goes on | every loaded model, of any kind | `/v1/unload`, and a route for each other kind; never by force |
 | ComfyUI | a job in its queue | more than 512 MB reserved by PyTorch on a card; it loads most models in another way, which it does not tell | `/free`, after one more look at the queue; the answer comes before the memory is free, so the app waits until no more comes free for a second |
 
 **A load never downloads.** Unsloth Desktop is given the path of the model’s GGUF file, which it only opens; given a name, it may fetch what is missing. A model in no single GGUF file is refused, and runs only when the user has loaded it in the app. A decision model of Unsloth Desktop runs when the app says that all of it is on the disk.

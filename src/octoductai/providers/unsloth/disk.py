@@ -7,7 +7,7 @@ from octoductai.asking.http import ask
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISION, READS_PICTURES, TEXT
+from octoductai.contract.provider import DECISION, READS_PICTURES, SPEECH, TEXT
 from octoductai.texts import text
 
 
@@ -24,7 +24,7 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
     One with several quantizations is listed by its plain name and once more for each of them, so two may
     share a full name. The app's list also names models it has only a part of, whose load would download the
     rest; connected models of other services, which have no `loaded`; and models for sound, which have no
-    `capabilities`.
+    `capabilities` and are in `speech_models`.
     """
     listed = ask(endpoint, "/v1/models")["data"]
     on_disk = ask(endpoint, "/api/models/local")["models"]
@@ -38,16 +38,31 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
     return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
 
 
+def speech_models(endpoint: Endpoint) -> list[Model]:
+    """The models that read a text aloud in a voice of their own, and not only in one that they copy.
+
+    The app lists the one that is loaded once more, by the part of its name that others have too.
+    """
+    listed = ask(endpoint, "/v1/models")["data"]
+    return [
+        Model(model["id"], (SPEECH,))
+        for model in listed
+        if "loaded" in model
+        and "speak" in model.get("audio_workflows", ())
+        and not any(other["id"].startswith(f"{model['id']}/") for other in listed)
+    ]
+
+
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:
     """The decision model of this name, if it is whole on the disk: a request for another would download it.
 
     One of the app's connections to other services is none of these: it would take the work elsewhere.
     """
     settings = ask(endpoint, "/api/settings/systemone")
-    if not settings["enabled"]:
-        raise EngineError(text("engine.decisions_off"))
     if name not in {model["name"] for model in settings["models"]}:
         return None
+    if not settings["enabled"]:
+        raise EngineError(text("engine.decisions_off"))
     plan = ask(endpoint, f"/api/settings/systemone/resolve?{urlencode({'model': name})}")
     return Model(name, (DECISION,)) if plan["cached"] is True else None
 
@@ -60,4 +75,16 @@ def file_of(endpoint: Endpoint, name: str) -> str:
     path: str = ask(endpoint, f"/api/models/cached-model-path?{asked}")["path"]
     if not path.lower().endswith(".gguf"):
         raise EngineError(text("engine.no_file"))
+    return path
+
+
+def speech_folder(endpoint: Endpoint, name: str) -> str:
+    """Where the files of a model for speech are."""
+    path: str = ask(endpoint, f"/api/models/cached-model-path?{urlencode({'repo_id': name})}")["path"]
+    return path
+
+
+def speech_file(endpoint: Endpoint, folder: str) -> str:
+    """The file in the folder that the app would load."""
+    path: str = ask(endpoint, "/v1/validate", {"model_path": folder})["identifier"]
     return path

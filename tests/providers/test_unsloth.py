@@ -18,11 +18,13 @@ def test_unsloth(unsloth: Engine) -> None:
     assert ask_each(asked, status, None, 10) == [
         State("2026.12.1", ("maker/whole-GGUF", "judge-1b", "maker/painter"))
     ]
-    # Not the one that is on the disk in part, the one for sound, the connected one, nor `judge-9b`.
+    # Not the one that is on the disk in part, the connected one, the sound models that do not
+    # read aloud in a voice of their own, nor `judge-9b`.
     assert ask_each(asked, models, None, 10) == [
         [
             Model("maker/whole-GGUF", ("text", "reads-pictures")),
             Model("maker/plain-GGUF", ("text",)),
+            Model("maker/sounds/reader-GGUF", ("speech",)),
             Model("judge-1b", ("decision",)),
         ]
     ]
@@ -68,6 +70,9 @@ def test_decision_models_of_unsloth(unsloth: Engine) -> None:
     unsloth.answers["/api/settings/systemone/resolve"] = {"cached": False}
     assert decision_model(own, "judge-9b") is None
     assert decision_model(own, "connection:elsewhere") is None
-    unsloth.answers["/api/settings/systemone"] = {"enabled": False, "models": [], "loaded_model": None}
+    off = {"enabled": False, "models": [{"name": "judge-9b"}], "loaded_model": None}
+    unsloth.answers["/api/settings/systemone"] = off
     with pytest.raises(EngineError, match="Turn its Decision API on"):
         decision_model(own, "judge-9b")
+    # A model for something else is asked for as well, when what it can do is not known.
+    assert decision_model(own, "maker/sounds/reader-GGUF") is None

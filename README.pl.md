@@ -24,11 +24,12 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D albo czytać tekst na głos. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Tworzy muzykę i dźwięki.** `audio` zleca ComfyUI piosenkę, utwór lub dźwięk według Twojego opisu.
+- **Czyta na głos.** `speech` zleca Unsloth Desktop przeczytanie tekstu jednym z głosów, które model sam ma.
 - **Tworzy filmy.** `video` zleca ComfyUI film według Twojego opisu lub na podstawie obrazu albo zmianę filmu: edycję, powiększenie lub wygładzenie ruchu.
 - **Tworzy obiekty 3D.** `3d` zleca ComfyUI obiekt 3D na podstawie obrazu, w pliku, który otworzy Blender i inne programy 3D.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
@@ -37,12 +38,12 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do modeli ComfyUI, pobiera `setup`, jeśli się zgodzisz.
 
-| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` | `3d` |
-|---|---|---|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie | nie | nie | nie |
-| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | tak | tak | tak | tak | nie | nie | nie | nie |
-| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak | tak | tak | tak |
-| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie | nie | nie | nie |
+| Usługa | Nazwa w poleceniach | Co tu robi, oprócz `status` i `models` |
+|---|---|---|
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision` |
+| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech` |
+| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | `image`, `audio`, `video`, `3d` |
+| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | `text` |
 
 ## Pierwsze kroki
 
@@ -78,6 +79,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai decision TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
 | `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
 | `octoductai audio PROMPT` | Tworzy muzykę lub inny dźwięk według promptu. |
+| `octoductai speech TEKST` | Czyta tekst na głos. |
 | `octoductai video PROMPT` | Tworzy film według promptu lub na podstawie obrazu albo zmienia podany. |
 | `octoductai 3d --input PLIK` | Tworzy obiekt 3D na podstawie obrazu albo według promptu, jeśli model go przyjmuje. |
 
@@ -180,6 +182,19 @@ Modele wybiera się tak jak przy [obrazie](#obraz). Prompt mówi, jak to ma brzm
 
 Polecenie podaje ścieżkę nowego pliku FLAC. Przyjmuje `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Modeli, które korzystają z podanego dźwięku, nie ma jeszcze na liście, poza Twoimi własnymi schematami.
 
+### Mowa
+
+```text
+octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF --set voice=bf_emma
+octoductai speech - --output opowiadanie.wav < opowiadanie.txt
+```
+
+Modele to te modele mowy, które pobierzesz w Unsloth Desktop. Głos jest ustawieniem modelu, a bez niego dostaniesz zwykły głos tego modelu. Aplikacja podaje głosy modelu tylko wtedy, gdy jest on wczytany, więc najpierw uruchom z nim zadanie, a potem `models` z jego nazwą: zobacz [Ustawienia modelu](#ustawienia-modelu). Kokoro nazywa głos według języka i płci: `af` to głos amerykański żeński, a `bm` brytyjski męski. Polskiego głosu nie ma. Model, który umie mówić głosem według opisu, ma ustawienie `instructions`, na przykład `--set "instructions=an old man with a deep, slow voice"`.
+
+Głosu zrobionego z czyjegoś nagrania program nie oferuje, a modelu, który działa tylko w ten sposób, nie ma na liście.
+
+Polecenie podaje ścieżkę nowego pliku WAV. Przyjmuje `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. W historii Unsloth Desktop nic z tego nie zostaje.
+
 ### Film
 
 ```text
@@ -241,7 +256,7 @@ Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst lub podejmują decyzje. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst, podejmują decyzje lub czytają tekst na głos. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.

@@ -1,13 +1,16 @@
-"""Unsloth Desktop: text models, one of which it loads at a time, and decision models."""
+"""Unsloth Desktop: models for text and speech, one of which it loads at a time, and decision models."""
 
 from dataclasses import replace
+from threading import Event
 
 from octoductai.asking import client
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Model, State
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.provider import DECISION, OnCards, Provider
-from octoductai.providers.unsloth.disk import decision_model, text_models
+from octoductai.contract.model_settings import Setting
+from octoductai.contract.prompts import FilePrompt
+from octoductai.contract.provider import DECISION, SPEECH, OnCards, Provider, Work
+from octoductai.providers.unsloth.disk import decision_model, speech_models, text_models
 from octoductai.providers.unsloth.memory import (
     cards,
     check_loaded,
@@ -16,6 +19,7 @@ from octoductai.providers.unsloth.memory import (
     loaded_decision_model,
     unload,
 )
+from octoductai.providers.unsloth.sound import speech, voice_settings
 
 
 def status(endpoint: Endpoint) -> State:
@@ -23,8 +27,8 @@ def status(endpoint: Endpoint) -> State:
 
 
 def models(endpoint: Endpoint) -> list[Model]:
-    """The text models on the disk, and the loaded decision model."""
-    found = [model for _, model in text_models(endpoint)]
+    """The models for text and speech on the disk, and the loaded decision model."""
+    found = [*(model for _, model in text_models(endpoint)), *speech_models(endpoint)]
     return found + [Model(name, (DECISION,)) for name in loaded_decision_model(endpoint)]
 
 
@@ -35,10 +39,22 @@ def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     """
     if kind == DECISION:
         return decision_model(endpoint, name)
+    if kind == SPEECH:
+        return next((model for model in speech_models(endpoint) if model.name == name), None)
     found = [model for full, model in text_models(endpoint) if name in {model.name, full}]
     # The one listed by just this name comes before one that only has it in full.
     found.sort(key=lambda model: model.name != name)
     return replace(found[0], name=name) if found else None
+
+
+def make(_: Endpoint, model: str, prompt: FilePrompt, _stop: Event) -> Work:
+    return speech(model, prompt)
+
+
+def settings(endpoint: Endpoint, model: str, kind: str, stop: Event) -> list[Setting]:
+    if kind == SPEECH:
+        return voice_settings(endpoint, model)
+    return client.settings(endpoint, model, kind, stop)
 
 
 PROVIDER = Provider(
@@ -48,7 +64,8 @@ PROVIDER = Provider(
     find,
     answer=client.answer,
     decide=client.decide,
-    settings=client.settings,
+    make=make,
+    settings=settings,
     cards=OnCards(cards, unload, load),
     check_loaded=check_loaded,
 )

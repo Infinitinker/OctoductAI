@@ -24,11 +24,12 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, or read a text aloud. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
+- **Reads aloud.** `speech` has Unsloth Desktop read a text in one of the voices that the model has of its own.
 - **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
 - **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
@@ -37,12 +38,12 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for the models of ComfyUI, is downloaded by `setup` if you agree.
 
-| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` | `3d` |
-|---|---|---|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no | no | no | no |
-| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | yes | yes | yes | yes | no | no | no | no |
-| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes | yes | yes | yes |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no | no | no | no |
+| Service | Its name in the commands | What it does here, beside `status` and `models` |
+|---|---|---|
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision` |
+| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech` |
+| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text` |
 
 ## Getting started
 
@@ -78,6 +79,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai decision TEXT` | Has a decision model answer questions about the text. |
 | `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
 | `octoductai audio PROMPT` | Makes music or another sound from the prompt. |
+| `octoductai speech TEXT` | Reads the text aloud. |
 | `octoductai video PROMPT` | Makes a video from the prompt or a picture, or changes one. |
 | `octoductai 3d --input FILE` | Makes a 3D object from the picture, or from a prompt with a model that takes one. |
 
@@ -180,6 +182,19 @@ The models are found as for an [image](#image). The prompt says how it should so
 
 The command prints the path of the new FLAC file. It takes `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A model that works from a sound you give it is not listed yet, apart from your own workflows.
 
+### Speech
+
+```text
+octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF --set voice=bf_emma
+octoductai speech - --output story.wav < story.txt
+```
+
+The models are those for speech that you have downloaded in Unsloth Desktop. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
+
+A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
+
+The command prints the path of the new WAV file. It takes `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. Nothing of it stays in Unsloth Desktop’s history.
+
 ### Video
 
 ```text
@@ -239,7 +254,7 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-Of Ollama and Unsloth Desktop, the list has only the models that write text or make decisions. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
+Of Ollama and Unsloth Desktop, the list has only the models that write text, make decisions or read a text aloud. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.

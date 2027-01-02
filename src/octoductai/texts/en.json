@@ -19,6 +19,8 @@
     "image_command": "Have an image model make a picture from a prompt, or change one.",
     "audio_command": "Have an audio model make music or another sound from a prompt.",
     "audio_prompt": "what it should sound like, such as the style of a song; `-` reads it from standard input",
+    "speech_command": "Have a speech model read a text aloud, in one of its own voices.",
+    "speech_prompt": "the text to read aloud; `-` reads it from standard input",
     "video_command": "Have a video model make a video from a prompt or a picture, or change one.",
     "video_prompt": "what to show, or what to change; `-` reads it from standard input",
     "video_input": "the file to work from, for a model that needs one: a picture, a video or a sound; repeat it for a model that takes more; `-` reads it from standard input",
@@ -140,7 +142,9 @@
     "working": "is at work on something else, which is left alone. Try again when it is done",
     "decisions_off": "does not take decisions. Turn its Decision API on in the app, under Settings > API",
     "not_loaded": "has another model loaded than `{model}`, or none. Load it in the app, whose log says why if it does not load",
-    "no_file": "has this model in no single GGUF file, so its load could download something. Load it in the app, then try again"
+    "no_file": "has this model in no single GGUF file, so its load could download something. Load it in the app, then try again",
+    "in_part": "has this model only in part, so its load would download the rest. Get it whole in the app, then try again",
+    "settings_unloaded": "tells what `{model}` lets you set, such as its voices, only while that model is loaded. Load it in the app, or run a job with it, then ask again"
   },
   "status": {
     "line": "{name} ({address}): {told}",

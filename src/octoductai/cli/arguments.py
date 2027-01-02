@@ -156,6 +156,11 @@ def add_audio(command: argparse.ArgumentParser) -> None:
     add_files(command)
 
 
+def add_speech(command: argparse.ArgumentParser) -> None:
+    command.add_argument("prompt", help=text("help.speech_prompt"))
+    add_files(command)
+
+
 def add_shape(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", nargs="?", help=text("help.3d_prompt"))
     add_input(command, text("help.3d_input"))
@@ -200,6 +205,7 @@ def parser() -> Parser:
         ("decision", text("help.decision_command"), add_decision),
         ("image", text("help.image_command"), add_image),
         ("audio", text("help.audio_command"), add_audio),
+        ("speech", text("help.speech_command"), add_speech),
         ("video", text("help.video_command"), add_video),
         ("3d", text("help.3d_command"), add_shape),
     ):

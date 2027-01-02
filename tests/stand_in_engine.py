@@ -51,7 +51,10 @@ UNSLOTH: dict[str, object] = {
             {"id": "maker/whole-GGUF", "loaded": True, "capabilities": {"vision": True}},
             {"id": "maker/plain-GGUF", "loaded": False, "capabilities": {"vision": False}, "quant": "Q4"},
             {"id": "maker/in-part-GGUF", "loaded": False, "capabilities": {"vision": True}},
-            {"id": "maker/voice-GGUF", "loaded": False, "task": "text-to-speech"},
+            {"id": "maker/sounds", "loaded": True, "audio_workflows": ["speak"]},
+            {"id": "maker/sounds/reader-GGUF", "loaded": False, "audio_workflows": ["speak", "clone"]},
+            {"id": "maker/sounds/copier-GGUF", "loaded": False, "audio_workflows": ["clone"]},
+            {"id": "maker/sounds/noise-GGUF", "loaded": False, "task": "text-to-audio"},
             {"id": "connected/cloud-model", "capabilities": {"vision": True}},
         ]
     },

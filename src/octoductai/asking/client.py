@@ -1,4 +1,4 @@
-"""The jobs of a model, sent with the `openai` package: a text as it arrives, and decisions.
+"""The jobs of a model, sent with the `openai` package: a text as it arrives, and what one request gives.
 
 Only a job loads the package, which takes over a second. The package takes much from its surroundings that
 does not count here, so `connect` holds it to the rules of `http`: only the address and the key of the
@@ -14,12 +14,12 @@ from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, cast
 
 from octoductai.asking.http import http_problem, not_running, unknown_answer
-from octoductai.contract.answers import End, dollars
+from octoductai.contract.answers import End, Made, dollars
 from octoductai.contract.decisions import Question, Verdict, as_sent, verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError
 from octoductai.contract.model_settings import SEED, Form, Setting
-from octoductai.contract.provider import TEXT, Messages, Options, same_model
+from octoductai.contract.provider import TEXT, Messages, Options, Work, same_model
 from octoductai.texts import text
 
 if TYPE_CHECKING:
@@ -180,6 +180,28 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     yield End(limited=end == "length", cost=cost)
 
 
+def post(endpoint: Endpoint, path: str, stop: Event, body: object) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
+    """What one request gives, however long it takes."""
+    from openai import APIError  # noqa: PLC0415 - as in `connect`
+
+    try:
+        with connected(endpoint, stop) as client:
+            return client.post(endpoint.address + path, body=body, cast_to=object)
+    except APIError as error:
+        raise problem(endpoint, error) from None
+    except ValueError:
+        raise unknown_answer(endpoint) from None
+
+
+def one_request(ask: Callable[[Endpoint, Event], Made]) -> Work:
+    """A job that is done when its one request is answered, and ends when that is hung up."""
+    made: list[Made] = []
+    hang_up = Event()
+    return Work(
+        lambda endpoint: made.append(ask(endpoint, hang_up)), lambda _: made[0], lambda _: hang_up.set()
+    )
+
+
 def decide(  # noqa: PLR0913 - as in `answer`
     endpoint: Endpoint,
     model: str,
@@ -190,20 +212,12 @@ def decide(  # noqa: PLR0913 - as in `answer`
     same: SameModel = same_model,
 ) -> list[Verdict]:
     """The model's answers, in the order of the questions."""
-    from openai import APIError  # noqa: PLC0415 - as in `connect`
-
     body = {
         "model": model,
         "state": about,
         "questions": {question.name: as_sent(question) for question in questions},
     }
-    try:
-        with connected(endpoint, stop) as client:
-            told: Any = client.post("/systemone", body=body, cast_to=object)
-    except APIError as error:
-        raise problem(endpoint, error) from None
-    except ValueError:
-        raise unknown_answer(endpoint) from None
+    told = post(endpoint, "/v1/systemone", stop, body)
     if endpoint.local and not same(model, told["model"]):
         raise EngineError(text("engine.not_loaded", model=model))
     return [verdict(question, told["answers"][question.name]) for question in questions]

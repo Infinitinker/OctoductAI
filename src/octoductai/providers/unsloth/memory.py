@@ -5,14 +5,15 @@ checked. A load by the path of a file never downloads, one by the name of a mode
 """
 
 from functools import partial
+from typing import Any
 from uuid import uuid4
 
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import Cards
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISION, TEXT, Load, same_model
-from octoductai.providers.unsloth.disk import file_of, full_name
+from octoductai.contract.provider import DECISION, SPEECH, TEXT, Load, same_model
+from octoductai.providers.unsloth.disk import file_of, full_name, speech_file, speech_folder, speech_models
 from octoductai.texts import text
 
 MEDIA = ("images", "video")
@@ -20,9 +21,25 @@ MEDIA = ("images", "video")
 STILL = {None, "ready", "error"}
 
 
-def loaded_text_models(endpoint: Endpoint) -> dict[str, str]:
-    """The name the app gives each, and its full name."""
-    return {model["id"]: full_name(model) for model in ask(endpoint, "/api/inference/loaded-models")["data"]}
+def name_of(endpoint: Endpoint, loaded: dict[str, Any]) -> str:
+    """The full name of a loaded model. Of one for speech the app tells only a part, which others have too."""
+    if "audio_workflows" in loaded:
+        for model in speech_models(endpoint):
+            if model.name.startswith(f"{loaded['id']}/"):
+                file = speech_file(endpoint, speech_folder(endpoint, model.name))
+                if ask(endpoint, "/v1/validate", {"model_path": file})["resident"]:
+                    return model.name
+    return full_name(loaded)
+
+
+def loaded_models(endpoint: Endpoint) -> dict[str, str]:
+    """The models for text and speech: the name the app gives each, and its full name."""
+    listed = ask(endpoint, "/api/inference/loaded-models")["data"]
+    return {model["id"]: name_of(endpoint, model) for model in listed}
+
+
+def is_loaded(endpoint: Endpoint, model: str) -> bool:
+    return any(same_model(model, name) for name in loaded_models(endpoint).values())
 
 
 def loaded_decision_model(endpoint: Endpoint) -> list[str]:
@@ -33,7 +50,7 @@ def loaded_decision_model(endpoint: Endpoint) -> list[str]:
 
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
     """Every kind of model counts, since any of them holds the graphics cards."""
-    names = [*loaded_text_models(endpoint).values(), *loaded_decision_model(endpoint)]
+    names = [*loaded_models(endpoint).values(), *loaded_decision_model(endpoint)]
     media = [ask(endpoint, f"/api/inference/{kind}/status") for kind in MEDIA]
     return (*names, *(state["repo_id"] for state in media if state["loaded"]))
 
@@ -53,7 +70,7 @@ def cards(endpoint: Endpoint) -> Cards:
 
 def unload(endpoint: Endpoint) -> None:
     """Unload every model; the app refuses for one that still answers."""
-    for name in loaded_text_models(endpoint):
+    for name in loaded_models(endpoint):
         order(endpoint, "/v1/unload", {"model_path": name})
     if loaded_decision_model(endpoint):
         order(endpoint, "/api/settings/systemone/unload", {})
@@ -76,14 +93,23 @@ def memory_needed(endpoint: Endpoint, path: str) -> int:
     return int(size["total_bytes"] - on_cards + max(0, floor - free))
 
 
+def whole_speech_model(endpoint: Endpoint, model: str) -> str:
+    """The file of a model for speech, if the app has all that its load needs."""
+    folder = speech_folder(endpoint, model)
+    plan = ask(endpoint, "/api/inference/audio/download-plan", {"model_path": folder})
+    if plan["entries"] or plan["plan_failed"]:
+        raise EngineError(text("engine.in_part"))
+    return speech_file(endpoint, folder)
+
+
 def load(endpoint: Endpoint, model: str, kind: str) -> Load:
-    """The load of a text model from its file, and only into an app that has no other and no work.
+    """The load of a model for text or speech from its file, and only into an app with no other and no work.
 
     The app loads a decision model by itself.
     """
     if kind == DECISION:
         return Load()
-    path = file_of(endpoint, model)
+    path = whole_speech_model(endpoint, model) if kind == SPEECH else file_of(endpoint, model)
     # With the number of the load, a cancel stops this one alone: a model that is already loaded stays.
     attempt = f"octoductai-{uuid4()}"
     ordered: dict[str, object] = {"model_path": path, "require_idle": True, "load_request_id": attempt}
@@ -97,7 +123,5 @@ def load(endpoint: Endpoint, model: str, kind: str) -> Load:
 
 def check_loaded(endpoint: Endpoint, model: str, kind: str) -> None:
     """Refuse an answer without this model: the app would answer with another."""
-    if kind != TEXT:
-        return
-    if not any(same_model(model, name) for name in loaded_text_models(endpoint).values()):
+    if kind in {TEXT, SPEECH} and not is_loaded(endpoint, model):
         raise EngineError(text("engine.not_loaded", model=model))

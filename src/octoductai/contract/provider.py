@@ -21,11 +21,13 @@ DECISION = "decision"
 IMAGE = "image"
 AUDIO = "audio"
 """Music, or any other sound."""
+SPEECH = "speech"
+"""A text read aloud."""
 SHAPE = "3d"
 """A 3D object."""
 # The kinds that are files, and the form that every provider gives each in. A video may also be what one is
 # made from, so its name is in `prompts`.
-FILES = {IMAGE: ".png", AUDIO: ".flac", VIDEO: ".mp4", SHAPE: ".glb"}
+FILES = {IMAGE: ".png", AUDIO: ".flac", SPEECH: ".wav", VIDEO: ".mp4", SHAPE: ".glb"}
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
 # What a model that makes files needs besides the prompt, or in its place: a file of this kind.
