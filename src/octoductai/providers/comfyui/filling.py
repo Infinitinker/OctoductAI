@@ -14,7 +14,7 @@ from octoductai.asking.http import ask
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
 from octoductai.contract.model_settings import SEED, SIZE, Setting, taken
-from octoductai.contract.prompts import FilePrompt
+from octoductai.contract.prompts import WorkPrompt
 from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
@@ -148,7 +148,7 @@ def check_size(endpoint: Endpoint, files: Iterable[bytes]) -> None:
         raise EngineError(text("comfyui.too_large", most=most // 1024**2), Part.INPUT)
 
 
-def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Work:
+def make(endpoint: Endpoint, model: str, prompt: WorkPrompt, stop: Event) -> Work:
     """The template of this name, filled in and ready to order. Nothing has reached a card yet."""
     check_size(endpoint, prompt.files)
     gallery = Gallery(endpoint)

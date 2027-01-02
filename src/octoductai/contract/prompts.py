@@ -20,6 +20,7 @@ FORMS = {
         "flac": rb"fLaC",
         "wav": rb"RIFF....WAVE",
         "mp3": rb"ID3|\xff[\xf2\xf3\xfa\xfb]",
+        "m4a": rb"....ftypM4[AB]",
         "ogg": rb"OggS",
     },
 }
@@ -54,7 +55,7 @@ class Prompt:
     system: str = ""
     images: Sequence[bytes] = ()
     settings: Mapping[str, str] = field(default_factory=dict)
-    """As in `FilePrompt`."""
+    """As in `WorkPrompt`."""
 
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""
@@ -77,8 +78,11 @@ class Prompt:
 
 
 @dataclass(frozen=True)
-class FilePrompt:
-    """What files are made from, whatever their kind; what is left out, the model has of its own."""
+class WorkPrompt:
+    """What a model makes its result from, whatever the kind, but for the answer to a `Prompt`.
+
+    What is left out, the model has of its own, or does not take.
+    """
 
     kind: str
     """The kind of result, by its name in `provider`."""

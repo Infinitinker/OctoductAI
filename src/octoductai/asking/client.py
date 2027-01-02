@@ -129,6 +129,8 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
             said = text("job.no_host")
         case "429":
             said = text("job.busy")
+        case "500" | "501":
+            said = text("job.failed")
         case known:
             said = http_problem(endpoint, int(known)) if known.isdecimal() else text("job.failed")
     return EngineError(said)
@@ -180,13 +182,19 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     yield End(limited=end == "length", cost=cost)
 
 
-def post(endpoint: Endpoint, path: str, stop: Event, body: object) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
-    """What one request gives, however long it takes."""
+def post(endpoint: Endpoint, path: str, stop: Event, body: object, file: bytes | None = None) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
+    """What one request gives, however long it takes; with a file it is a form, and the body its fields."""
     from openai import APIError  # noqa: PLC0415 - as in `connect`
 
     try:
         with connected(endpoint, stop) as client:
-            return client.post(endpoint.address + path, body=body, cast_to=object)
+            return client.post(
+                endpoint.address + path,
+                body=body,
+                files=None if file is None else {"file": ("file", file)},
+                options={} if file is None else {"headers": {"Content-Type": "multipart/form-data"}},
+                cast_to=object,
+            )
     except APIError as error:
         raise problem(endpoint, error) from None
     except ValueError:

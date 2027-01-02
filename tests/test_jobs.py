@@ -192,7 +192,7 @@ def test_a_free_model_says_nothing_of_money(cloud: Engine, capsys: pytest.Captur
         (402, "has no credit left"),
         (404, "cannot run the model now"),
         (429, "is too busy"),
-        (500, "HTTP error 500"),
+        (500, "could not do the job"),
         (503, "cannot run the model now"),
     ],
 )

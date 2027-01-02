@@ -24,7 +24,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, or read a text aloud. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, or write down what is said. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
@@ -33,6 +33,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 - **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
 - **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
+- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
@@ -41,7 +42,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 | Service | Its name in the commands | What it does here, beside `status` and `models` |
 |---|---|---|
 | [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision` |
-| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech` |
+| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text` |
 
@@ -82,6 +83,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai speech TEXT` | Reads the text aloud. |
 | `octoductai video PROMPT` | Makes a video from the prompt or a picture, or changes one. |
 | `octoductai 3d --input FILE` | Makes a 3D object from the picture, or from a prompt with a model that takes one. |
+| `octoductai transcript FILE` | Writes down what is said in a recording. |
 
 `status` and `models` take these options:
 
@@ -208,7 +210,7 @@ The models are found as for an [image](#image), and `models` says what each work
 
 A video takes minutes, and a long or a large one many. While it is made, the command says every two minutes that the job still runs. Ctrl+C stops it, once ComfyUI is through with the step that it is at: that can take a minute. The length is a setting of the model, and so is the quicker way that some models have, here `enable_turbo_mode`: see [Settings of a model](#settings-of-a-model). A model that edits a video has a size of its own, so give it the one of your video.
 
-The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3 or Ogg sound. ComfyUI takes none over 100 MB unless it is started with a higher `--max-upload-size`.
+The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3, M4A or Ogg sound. ComfyUI takes none over 100 MB unless it is started with a higher `--max-upload-size`.
 
 ### 3D object
 
@@ -219,6 +221,17 @@ octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input teapot.
 The models are found as for an [image](#image). Most work from one picture of the object, best a whole one on a plain background, and take no prompt; for one that takes words, write the prompt before the options.
 
 The command prints the path of the new GLB file, a form that Blender and game engines open. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. One job makes one object, also when a setting of the model asks for several. A workflow of yours has to give a GLB too: another form of 3D file is refused once it is made.
+
+### Transcript
+
+```text
+octoductai transcript talk.m4a --model unsloth:audio-cpp/audio.cpp-gguf/Cohere-Transcribe-GGUF --set language=en
+octoductai transcript talk.m4a > talk.txt
+```
+
+The models are those for transcripts that you have downloaded in Unsloth Desktop. The recording is a FLAC, WAV, MP3, M4A or Ogg file. `language` is there for a model that does not find the language out by itself, and `models` with its name lists those that it knows. It can be left out, but naming it makes mistakes rarer.
+
+The command prints the text. It takes `--set` and `--max-cost`, as `image` does. A model hears words best when someone speaks: of a song it may miss many, and in silence it may hear words that nobody said. Unsloth Desktop takes no file over 25 MB: save a long WAV as MP3.
 
 ### Settings of a model
 
@@ -254,7 +267,7 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-Of Ollama and Unsloth Desktop, the list has only the models that write text, make decisions or read a text aloud. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
+Of Ollama and Unsloth Desktop, the list has only the models that write text, make decisions, read a text aloud or write down what is said. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.

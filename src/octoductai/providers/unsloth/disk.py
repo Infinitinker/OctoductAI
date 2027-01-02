@@ -7,7 +7,16 @@ from octoductai.asking.http import ask
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISION, READS_PICTURES, SPEECH, TEXT
+from octoductai.contract.prompts import SOUND
+from octoductai.contract.provider import (
+    DECISION,
+    FROM,
+    READS_PICTURES,
+    SPEECH,
+    TEXT,
+    TRANSCRIPT,
+    WITHOUT_PROMPT,
+)
 from octoductai.texts import text
 
 
@@ -24,7 +33,7 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
     One with several quantizations is listed by its plain name and once more for each of them, so two may
     share a full name. The app's list also names models it has only a part of, whose load would download the
     rest; connected models of other services, which have no `loaded`; and models for sound, which have no
-    `capabilities` and are in `speech_models`.
+    `capabilities` and are in `sound_models`.
     """
     listed = ask(endpoint, "/v1/models")["data"]
     on_disk = ask(endpoint, "/api/models/local")["models"]
@@ -38,19 +47,31 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
     return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
 
 
-def speech_models(endpoint: Endpoint) -> list[Model]:
-    """The models that read a text aloud in a voice of their own, and not only in one that they copy.
+def transcribers(endpoint: Endpoint) -> list[dict[str, Any]]:
+    """The parts of the app that write down what is said, each with what it has on the disk and loaded."""
+    told = ask(endpoint, "/api/inference/audio/stt/status")
+    return [part for part in told.values() if isinstance(part, dict) and "loaded_model" in part]
 
-    The app lists the one that is loaded once more, by the part of its name that others have too.
+
+def sound_models(endpoint: Endpoint) -> list[Model]:
+    """The models that read a text aloud in a voice of their own, or write down what is said.
+
+    One that reads aloud only in a voice that it copies is none of these. The app lists the loaded one once
+    more, by the part of its name that others have too. A request for a transcript loads its model by
+    itself, so that one has to be on the disk.
     """
     listed = ask(endpoint, "/v1/models")["data"]
-    return [
-        Model(model["id"], (SPEECH,))
-        for model in listed
-        if "loaded" in model
-        and "speak" in model.get("audio_workflows", ())
-        and not any(other["id"].startswith(f"{model['id']}/") for other in listed)
-    ]
+    on_disk = {name for part in transcribers(endpoint) for name in part["downloaded_models"]}
+    found = []
+    for model in listed:
+        name, does = model["id"], model.get("audio_workflows", ())
+        if "loaded" not in model or any(other["id"].startswith(f"{name}/") for other in listed):
+            continue
+        if "speak" in does:
+            found.append(Model(name, (SPEECH,)))
+        elif "transcribe" in does and name in on_disk:
+            found.append(Model(name, (TRANSCRIPT, FROM[SOUND], WITHOUT_PROMPT)))
+    return found
 
 
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:

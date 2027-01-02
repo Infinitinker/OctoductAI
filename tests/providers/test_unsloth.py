@@ -18,13 +18,14 @@ def test_unsloth(unsloth: Engine) -> None:
     assert ask_each(asked, status, None, 10) == [
         State("2026.12.1", ("maker/whole-GGUF", "judge-1b", "maker/painter"))
     ]
-    # Not the one that is on the disk in part, the connected one, the sound models that do not
-    # read aloud in a voice of their own, nor `judge-9b`.
+    # Not the one that is on the disk in part, the connected one, the sound models that
+    # neither read aloud in a voice of their own nor write down what is said, nor `judge-9b`.
     assert ask_each(asked, models, None, 10) == [
         [
             Model("maker/whole-GGUF", ("text", "reads-pictures")),
             Model("maker/plain-GGUF", ("text",)),
             Model("maker/sounds/reader-GGUF", ("speech",)),
+            Model("maker/sounds/writer-GGUF", ("transcript", "from-a-sound", "without-a-prompt")),
             Model("judge-1b", ("decision",)),
         ]
     ]

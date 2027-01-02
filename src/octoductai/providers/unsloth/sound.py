@@ -1,6 +1,7 @@
-"""What Unsloth Desktop does with speech: it reads a text aloud, in a voice that the model has of its own.
+"""What Unsloth Desktop does with speech: it reads a text aloud, and writes down what is said in a sound.
 
-The app can copy a voice from a recording too. Nothing here offers that: not as a setting either.
+A text is read in a voice that the model has of its own. The app can copy one from a recording too, and
+nothing here offers that: not as a setting either.
 """
 
 import re
@@ -14,7 +15,7 @@ from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.model_settings import Form, Setting, taken
-from octoductai.contract.prompts import SOUND, FilePrompt, form_of
+from octoductai.contract.prompts import SOUND, WorkPrompt, form_of
 from octoductai.contract.provider import Work
 from octoductai.providers.unsloth.memory import is_loaded
 from octoductai.texts import text
@@ -57,7 +58,7 @@ def voice_settings(endpoint: Endpoint, model: str) -> list[Setting]:
     return [*found, Setting(INSTRUCTIONS, Form.TEXT)] if described else found
 
 
-def speech(model: str, prompt: FilePrompt) -> Work:
+def speech(model: str, prompt: WorkPrompt) -> Work:
     """The text read aloud, by a route of the app that keeps nothing of it in the app's history."""
 
     def read_aloud(endpoint: Endpoint, stop: Event) -> Made:
@@ -77,3 +78,27 @@ def speech(model: str, prompt: FilePrompt) -> Work:
         return Made([sound], seed=told["seed"])
 
     return client.one_request(read_aloud)
+
+
+def languages(endpoint: Endpoint, model: str) -> list[Setting]:
+    """The language that is spoken, for a model that does not find it out by itself, as the app tells."""
+    known = {
+        one["id"]: one["languages"] or () for one in ask(endpoint, "/api/inference/audio/catalog")["models"]
+    }
+    takes = known.get(model, ())
+    return [Setting("language", Form.OPTION, options=tuple(takes))] if takes and "auto" not in takes else []
+
+
+def transcript(endpoint: Endpoint, model: str, prompt: WorkPrompt) -> Work:
+    """What is said in the sound."""
+    values = taken(languages(endpoint, model), prompt.settings) if prompt.settings else {}
+
+    def write_down(endpoint: Endpoint, stop: Event) -> Made:
+        body = {"model": model, **values}
+        told = [client.post(endpoint, "/v1/audio/transcriptions", stop, body, file) for file in prompt.files]
+        texts = [one["text"] for one in told]
+        if not all(isinstance(one, str) for one in texts):
+            raise TypeError
+        return Made(texts=texts)
+
+    return client.one_request(write_down)

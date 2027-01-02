@@ -13,7 +13,7 @@ from octoductai.contract.answers import Cards, End, Made, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.model_settings import Setting
-from octoductai.contract.prompts import PICTURE, SOUND, VIDEO, FilePrompt
+from octoductai.contract.prompts import PICTURE, SOUND, VIDEO, WorkPrompt
 
 # The kinds of result, each by the name of its command.
 TEXT = "text"
@@ -25,12 +25,15 @@ SPEECH = "speech"
 """A text read aloud."""
 SHAPE = "3d"
 """A 3D object."""
+TRANSCRIPT = "transcript"
+"""What is said in a sound."""
 # The kinds that are files, and the form that every provider gives each in. A video may also be what one is
 # made from, so its name is in `prompts`.
 FILES = {IMAGE: ".png", AUDIO: ".flac", SPEECH: ".wav", VIDEO: ".mp4", SHAPE: ".glb"}
+KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT)
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
-# What a model that makes files needs besides the prompt, or in its place: a file of this kind.
+# What a model works from besides the prompt, or in its place: a file of this kind.
 FROM = {PICTURE: "from-a-picture", VIDEO: "from-a-video", SOUND: "from-a-sound"}
 WITHOUT_PROMPT = "without-a-prompt"
 # It has one of its own, so that none has to be given.
@@ -122,8 +125,8 @@ class Provider:
     """
     decide: Callable[[Endpoint, str, str, Sequence[Question], Event], list[Verdict]] = not_offered
     """The answers to the questions about a text, from this model and no other."""
-    make: Callable[[Endpoint, str, FilePrompt, Event], Work] = not_offered
-    """The job that makes files, of whatever kind, checked as far as it can be before it begins."""
+    make: Callable[[Endpoint, str, WorkPrompt, Event], Work] = not_offered
+    """The job that makes a result of any other kind, checked as far as it can be before it begins."""
     settings: Callable[[Endpoint, str, str, Event], list[Setting]] = lambda *_: []
     """What a model lets the user set for a kind, each with what it takes."""
     limits: Callable[[Price], Options] = lambda _: {}

@@ -15,16 +15,16 @@ from octoductai import engines, jobs
 from octoductai.cli import reports
 from octoductai.cli.files import check_room, file_path, write_files
 from octoductai.cli.inputs import (
-    file_prompt_of,
     limit_of,
     prompt_of,
     questions_of,
     text_of,
+    work_prompt_of,
 )
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
 from octoductai.contract.errors import EngineError, JobError, StoppedError, WrongInputError
-from octoductai.contract.provider import DECISION, FILES, TEXT, Helper
+from octoductai.contract.provider import DECISION, FILES, TEXT, TRANSCRIPT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
@@ -111,6 +111,11 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
     return 0 if answered else 1
 
 
+def readable(written: str) -> str:
+    """What a model wrote, as it may be printed: it must not steer the terminal."""
+    return CONTROL.sub("", written) if sys.stdout and sys.stdout.isatty() else written
+
+
 def show_answer(settings: Settings, args: argparse.Namespace) -> int:
     """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off.
 
@@ -125,9 +130,7 @@ def show_answer(settings: Settings, args: argparse.Namespace) -> int:
         pieces.append(piece)
         if args.json:
             return
-        # What a model writes must not steer the terminal.
-        plain = CONTROL.sub("", piece) if sys.stdout and sys.stdout.isatty() else piece
-        if not show(plain, end=""):
+        if not show(readable(piece), end=""):
             nobody_reads.set()
 
     try:
@@ -155,16 +158,29 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
 def show_files(settings: Settings, args: argparse.Namespace) -> int:
     """Print the path of each file that the model made, and then the text that came beside them."""
     where = jobs.place(settings, args.model, args.endpoint, args.command)
-    path, prompt = file_path(args.output, FILES[args.command]), file_prompt_of(args)
+    path, prompt = file_path(args.output, FILES[args.command]), work_prompt_of(args)
     check_room(path)
     made = jobs.make(where, prompt, limit_of(args), Caller(log.info))
     try:
         files = write_files(path, made.files)
-        show(reports.files_json(where, files, made) if args.json else reports.file_lines(files, made))
+        show(
+            reports.files_json(where, files, made) if args.json else readable(reports.file_lines(files, made))
+        )
     finally:
         # Also when a file could not be written: with its seed it can be made again.
         if made.seed is not None:
             log.info(text("files.seed", seed=made.seed))
+    return 0
+
+
+def show_transcript(settings: Settings, args: argparse.Namespace) -> int:
+    """Print what is said in the sound; where nothing is, say so beside the empty result."""
+    where = jobs.place(settings, args.model, args.endpoint, TRANSCRIPT)
+    made = jobs.make(where, work_prompt_of(args), limit_of(args), Caller(log.info))
+    [said] = made.texts
+    show(reports.transcript_json(where, said, made) if args.json else readable(said))
+    if not said.strip():
+        log.info(text("job.nothing_said"))
     return 0
 
 
@@ -176,6 +192,7 @@ def run_command(args: argparse.Namespace) -> int:
         "models": show_models,
         "text": show_answer,
         "decision": show_decisions,
+        "transcript": show_transcript,
         **dict.fromkeys(FILES, show_files),
     }
     return commands[args.command](load_settings(args.env), args)

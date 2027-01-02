@@ -167,6 +167,14 @@ def add_shape(command: argparse.ArgumentParser) -> None:
     add_files(command)
 
 
+def add_transcript(command: argparse.ArgumentParser) -> None:
+    file = text("help.file")
+    command.add_argument("input", nargs=1, type=given_path, metavar=file, help=text("help.transcript_input"))
+    add_settings(command)
+    add_cost(command)
+    add_job(command)
+
+
 def add_decision(command: argparse.ArgumentParser) -> None:
     command.add_argument("about", help=text("help.about"))
     question = command.add_mutually_exclusive_group(required=True)
@@ -208,6 +216,7 @@ def parser() -> Parser:
         ("speech", text("help.speech_command"), add_speech),
         ("video", text("help.video_command"), add_video),
         ("3d", text("help.3d_command"), add_shape),
+        ("transcript", text("help.transcript_command"), add_transcript),
     ):
         add(commands.add_parser(name, help=about, description=about))
     return main

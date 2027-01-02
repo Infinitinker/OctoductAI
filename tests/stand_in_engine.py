@@ -54,9 +54,19 @@ UNSLOTH: dict[str, object] = {
             {"id": "maker/sounds", "loaded": True, "audio_workflows": ["speak"]},
             {"id": "maker/sounds/reader-GGUF", "loaded": False, "audio_workflows": ["speak", "clone"]},
             {"id": "maker/sounds/copier-GGUF", "loaded": False, "audio_workflows": ["clone"]},
+            {"id": "maker/sounds/writer-GGUF", "loaded": False, "audio_workflows": ["transcribe"]},
+            {"id": "maker/sounds/absent-GGUF", "loaded": False, "audio_workflows": ["transcribe"]},
             {"id": "maker/sounds/noise-GGUF", "loaded": False, "task": "text-to-audio"},
             {"id": "connected/cloud-model", "capabilities": {"vision": True}},
         ]
+    },
+    "/api/inference/audio/stt/status": {
+        "default_model": "small",
+        "audiocpp": {
+            "loaded_model": None,
+            "loading": False,
+            "downloaded_models": ["maker/sounds/writer-GGUF"],
+        },
     },
     "/api/models/local": {
         "models": [

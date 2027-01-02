@@ -16,13 +16,13 @@ from dotenv import dotenv_values
 
 from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
 from octoductai.contract.errors import ToldError
-from octoductai.contract.provider import DECISION, FILES, TEXT
+from octoductai.contract.provider import KINDS
 from octoductai.folders import env_file, others_can_read
 from octoductai.providers import PROVIDERS
 from octoductai.texts import text
 
 # The setting that holds the default model of each kind.
-DEFAULTS = {kind: f"DEFAULT_{kind.upper()}_MODEL" for kind in (TEXT, DECISION, *FILES)}
+DEFAULTS = {kind: f"DEFAULT_{kind.upper()}_MODEL" for kind in KINDS}
 EXAMPLE = Path(__file__).with_name(".env.example")
 
 

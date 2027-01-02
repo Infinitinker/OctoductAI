@@ -86,9 +86,9 @@ class Model:
 
 @dataclass(frozen=True)
 class Made:
-    """What a model made: the whole of each file, and the text that came beside them, if any."""
+    """What a model made: the whole of each file, and the text that came beside them, or in their place."""
 
-    files: Sequence[bytes]
+    files: Sequence[bytes] = ()
     texts: Sequence[str] = ()
     seed: int | None = None
     """What the chance in it began from: the same seed gives the same result. None when it has none."""

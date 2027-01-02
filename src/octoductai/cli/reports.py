@@ -160,10 +160,14 @@ def ran_on(where: Place) -> dict[str, object]:
     return {"model": f"{where.endpoint.provider}:{where.model}", "endpoint": where.endpoint.number}
 
 
+def cost_of(job: End | Made) -> float | None:
+    """In dollars, and None, which is null in JSON, when the service told none."""
+    return None if job.cost is None else float(job.cost)
+
+
 def answer_json(where: Place, answer: str, end: End) -> str:
-    """The whole answer; `cost` is in dollars, and null when the service told none."""
-    cost = None if end.cost is None else float(end.cost)
-    return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})
+    """The whole answer."""
+    return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost_of(end)})
 
 
 def file_lines(files: Sequence[Path], made: Made) -> str:
@@ -172,9 +176,12 @@ def file_lines(files: Sequence[Path], made: Made) -> str:
 
 def files_json(where: Place, files: Sequence[Path], made: Made) -> str:
     """The paths of the files, the texts beside them, and what else is known; null is what is not."""
-    cost = None if made.cost is None else float(made.cost)
-    told = {"files": [str(file) for file in files], "texts": made.texts, "seed": made.seed, "cost": cost}
-    return in_json({**ran_on(where), **told})
+    told = {"files": [str(file) for file in files], "texts": made.texts, "seed": made.seed}
+    return in_json({**ran_on(where), **told, "cost": cost_of(made)})
+
+
+def transcript_json(where: Place, said: str, made: Made) -> str:
+    return in_json({**ran_on(where), "transcript": said, "cost": cost_of(made)})
 
 
 def verdict_lines(verdicts: Sequence[Verdict]) -> str:

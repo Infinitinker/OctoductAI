@@ -51,7 +51,7 @@ Its module in `providers/` ends with one `Provider`, which names it and says wha
 - its two settings in `.env.example`;
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes files, whatever their kind. `make` gets a `FilePrompt`, with the kind, the prompt, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. A provider that learns another kind of file lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `FILES` of `contract/provider.py`, with the form of its files, a default model in `.env.example` and a command in `cli/arguments.py`.
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes files, whatever their kind. `make` gets a `WorkPrompt`, with the kind, the prompt, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. A provider that learns another kind of file lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `FILES` of `contract/provider.py`, with the form of its files, a default model in `.env.example` and a command in `cli/arguments.py`.
 
 Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up, and that makes a kind of its own.
 
@@ -101,7 +101,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech or a transcript. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
@@ -135,13 +135,15 @@ Ctrl+C, and any error, stops this job alone: one that waits is taken out of the 
 
 What is left behind: nothing in ComfyUI’s input and output folders. A file to work from goes there as a form that `httpx2` writes, which comes with `openai`: no name in it can break the form. That file and the finished one lie in its temporary folder, which ComfyUI clears when it starts and when it ends. The prompt, which ComfyUI writes into every PNG and FLAC, is taken out of both copies by `clean`, which refuses a file of a form that it does not know. A video and a 3D object come without it, so only the user’s copy is cleaned, to be sure. The job itself is taken out of ComfyUI’s list of past ones. A job that fails or is stopped is cleaned in the same way, unless ComfyUI takes longer than two minutes to stop it, as it can while it loads a large model. ComfyUI itself may keep the last job in its memory.
 
-### Speech in Unsloth Desktop
+### Speech and transcripts in Unsloth Desktop
 
 - **The model** is loaded by the path of its file, like one for text. Before that the app is asked what a download of the model would fetch: anything but nothing, and the job is refused.
 - **Its voices** and what else can be set are told only while the model is loaded. So they are checked once it is, before the text goes out: the app would leave a voice that it does not know aside and take another.
 - **No copied voice:** what the app offers for copying a voice from a recording is left out of the settings, by what its description speaks of, and a model that can do nothing else is not listed.
 - **Nothing is kept:** the route is the one that the app’s own “read aloud” takes, which leaves no clip in its history. It gives a WAV without a word in it.
 - **The name:** of a loaded model for speech the app tells only the first part, which many share. The whole name is the one whose file it calls resident.
+- **A transcript:** the request loads the model it names by itself, and would fetch one that is missing. So a model for that is listed, and found for a job, only when the app says that it is on the disk. The app does not say that it writes one: it lets it end before it unloads the model.
+- **The language** of a recording is a setting where the app tells no `auto` among the languages of the model. One that the model does not know the app would pass over, so it is refused here.
 
 ### Helpers
 

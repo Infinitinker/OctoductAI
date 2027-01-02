@@ -10,7 +10,7 @@ from typing import Any
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
 from octoductai.contract.model_settings import SEED, SIZE
-from octoductai.contract.prompts import PICTURE, FilePrompt, Prompt, check_text, form_of, kind_of
+from octoductai.contract.prompts import PICTURE, Prompt, WorkPrompt, check_text, form_of, kind_of
 from octoductai.costs import Limit
 from octoductai.texts import text
 
@@ -80,15 +80,16 @@ def prompt_of(args: argparse.Namespace) -> Prompt:
     return Prompt(text_of(args.prompt), system, pictures, settings_of(args.set))
 
 
-def file_prompt_of(args: argparse.Namespace) -> FilePrompt:
-    """What the command has of it; not every kind has a size or a file to work from."""
+def work_prompt_of(args: argparse.Namespace) -> WorkPrompt:
+    """What the command has of it: not every kind has a prompt, a size, a seed or a file to work from."""
     given: list[Path] = getattr(args, "input", [])
-    once(args.prompt, *given, *(value for _, value in args.set))
+    prompt = getattr(args, "prompt", None)
+    once(prompt, *given, *(value for _, value in args.set))
     # A file ends with a line break, which would make another result from the same words and seed.
-    said = "" if args.prompt is None else text_of(args.prompt).rstrip("\r\n")
-    options = ((SIZE, getattr(args, "size", None)), (SEED, args.seed))
+    said = "" if prompt is None else text_of(prompt).rstrip("\r\n")
+    options = ((SIZE, getattr(args, "size", None)), (SEED, getattr(args, "seed", None)))
     settings = settings_of([*args.set, *((name, value) for name, value in options if value is not None)])
-    return FilePrompt(args.command, said, [file_to_work_from(path) for path in given], settings)
+    return WorkPrompt(args.command, said, [file_to_work_from(path) for path in given], settings)
 
 
 def question(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file

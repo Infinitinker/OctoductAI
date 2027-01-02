@@ -30,6 +30,9 @@ with lock(Caller(print)):
 """
 
 
+WRITER: dict[str, object] = {"loaded_model": None, "loading": False, "downloaded_models": []}
+
+
 def holding_unsloth(engine: Engine, *names: str) -> list[str]:
     """Give the stand-in the models it holds, and let it load and unload them as the app does."""
     held = list(names)
@@ -183,6 +186,7 @@ def test_a_model_that_is_loaded_stays(ollama: Engine, unsloth: Engine) -> None:
         ("/api/inference/images/generate-progress", {"active": True}),
         ("/api/inference/video/load-progress", {"phase": "downloading"}),
         ("/api/settings/systemone", {"loading_model": "judge-9b", "loaded_model": None}),
+        ("/api/inference/audio/stt/status", {"own": {**WRITER, "loading": True}}),
     ],
 )
 def test_an_engine_at_work_is_left_alone(

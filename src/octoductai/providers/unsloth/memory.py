@@ -12,8 +12,15 @@ from octoductai.asking.http import ask, order
 from octoductai.contract.answers import Cards
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISION, SPEECH, TEXT, Load, same_model
-from octoductai.providers.unsloth.disk import file_of, full_name, speech_file, speech_folder, speech_models
+from octoductai.contract.provider import SPEECH, TEXT, Load, same_model
+from octoductai.providers.unsloth.disk import (
+    file_of,
+    full_name,
+    sound_models,
+    speech_file,
+    speech_folder,
+    transcribers,
+)
 from octoductai.texts import text
 
 MEDIA = ("images", "video")
@@ -24,8 +31,8 @@ STILL = {None, "ready", "error"}
 def name_of(endpoint: Endpoint, loaded: dict[str, Any]) -> str:
     """The full name of a loaded model. Of one for speech the app tells only a part, which others have too."""
     if "audio_workflows" in loaded:
-        for model in speech_models(endpoint):
-            if model.name.startswith(f"{loaded['id']}/"):
+        for model in sound_models(endpoint):
+            if SPEECH in model.can and model.name.startswith(f"{loaded['id']}/"):
                 file = speech_file(endpoint, speech_folder(endpoint, model.name))
                 if ask(endpoint, "/v1/validate", {"model_path": file})["resident"]:
                     return model.name
@@ -48,19 +55,31 @@ def loaded_decision_model(endpoint: Endpoint) -> list[str]:
     return [name] if name else []
 
 
+def loaded_transcribers(endpoint: Endpoint) -> list[str]:
+    return [part["loaded_model"] for part in transcribers(endpoint) if part["loaded_model"]]
+
+
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
     """Every kind of model counts, since any of them holds the graphics cards."""
-    names = [*loaded_models(endpoint).values(), *loaded_decision_model(endpoint)]
+    names = [
+        *loaded_models(endpoint).values(),
+        *loaded_decision_model(endpoint),
+        *loaded_transcribers(endpoint),
+    ]
     media = [ask(endpoint, f"/api/inference/{kind}/status") for kind in MEDIA]
     return (*names, *(state["repo_id"] for state in media if state["loaded"]))
 
 
 def cards(endpoint: Endpoint) -> Cards:
-    """What it holds, and whether it answers, makes a picture or a video, trains or loads just now."""
+    """What it holds, and whether it answers, makes a picture or a video, trains or loads just now.
+
+    It does not tell whether it writes a transcript, but lets one end before it unloads the model.
+    """
     working = (
         ask(endpoint, "/api/inference/active-generations")["count"] > 0
         or ask(endpoint, "/api/inference/load-progress")["phase"] not in STILL
         or ask(endpoint, "/api/settings/systemone")["loading_model"] is not None
+        or any(part["loading"] for part in transcribers(endpoint))
         or ask(endpoint, "/api/train/status")["is_training_running"]
         or any(ask(endpoint, f"/api/inference/{kind}/generate-progress")["active"] for kind in MEDIA)
         or any(ask(endpoint, f"/api/inference/{kind}/load-progress")["phase"] not in STILL for kind in MEDIA)
@@ -74,6 +93,8 @@ def unload(endpoint: Endpoint) -> None:
         order(endpoint, "/v1/unload", {"model_path": name})
     if loaded_decision_model(endpoint):
         order(endpoint, "/api/settings/systemone/unload", {})
+    if loaded_transcribers(endpoint):
+        order(endpoint, "/api/inference/audio/stt/unload", {})
     for kind in MEDIA:
         state = ask(endpoint, f"/api/inference/{kind}/status")
         if state["loaded"]:
@@ -105,9 +126,9 @@ def whole_speech_model(endpoint: Endpoint, model: str) -> str:
 def load(endpoint: Endpoint, model: str, kind: str) -> Load:
     """The load of a model for text or speech from its file, and only into an app with no other and no work.
 
-    The app loads a decision model by itself.
+    The app loads a model for decisions or transcripts by itself.
     """
-    if kind == DECISION:
+    if kind not in {TEXT, SPEECH}:
         return Load()
     path = whole_speech_model(endpoint, model) if kind == SPEECH else file_of(endpoint, model)
     # With the number of the load, a cancel stops this one alone: a model that is already loaded stays.

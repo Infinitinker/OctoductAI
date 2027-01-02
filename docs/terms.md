@@ -46,7 +46,7 @@ The concepts of this project alone. A shared term means something else here only
 | provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
 | endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
-| kind | What a job gives: a text, a decision, an image, audio, speech, a video or a 3D object. Each has a command of its name: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`. | service, task, capability |
+| kind | What a job gives: a text, a decision, an image, audio, speech, a video, a 3D object or a transcript. Each has a command of its name: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`. | service, task, capability |
 | service | What a company or an app offers as a whole, as in “AI service”. Only in the texts for users; otherwise it is a provider. | |
 | job | One piece of work that a model does, which gives a result of one kind. | task, request, run |
 | caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
@@ -64,6 +64,7 @@ The concepts of this project alone. A shared term means something else here only
 | voice | How a model for speech sounds, one of those that it has of its own or one by a description. Never one copied from a recording. | speaker |
 | video | Moving pictures, with or without sound, in one file: what a model makes, and what one may be given. | film, clip, movie |
 | 3D object | A shape with its textures, in one file, a GLB. In the code `SHAPE`, since no name there begins with a number. | 3D model (a model is what makes it), mesh, asset |
+| transcript | What is said in a sound, as text. | transcription, subtitles, captions |
 | file to work from | A picture, a video or a sound that a model is given beside the prompt or in its place. | input, source, reference |
 | lyrics | The words of a song: a setting of its model, apart from the prompt, which is the style. | text |
 | setting of a model | What a model lets the user set for one job, such as `size` or `seed`, listed by its provider. “Settings” alone are the app’s own, in `.env`. | parameter, option (which is the command line’s) |

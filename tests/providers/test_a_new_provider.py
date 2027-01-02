@@ -19,7 +19,7 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import JobError
 from octoductai.contract.model_settings import Form, Setting, taken
 from octoductai.contract.prompts import PICTURE as A_PICTURE
-from octoductai.contract.prompts import FilePrompt
+from octoductai.contract.prompts import WorkPrompt
 from octoductai.contract.provider import (
     FROM,
     IMAGE,
@@ -82,7 +82,7 @@ class MadeUp:
         yield f"{model} got {messages[0]['content']} and {options}"
         yield End(limited=False, cost=None)
 
-    def make(self, _: Endpoint, model: str, prompt: FilePrompt, _stop: Event) -> Work:
+    def make(self, _: Endpoint, model: str, prompt: WorkPrompt, _stop: Event) -> Work:
         settings = [
             Setting("seed", Form.WHOLE, 1, 0, 9),
             Setting("strength", Form.OPTION, options=("low", "high")),
@@ -159,17 +159,17 @@ def test_it_makes_a_kind_of_its_own(made_up: MadeUp, ollama: Engine) -> None:
     ollama.answers["/api/ps"] = {"models": []}
     [*engines, own] = load_settings().endpoints
     where = jobs.Place(own, "nose", (*engines, own))
-    wanted = FilePrompt(SCENT, files=[PICTURE], settings={"strength": "high"})
+    wanted = WorkPrompt(SCENT, files=[PICTURE], settings={"strength": "high"})
     made = jobs.make(where, wanted, Limit(), CALLER)
     assert made.files == [b"scent by nose of 1, {'strength': 'high'}"]
     assert made_up.held == ("nose for scent",)
     for wrong, problem in (
-        (FilePrompt(SCENT), "works from a file of this kind with the model `nose`: picture"),
-        (FilePrompt(SCENT, "roses", [PICTURE]), "takes no prompt"),
-        (FilePrompt(IMAGE, files=[PICTURE]), "has no model `nose` for `image`"),
-        (FilePrompt(SCENT, files=[PICTURE], settings={"size": "1x1"}), "It takes: `seed`, `strength`"),
-        (FilePrompt(SCENT, files=[PICTURE], settings={"strength": "mild"}), "one of `low`, `high`"),
-        (FilePrompt(SCENT, files=[PICTURE], settings={"seed": "10"}), "from 0 to 9"),
+        (WorkPrompt(SCENT), "works from a file of this kind with the model `nose`: picture"),
+        (WorkPrompt(SCENT, "roses", [PICTURE]), "takes no prompt"),
+        (WorkPrompt(IMAGE, files=[PICTURE]), "has no model `nose` for `image`"),
+        (WorkPrompt(SCENT, files=[PICTURE], settings={"size": "1x1"}), "It takes: `seed`, `strength`"),
+        (WorkPrompt(SCENT, files=[PICTURE], settings={"strength": "mild"}), "one of `low`, `high`"),
+        (WorkPrompt(SCENT, files=[PICTURE], settings={"seed": "10"}), "from 0 to 9"),
     ):
         with pytest.raises(JobError, match=problem):
             jobs.make(where, wrong, Limit(), CALLER)

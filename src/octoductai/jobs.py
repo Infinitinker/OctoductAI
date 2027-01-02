@@ -15,7 +15,7 @@ from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
 from octoductai.contract.model_settings import Setting, taken
-from octoductai.contract.prompts import FilePrompt, Prompt, check_text
+from octoductai.contract.prompts import Prompt, WorkPrompt, check_text
 from octoductai.contract.provider import (
     DECISION,
     FROM,
@@ -229,7 +229,7 @@ def decide(
         return Decisions(verdicts)
 
 
-def check_given(model: Model, prompt: FilePrompt) -> None:
+def check_given(model: Model, prompt: WorkPrompt) -> None:
     """Refuse a job that lacks what the model works from, or has what the model would leave aside."""
     for kind, files in prompt.by_kind().items():
         if FROM[kind] in model.can and not files:
@@ -243,8 +243,8 @@ def check_given(model: Model, prompt: FilePrompt) -> None:
         raise EngineError(text("files.prompt_needed", model=model.name), Part.PROMPT)
 
 
-def make(where: Place, prompt: FilePrompt, limit: costs.Limit, caller: Caller) -> Made:
-    """Have the model make files, of whatever kind."""
+def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -> Made:
+    """Have the model make a result of any kind but a text or a decision."""
     endpoint = where.endpoint
     with errors_of(endpoint):
         model = find(where, prompt.kind, caller)

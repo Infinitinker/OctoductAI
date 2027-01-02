@@ -24,7 +24,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D albo czytać tekst na głos. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D czytać tekst na głos albo spisywać, co ktoś mówi. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
@@ -33,6 +33,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 - **Tworzy filmy.** `video` zleca ComfyUI film według Twojego opisu lub na podstawie obrazu albo zmianę filmu: edycję, powiększenie lub wygładzenie ruchu.
 - **Tworzy obiekty 3D.** `3d` zleca ComfyUI obiekt 3D na podstawie obrazu, w pliku, który otworzy Blender i inne programy 3D.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
+- **Spisuje, co ktoś mówi.** `transcript` zamienia nagranie w tekst, modelem z Unsloth Desktop.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
@@ -41,7 +42,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 | Usługa | Nazwa w poleceniach | Co tu robi, oprócz `status` i `models` |
 |---|---|---|
 | [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision` |
-| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech` |
+| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech`, `transcript` |
 | [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | `image`, `audio`, `video`, `3d` |
 | [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | `text` |
 
@@ -82,6 +83,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai speech TEKST` | Czyta tekst na głos. |
 | `octoductai video PROMPT` | Tworzy film według promptu lub na podstawie obrazu albo zmienia podany. |
 | `octoductai 3d --input PLIK` | Tworzy obiekt 3D na podstawie obrazu albo według promptu, jeśli model go przyjmuje. |
+| `octoductai transcript PLIK` | Spisuje, co ktoś mówi w nagraniu. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -208,7 +210,7 @@ Modele wybiera się tak jak przy [obrazie](#obraz), a `models` mówi, z czego ka
 
 Film powstaje kilka minut, a długi lub duży znacznie dłużej. W tym czasie polecenie co dwie minuty mówi, że zadanie nadal trwa. Ctrl+C przerywa je, gdy ComfyUI skończy krok, przy którym jest: to może potrwać minutę. Długość jest ustawieniem modelu, podobnie jak szybszy tryb, który mają niektóre modele, tutaj `enable_turbo_mode`: zobacz [Ustawienia modelu](#ustawienia-modelu). Model, który zmienia film, ma własny rozmiar, więc podaj mu rozmiar swojego filmu.
 
-Polecenie podaje ścieżkę nowego pliku MP4. Przyjmuje `--input`, `--size`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Plikiem wejściowym może być obraz PNG, JPEG lub WebP, film MP4, MOV, MKV lub WebM albo dźwięk FLAC, WAV, MP3 lub Ogg. ComfyUI nie przyjmuje plików większych niż 100 MB, chyba że uruchomisz je z większym `--max-upload-size`.
+Polecenie podaje ścieżkę nowego pliku MP4. Przyjmuje `--input`, `--size`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Plikiem wejściowym może być obraz PNG, JPEG lub WebP, film MP4, MOV, MKV lub WebM albo dźwięk FLAC, WAV, MP3, M4A lub Ogg. ComfyUI nie przyjmuje plików większych niż 100 MB, chyba że uruchomisz je z większym `--max-upload-size`.
 
 ### Obiekt 3D
 
@@ -219,6 +221,17 @@ octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input czajnik
 Modele wybiera się tak jak przy [obrazie](#obraz). Większość korzysta z jednego obrazu, na którym najlepiej widać cały obiekt na jednolitym tle, i nie przyjmuje promptu; jeśli model przyjmuje słowa, wpisz prompt przed opcjami.
 
 Polecenie podaje ścieżkę nowego pliku GLB, który otworzą Blender i silniki gier. Przyjmuje `--input`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Jedno zadanie tworzy jeden obiekt, także wtedy, gdy ustawienie modelu mówi o kilku. Twój własny schemat też musi dawać plik GLB: inny rodzaj pliku 3D jest odrzucany, gdy już powstanie.
+
+### Transkrypcja
+
+```text
+octoductai transcript rozmowa.m4a --model unsloth:audio-cpp/audio.cpp-gguf/Cohere-Transcribe-GGUF --set language=pl
+octoductai transcript rozmowa.m4a > rozmowa.txt
+```
+
+Modele to te modele transkrypcji, które pobierzesz w Unsloth Desktop. Nagranie to plik FLAC, WAV, MP3, M4A lub Ogg. Ustawienie `language` ma ten model, który sam nie rozpoznaje języka, a `models` z jego nazwą pokazuje języki, które zna. Można je pominąć, ale z nim błędów jest mniej.
+
+Polecenie wypisuje tekst. Przyjmuje `--set` i `--max-cost`, tak jak `image`. Model najlepiej słyszy słowa, gdy ktoś mówi: w piosence może zgubić wiele z nich, a w ciszy usłyszeć takie, których nikt nie powiedział. Unsloth Desktop nie przyjmuje plików większych niż 25 MB: długi WAV zapisz jako MP3.
 
 ### Ustawienia modelu
 
@@ -256,7 +269,7 @@ Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst, podejmują decyzje lub czytają tekst na głos. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Z Ollamy i Unsloth Desktop na liście są tylko modele, które piszą tekst, podejmują decyzje, czytają tekst na głos lub spisują, co ktoś mówi. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.
