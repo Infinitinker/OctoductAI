@@ -80,7 +80,7 @@ def painter(comfyui: Engine) -> ComfyUI:
 
 @pytest.fixture
 def comfy_cli() -> Path:
-    """comfy-cli is installed; gives the file where it notes each call."""
+    """comfy-cli is installed; gives the folder in which it notes each call."""
     return install_comfy_cli()
 
 

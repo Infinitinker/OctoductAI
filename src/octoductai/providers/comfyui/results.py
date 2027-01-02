@@ -81,7 +81,7 @@ TEXTS = {SHOWS_TEXT: "source", "SaveText": "text"}
 HANDS_ON: Mapping[str, str] = {
     **{name: takes for result in RESULTS.values() for name, takes in result.saves.items()},
     **{result.shows: result.takes for result in RESULTS.values() if result.only_shows},
-    "SaveText": "text",
+    "SaveText": TEXTS["SaveText"],
     "MaskPreview": "mask",
 }
 

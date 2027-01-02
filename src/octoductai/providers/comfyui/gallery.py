@@ -76,7 +76,6 @@ class Gallery:
         folders = ask(endpoint, "/models")
         files = [name for folder in folders for name in ask(endpoint, f"/models/{quote(folder, safe='')}")]
         self.files = {name.replace("\\", "/") for name in files}
-        self.files |= {name.rpartition("/")[2] for name in self.files}
         self.encoders = text_encoders(self.infos)
 
     def workflows(self) -> list[str]:

@@ -32,6 +32,8 @@ def http_problem(endpoint: Endpoint, code: int) -> str:
     if code == HTTPStatus.CONFLICT:
         # Something else began after the last look.
         return text("engine.working")
+    if code == HTTPStatus.BAD_REQUEST:
+        return text("engine.bad_request", addresses=addresses_name(endpoint.provider))
     if code not in UNAUTHORIZED:
         return text("engine.http_error", code=code, addresses=addresses_name(endpoint.provider))
     if endpoint.key:

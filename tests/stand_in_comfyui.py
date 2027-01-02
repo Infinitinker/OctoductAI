@@ -144,7 +144,7 @@ class ComfyUI:
             **{f"/templates/{name}.json": content for name, content in self.templates.items()},
             "/object_info": INFOS,
             "/models": ["checkpoints"],
-            "/models/checkpoints": ["folder\\painter.safetensors"],
+            "/models/checkpoints": ["painter.safetensors"],
             "/system_stats": {"system": {}, "devices": []},
             "/queue": self.queue,
             "/prompt": self.order,

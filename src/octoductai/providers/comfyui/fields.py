@@ -44,7 +44,7 @@ class Fields:
     size: tuple[str, ...]
     """The nodes that have the size, as `width` and `height`."""
     seeds: tuple[Field, ...]
-    inputs: Mapping[str, tuple[str, ...]]
+    files: Mapping[str, tuple[str, ...]]
     """The nodes that load each kind of file, the main one first."""
 
 
@@ -142,10 +142,10 @@ def find_fields(graph: Graph, known: Sequence[str] = ()) -> Fields:
         for name, value in node["inputs"].items()
         if name.rpartition(".")[2] in SEEDS and isinstance(value, int)
     )
-    inputs = {kind: loading(graph, loads) for kind, loads in LOADS.items()}
+    files = {kind: loading(graph, loads) for kind, loads in LOADS.items()}
     told = [(number, name) for number, _, name in (one.partition(".") for one in known)]
     sure = told and all(isinstance(graph.get(at, NOTHING)["inputs"].get(name), str) for at, name in told)
-    return Fields(tuple(told) if sure else prompt_fields(graph), size_nodes(graph), seeds, inputs)
+    return Fields(tuple(told) if sure else prompt_fields(graph), size_nodes(graph), seeds, files)
 
 
 def text_encoders(infos: dict[str, Any]) -> set[str]:

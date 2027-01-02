@@ -501,3 +501,27 @@ def test_a_job_that_fails_or_is_taken_away_is_said(
 def test_models_shows_what_can_make_images(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["models"]) == 0
     assert capsys.readouterr().out == ("comfyui:paint  image\ncomfyui:edit   image, from-a-picture\n")
+
+
+def test_a_model_file_in_a_folder_of_its_own_is_another_file(
+    painter: ComfyUI, comfy_cli: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert comfy_cli.parent.exists()
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address)
+    painter.save(mine=template(PAINT | {"1": node("ModelLoader", name="folder\\painter.safetensors")}))
+    painter.engine.answers["/models/checkpoints"] = ["folder\\painter.safetensors"]
+    assert main(["models"]) == 0
+    # ComfyUI knows it by its folder and name, and would refuse the name alone.
+    listed = capsys.readouterr().out
+    assert "comfyui:workflows/mine " in listed
+    assert "comfyui:paint " not in listed
+
+
+def test_a_job_that_comfyui_does_not_take_says_to_look_at_what_it_was_given(
+    painter: ComfyUI, comfy_cli: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert comfy_cli.parent.exists()
+    write_settings(COMFYUI_BASE_URLS=painter.engine.address, DEFAULT_IMAGE_MODEL="comfyui:paint")
+    painter.engine.answers["/prompt"] = 400
+    assert main(["image", "a boat"]) == 1
+    assert "it did not take what it was given" in capsys.readouterr().err

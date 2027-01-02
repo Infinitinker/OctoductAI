@@ -224,7 +224,7 @@ def test_files_of_one_kind_go_in_the_order_of_their_inputs() -> None:
         "11": node("Encode", audio=["9", 0]),
         "12": node("Join", audio1=["9", 0], audio2=["8", 0]),
     }
-    assert find_fields(graph).inputs == {PICTURE: (), VIDEO: (), SOUND: ("9", "8")}
+    assert find_fields(graph).files == {PICTURE: (), VIDEO: (), SOUND: ("9", "8")}
     # A video begins with the first picture, and goes on from each to the next.
     frames = {
         "8": node("LoadImage", image="frame 4.png"),
@@ -235,7 +235,7 @@ def test_files_of_one_kind_go_in_the_order_of_their_inputs() -> None:
         "13": node("Between", end_image=["9", 0], start_image=["10", 0]),
         "14": node("Between", end_image=["10", 0], start_image=["11", 0]),
     }
-    assert find_fields(frames).inputs[PICTURE] == ("11", "10", "9", "8")
+    assert find_fields(frames).files[PICTURE] == ("11", "10", "9", "8")
     # Each may go through a node of its own first, which has the same name for both.
     ends = {
         "8": node("LoadImage", image="a.png"),
@@ -244,7 +244,7 @@ def test_files_of_one_kind_go_in_the_order_of_their_inputs() -> None:
         "11": node("Resize", image=["9", 0]),
         "12": node("Between", end_image=["10", 0], start_image=["11", 0]),
     }
-    assert find_fields(ends).inputs[PICTURE] == ("9", "8")
+    assert find_fields(ends).files[PICTURE] == ("9", "8")
 
 
 def test_a_video_is_shown_by_the_node_that_could_cut_it() -> None:

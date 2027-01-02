@@ -132,7 +132,7 @@ def leave_out(infos: dict[str, Any], graph: Graph, number: str, kind: str) -> No
                 continue
             needed = infos[node["class_type"]]["input"].get("required", {})
             if name in needed:
-                raise EngineError(text("comfyui.more_inputs", kind=kind), Part.INPUT)
+                raise EngineError(text("comfyui.more_files", kind=kind), Part.INPUT)
             del node["inputs"][name]
 
 
@@ -160,9 +160,9 @@ def make(endpoint: Endpoint, model: str, prompt: WorkPrompt, stop: Event) -> Wor
         raise EngineError(text("comfyui.no_prompt", model=model))
     files: dict[str, bytes] = {}
     for kind, given in prompt.by_kind().items():
-        places = fields.inputs[kind]
+        places = fields.files[kind]
         if len(given) > len(places):
-            raise EngineError(text("comfyui.fewer_inputs", kind=kind, most=len(places)), Part.INPUT)
+            raise EngineError(text("comfyui.fewer_files", kind=kind, most=len(places)), Part.INPUT)
         files |= zip(places, given, strict=False)
         # The files of a template are examples, which are not on the disk.
         for number in () if model in gallery.own else places[len(given) :]:
