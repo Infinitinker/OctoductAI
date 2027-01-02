@@ -212,7 +212,7 @@ The command prints the path of the new WAV file. It takes `--output`, `--set` an
 
 **In Ollama** the models are those that it lists with `speech`, which it has since version 0.40.9. It takes up to 4,096 characters at once.
 
-**In llama.cpp** the models are those for speech of which both files are on the disk, such as Qwen3-TTS or Pocket TTS: see [Models in llama.cpp](#models-in-llamacpp). `voice` lists the voices that the model has. Where there is `lang`, give it the language of the text. `seed` makes the same speech again, and is told after each.
+**In llama.cpp** the models are those for speech of which both files are on the disk, such as [Kokoro](https://huggingface.co/ggml-org/Kokoro-82M-GGUF), or [Reverb TTS](https://huggingface.co/ggml-org/Reverb-TTS-GGUF), which has a Polish voice too: see [Models in llama.cpp](#models-in-llamacpp). `voice` lists the voices that the model has. Where there is `lang`, give it the language of the text. `seed` makes the same speech again, and is told after each.
 
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
 

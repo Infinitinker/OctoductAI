@@ -212,7 +212,7 @@ Polecenie podaje ścieżkę nowego pliku WAV. Przyjmuje `--output`, `--set` i `-
 
 **W Ollamie** modele to te, przy których podaje ona `speech`, co robi od wersji 0.40.9. Przyjmuje naraz do 4096 znaków.
 
-**W llama.cpp** modele to te modele mowy, których oba pliki są na dysku, na przykład Qwen3-TTS lub Pocket TTS: zobacz [Modele w llama.cpp](#modele-w-llamacpp). `voice` podaje głosy, które model ma. Jeśli jest `lang`, podaj w nim język tekstu. `seed` pozwala powtórzyć tę samą mowę, a program podaje go po każdym zadaniu.
+**W llama.cpp** modele to te modele mowy, których oba pliki są na dysku, na przykład [Kokoro](https://huggingface.co/ggml-org/Kokoro-82M-GGUF) lub [Reverb TTS](https://huggingface.co/ggml-org/Reverb-TTS-GGUF), który ma też polski głos: zobacz [Modele w llama.cpp](#modele-w-llamacpp). `voice` podaje głosy, które model ma. Jeśli jest `lang`, podaj w nim język tekstu. `seed` pozwala powtórzyć tę samą mowę, a program podaje go po każdym zadaniu.
 
 Głosu zrobionego z czyjegoś nagrania program nie oferuje, a modelu, który działa tylko w ten sposób, nie ma na liście.
 

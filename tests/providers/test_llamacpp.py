@@ -194,6 +194,19 @@ def test_who_speaks_is_known_by_the_projector(
     assert can(tmp_path) == ({"model": kinds} if kinds else {})
 
 
+def test_one_that_reads_only_sounds_speaks_with_what_turns_words_into_them(tmp_path: Path) -> None:
+    # As Kokoro has it: its own model fills gaps, and only the English voices get a text turned into sounds.
+    told = OTHER | {"tiny.pooling_type": 0, "tiny.attention.causal": False}
+    kokoro = SPEAKS | {"clip.gen.audio.projector_type": "kokoro", "clip.gen.audio.default_voice": "af_heart"}
+    voices = ("voice.af_heart", "voice.bm_lewis", "voice.zm_yunxi")
+    put(tmp_path, model=gguf(told, LAYERS), mmproj=gguf(kokoro, voices))
+    assert can(tmp_path) == {}
+    put(tmp_path, model=gguf(told | {"tokenizer.chat_template.tts": "{{ text }}"}, LAYERS))
+    assert can(tmp_path) == {"model": ("speech",)}
+    settings = {one.name: one for one in found_in(tmp_path)["model"].speaks}
+    assert (settings["voice"].options, settings["voice"].own) == (("af_heart", "bm_lewis"), "af_heart")
+
+
 def test_the_voices_are_those_in_the_file(tmp_path: Path) -> None:
     put(tmp_path, model=WRITER, mmproj=SPEAKER)
     settings = {one.name: one for one in found_in(tmp_path)["model"].speaks}
