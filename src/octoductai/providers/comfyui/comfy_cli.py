@@ -22,9 +22,7 @@ from octoductai.texts import text
 # It neither reports on its use nor looks anything up on the internet.
 QUIET = {"DO_NOT_TRACK": "1", "COMFY_NO_TELEMETRY": "1", "COMFY_CLI_NO_REMOTE_REFRESH": "1"}
 COMFY_CLI = Environment("comfy-cli", "comfy_cli", Path(__file__).with_name("comfy-cli.txt"), QUIET)
-HELPER = Helper(
-    COMFY_CLI.name, text("helper.comfy_cli"), COMFY_CLI.installed, COMFY_CLI.sound, COMFY_CLI.install
-)
+HELPER = Helper(COMFY_CLI.name, text("helper.comfy_cli"), COMFY_CLI.sound, COMFY_CLI.install)
 FILE = "template.json"
 # It takes two or three seconds, and a cold start on a slow disk many more.
 CONVERT_SECONDS = 120

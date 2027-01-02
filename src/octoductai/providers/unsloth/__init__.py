@@ -24,6 +24,7 @@ from octoductai.providers.unsloth.disk import decision_model, embedder, sound_mo
 from octoductai.providers.unsloth.memory import (
     cards,
     check_loaded,
+    holds,
     load,
     loaded,
     loaded_decision_model,
@@ -94,4 +95,5 @@ PROVIDER = Provider(
     settings=settings,
     cards=OnCards(cards, unload, load),
     check_loaded=check_loaded,
+    holds=holds,
 )

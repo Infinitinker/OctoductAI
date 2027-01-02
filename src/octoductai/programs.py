@@ -38,6 +38,11 @@ KEPT = {
 HOMES = ("HOME", "USERPROFILE", "TEMP", "TMP", "TMPDIR")
 
 
+def python_in(environment: Path) -> Path:
+    """The Python of an environment that `venv` made in this folder."""
+    return environment / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+
+
 running: dict[subprocess.Popen[bytes], Path] = {}
 """The programs that run now, each with its home."""
 together: list[object] = []

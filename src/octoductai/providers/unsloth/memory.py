@@ -62,6 +62,14 @@ def full_names(endpoint: Endpoint) -> list[str]:
     return [*loaded_models(endpoint).values()]
 
 
+def holds(asked: str, held: str) -> bool:
+    """Whether the loaded model is surely the one asked for.
+
+    A name shorter than that one does not tell which quantization is loaded.
+    """
+    return same_model(asked, held) and len(held) >= len(asked)
+
+
 def is_loaded(endpoint: Endpoint, model: str) -> bool:
     return any(same_model(model, name) for name in full_names(endpoint))
 

@@ -27,7 +27,7 @@ def helper(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     def install() -> None:
         done.append("installed")
 
-    one = Helper("comfy-cli", "what it is", lambda: bool(done), lambda: bool(done), install)
+    one = Helper("comfy-cli", "what it is", lambda: bool(done), install)
     monkeypatch.setattr(engines, "with_helpers", lambda: [replace(one)])
     return done
 

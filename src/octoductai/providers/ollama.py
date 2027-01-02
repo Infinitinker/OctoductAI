@@ -150,5 +150,5 @@ PROVIDER = Provider(
     make=make,
     settings=client.settings,
     cards=OnCards(cards, unload),
-    same_model=same_model,
+    holds=same_model,
 )

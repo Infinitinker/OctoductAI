@@ -6,6 +6,7 @@ contract and never the name of a provider, so a new one changes nothing else.
 
 from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass
+from operator import eq
 from threading import Event
 from typing import NoReturn
 
@@ -107,8 +108,6 @@ class Helper:
     name: str
     about: str
     """What it is for, where it comes from and how big it is: what the user agrees to."""
-    installed: Callable[[], bool]
-    """Whether it is there, as far as a quick look tells."""
     sound: Callable[[], bool]
     """Whether it is there, whole, and starts; one that hangs is a `JobError`."""
     install: Callable[[], None]
@@ -142,7 +141,8 @@ class Provider:
     """None when it holds no card of this computer between two jobs."""
     check_loaded: Callable[[Endpoint, str, str], None] | None = None
     """Refuses a job whose model is not the loaded one, for an engine that would answer with another."""
-    same_model: Callable[[str, str], bool] = same_model
+    holds: Callable[[str, str], bool] = eq
+    """Whether the model asked for is surely the one that the engine holds under the second name."""
     helper: Helper | None = None
     started: bool = False
     """Whether the app starts the engine itself, so that the settings name its program and no address."""

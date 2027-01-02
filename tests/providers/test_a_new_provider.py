@@ -1,6 +1,7 @@
 """A provider made up here and added to the list: the app gives it everything, with no change elsewhere."""
 
 from collections.abc import Generator
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from threading import Event
@@ -187,6 +188,21 @@ def test_it_makes_a_kind_of_its_own(made_up: MadeUp, ollama: Engine) -> None:
         with pytest.raises(JobError, match=problem):
             jobs.make(where, wrong, Limit(), CALLER)
     assert len(made_up.jobs) == 1
+
+
+def test_it_says_itself_which_model_it_holds(
+    made_up: MadeUp, ollama: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ollama.answers["/api/ps"] = {"models": []}
+    [*_, own] = load_settings().endpoints
+    # A name that is shorter than the one asked for, which another engine would not take for the same.
+    made_up.held = ("tiny",)
+    knowing = replace(PROVIDERS["made-up"], holds=lambda asked, held: asked == f"{held}:newest")
+    monkeypatch.setitem(PROVIDERS, "made-up", knowing)
+    gpu.prepare(own, "tiny:newest", [own], TEXT, CALLER)
+    assert made_up.held == ("tiny",)
+    gpu.prepare(own, "tiny:older", [own], TEXT, CALLER)
+    assert made_up.held == ("tiny:older for text",)
 
 
 def test_it_makes_room_for_the_others_but_not_while_it_works(made_up: MadeUp, ollama: Engine) -> None:

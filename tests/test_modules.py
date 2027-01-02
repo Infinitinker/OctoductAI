@@ -1,4 +1,4 @@
-"""The modules: what they import is a dependency with a name."""
+"""The modules: what they import is a dependency with a name, and few of them tell Windows from Linux."""
 
 import ast
 import re
@@ -24,3 +24,15 @@ def test_every_package_that_is_imported_is_a_dependency_by_name() -> None:
     packages = packages_distributions()
     named = tomllib.loads(PROJECT.read_text("utf-8"))["project"]["dependencies"]
     assert {packages[name][0] for name in others} <= {re.split(r"[^\w-]", one)[0] for one in named}
+
+
+def test_only_these_modules_tell_windows_from_linux() -> None:
+    telling = {
+        module
+        for module, tree in SOURCES.items()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and (node.value.id, node.attr) in {("sys", "platform"), ("os", "name")}
+    }
+    assert telling == {"cli/printing.py", "cli/signals.py", "folders.py", "programs.py"}

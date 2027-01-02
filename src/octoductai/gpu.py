@@ -138,8 +138,7 @@ def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], kind: s
             raise told_by(engine, EngineError(text("engine.working")))
     provider = provider_of(endpoint)
     held = found[endpoint].held if endpoint in found else ()
-    # A name shorter than the model's own does not tell which quantization is loaded.
-    loaded = any(provider.same_model(model, name) and len(name) >= len(model) for name in held)
+    loaded = any(provider.holds(model, name) for name in held)
     order = provider.cards.load if provider.cards else None
     if loaded or not order:
         found.pop(endpoint, None)

@@ -22,7 +22,7 @@ from filelock import FileLock, Timeout
 
 from octoductai.contract.errors import JobError, StoppedError
 from octoductai.folders import data_dir
-from octoductai.programs import KEPT, STEP_SECONDS, run, surroundings
+from octoductai.programs import KEPT, STEP_SECONDS, python_in, run, surroundings
 from octoductai.texts import text
 
 # A start takes two or three seconds, and a cold one on a slow disk many more.
@@ -54,7 +54,7 @@ class Environment:
 
     @property
     def python(self) -> Path:
-        return self.folder / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+        return python_in(self.folder)
 
     @property
     def mark(self) -> Path:
