@@ -67,6 +67,18 @@ def test_no_text_for_the_user_is_left_in_the_code() -> None:
         assert list(words_in_code(tree)) == [], module
 
 
+def test_no_form_of_an_argument_is_left_in_the_code() -> None:
+    for module, tree in SOURCES.items():
+        forms = [
+            one.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            for one in node.keywords
+            if one.arg in {"metavar", "help", "description"}
+        ]
+        assert not any(isinstance(form, ast.Constant) for form in forms), module
+
+
 def test_a_brace_in_a_value_stays_as_it_is() -> None:
     value = "{name} {0} {} {{ %s"
     assert f"`{value}`" in text("settings.missing", path=value)

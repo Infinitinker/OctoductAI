@@ -127,12 +127,16 @@ def in_one_line(written: str) -> str:
     return shorten(plain, WIDEST, placeholder=" …")
 
 
+def yes_or_no(*, yes: bool) -> str:
+    return text("answer.yes") if yes else text("answer.no")
+
+
 def own_value(setting: Setting) -> str:
     """The model's own value as a command takes it, a long text cut off; nothing when it tells none."""
     if setting.own is None:
         return ""
     if isinstance(setting.own, bool):
-        return "yes" if setting.own else "no"
+        return yes_or_no(yes=setting.own)
     return in_one_line(str(setting.own)) or text("setting.empty")
 
 
@@ -197,11 +201,13 @@ def verdict_lines(verdicts: Sequence[Verdict]) -> str:
     """A line for each question, with its name where there are several."""
     lines = []
     for verdict in verdicts:
-        shares = ", ".join(f"{name}: {share:.1%}" for name, share in verdict.probabilities.items())
+        chances = verdict.probabilities
         if isinstance(verdict.answer, bool):
-            answer = "yes" if verdict.answer else "no"
+            answer = yes_or_no(yes=verdict.answer)
+            chances = {yes_or_no(yes=name == "yes"): share for name, share in chances.items()}
         else:
             answer = verdict.answer if isinstance(verdict.answer, str) else f"{verdict.answer:.2f}"
+        shares = ", ".join(f"{name}: {share:.1%}" for name, share in chances.items())
         line = f"{answer} ({shares})"
         lines.append(f"{verdict.question}: {line}" if len(verdicts) > 1 else line)
     return "\n".join(lines)

@@ -175,14 +175,16 @@ def add_transcript(command: argparse.ArgumentParser) -> None:
 
 
 def add_embedding(command: argparse.ArgumentParser) -> None:
-    command.add_argument("prompt", nargs="+", metavar="text", help=text("help.embedding_texts"))
+    command.add_argument(
+        "prompt", nargs="+", metavar=text("help.text_form"), help=text("help.embedding_texts")
+    )
     add_cost(command)
     add_job(command)
 
 
 def add_ranking(command: argparse.ArgumentParser) -> None:
-    command.add_argument("prompt", metavar="question", help=text("help.ranking_question"))
-    command.add_argument("texts", nargs="+", metavar="text", help=text("help.ranking_texts"))
+    command.add_argument("prompt", metavar=text("help.question_form"), help=text("help.ranking_question"))
+    command.add_argument("texts", nargs="+", metavar=text("help.text_form"), help=text("help.ranking_texts"))
     add_cost(command)
     add_job(command)
 
@@ -194,7 +196,9 @@ def add_decision(command: argparse.ArgumentParser) -> None:
     question.add_argument("--yes-no", metavar=asked, help=text("help.yes_no"))
     question.add_argument("--choice", metavar=asked, help=text("help.choice"))
     question.add_argument("--score", metavar=asked, help=text("help.score"))
-    question.add_argument("--questions", type=given_path, metavar="FILE", help=text("help.questions"))
+    question.add_argument(
+        "--questions", type=given_path, metavar=text("help.file"), help=text("help.questions")
+    )
     command.add_argument("--option", action="append", default=[], help=text("help.option"))
     command.add_argument("--level", action="append", default=[], help=text("help.level"))
     add_job(command)

@@ -14,7 +14,9 @@ from stand_in_engine import CLOUD_KEY, LOCAL_KEY, Engine
 
 from octoductai.__main__ import main
 from octoductai.cli import commands, reports
+from octoductai.contract.decisions import Verdict
 from octoductai.contract.errors import Part
+from octoductai.contract.model_settings import Form, Setting
 from octoductai.folders import env_file
 
 CLOUD = "http://cloud.example/api"
@@ -293,3 +295,10 @@ def test_a_full_disk_is_said_in_a_line(
 
 def test_every_part_of_a_job_has_a_name_on_the_command_line() -> None:
     assert reports.OPTIONS.keys() == set(Part)
+
+
+def test_yes_and_no_are_words_of_the_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(reports, "text", lambda key: {"answer.yes": "tak", "answer.no": "nie"}[key])
+    verdict = Verdict("wet", answer=False, probabilities={"yes": 0.25, "no": 0.75})
+    assert reports.verdict_lines([verdict]) == "nie (tak: 25.0%, nie: 75.0%)"
+    assert reports.own_value(Setting("loud", Form.YES_NO, own=True)) == "tak"

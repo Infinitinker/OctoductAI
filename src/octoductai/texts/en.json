@@ -15,6 +15,8 @@
     "json": "print the result as JSON, for programs",
     "file": "FILE",
     "number": "N",
+    "text_form": "text",
+    "question_form": "question",
     "text_command": "Have a text model answer a prompt.",
     "image_command": "Have an image model make a picture from a prompt, or change one.",
     "audio_command": "Have an audio model make music or another sound from a prompt.",
@@ -172,6 +174,10 @@
     "none_asked": "no engine on this computer is in the settings. To ask one elsewhere, add `--provider`",
     "none": "no model can run now: the engines that answered have none on the disk",
     "no_settings": "this model has nothing to set for a job"
+  },
+  "answer": {
+    "yes": "yes",
+    "no": "no"
   },
   "job": {
     "leaves": "the work goes to {host}: it leaves this computer",
