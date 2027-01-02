@@ -53,7 +53,7 @@ Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `set
 - A secret that reaches a commit, even one not pushed, is replaced at once: cleaning the history alone is never enough.
 <!-- shared-end -->
 
-- The license is GPL-3.0-or-later. A dependency needs a license on the list that the `Licenses` check reads.
+- The license is GPL-3.0-or-later. A dependency needs a license on the allow list in `tools/licenses.py`, which the `Licenses` check reads.
 
 ## Principles
 
