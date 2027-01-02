@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" alt="Ikona OctoductAI: linia, która rozchodzi się na trzy, z jedną drogą wybraną na pomarańczowo" width="96">
+  <img src="docs/images/icon.png" alt="Ikona OctoductAI: czarna ośmiornica z rurami zamiast ramion, z których jedna świeci, na koralowym tle" width="128">
 </p>
 
 <h1 align="center">OctoductAI</h1>

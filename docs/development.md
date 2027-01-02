@@ -60,7 +60,7 @@ pytest tests/test_settings.py
 pytest -m e2e tests/e2e/test_package.py
 ```
 
-After a change to the icon’s drawing in `tools/draw_icon.py`, run `python tools/draw_icon.py`, which writes `docs/images/icon.png`, and look at the picture at 32 pixels too.
+After a change to the icon’s drawing in `tools/draw_icon.py`, run `python tools/draw_icon.py`, which writes `docs/images/icon.png`, and look at the picture 128 pixels wide, as the READMEs show it, on a light and on a dark background.
 
 ## Texts
 

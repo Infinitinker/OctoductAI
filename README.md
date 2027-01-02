@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" alt="The OctoductAI icon: a line that splits into three, with the one way taken in orange" width="96">
+  <img src="docs/images/icon.png" alt="The OctoductAI icon: a black octopus whose arms are pipes, one of them glowing, on a coral badge" width="128">
 </p>
 
 <h1 align="center">OctoductAI</h1>
