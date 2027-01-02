@@ -79,7 +79,7 @@ def reads_videos() -> bool:
 
 
 def parts_of(path: Path) -> list[Path]:
-    """The files of the model, in their order."""
+    """The files of the model, in their order; none for a name that counts none."""
     if not (found := PART.search(path.stem)):
         return [path]
     name, count = path.stem[: found.start()], found[2]
@@ -205,7 +205,7 @@ def models_on_disk(endpoint: Endpoint, name: str | None = None) -> dict[str, OnD
     if named and not folder.is_dir():
         raise EngineError(text("llamacpp.no_folder", path=folder, setting=models_name(endpoint.provider)))
     files = [path for path in folder.rglob("*.gguf") if path.is_file() and path.stem.isprintable()]
-    first = [path for path in files if name in {None, name_of(path)} and parts_of(path)[0] == path]
+    first = [path for path in files if name in {None, name_of(path)} and parts_of(path)[:1] == [path]]
     read = cache(gguf.read)
     found = {name_of(path): model for path in sorted(first, key=age) if (model := on_disk(path, files, read))}
     return dict(sorted(found.items()))

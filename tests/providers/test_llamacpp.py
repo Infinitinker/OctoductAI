@@ -114,6 +114,12 @@ def test_a_model_in_several_files_has_to_be_whole(tmp_path: Path) -> None:
     assert can(tmp_path) == {}
 
 
+@pytest.mark.parametrize("name", ["odd-00001-of-00000", "odd-00000-of-00000", "odd-00002-of-00001"])
+def test_a_file_numbered_beyond_its_count_leaves_the_others_listed(tmp_path: Path, name: str) -> None:
+    put(tmp_path, **{name: WRITER, "writer": WRITER})
+    assert can(tmp_path) == {"writer": ("text",)}
+
+
 @pytest.mark.parametrize(
     ("projector", "others"),
     [
