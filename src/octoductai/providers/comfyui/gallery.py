@@ -7,6 +7,7 @@ saves a file.
 
 import re
 from collections.abc import Iterable
+from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -82,8 +83,10 @@ class Gallery:
         """The names of the workflows that the user saved, each with its folder in front."""
         try:
             found = ask(self.endpoint, f"/userdata?{urlencode({'dir': WORKFLOWS, 'recurse': 'true'})}")
-        except EngineError:
+        except EngineError as error:
             # Without a saved workflow there may be no folder for them, which ComfyUI calls an error.
+            if error.code != HTTPStatus.NOT_FOUND:
+                raise
             return []
         names = [name.replace("\\", "/") for name in found if name.endswith(SUFFIX) and name.isprintable()]
         return sorted(f"{WORKFLOWS}/{name.removesuffix(SUFFIX)}" for name in names)

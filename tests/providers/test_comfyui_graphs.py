@@ -258,6 +258,15 @@ def test_a_video_is_shown_by_the_node_that_could_cut_it() -> None:
     assert cut_down(PAINT | cut, INFOS, VIDEO).files == []
 
 
+@pytest.mark.usefixtures("comfy_cli")
+def test_only_a_missing_folder_means_no_workflows(painter: ComfyUI) -> None:
+    own = endpoint("comfyui", painter.engine)
+    assert [model.name for model in models(own)] == ["paint", "edit"]
+    painter.engine.answers["/userdata"] = 500
+    with pytest.raises(EngineError, match="HTTP error 500"):
+        models(own)
+
+
 def test_a_paid_node_that_is_switched_off_counts_too(painter: ComfyUI, comfy_cli: object) -> None:
     assert comfy_cli
     paid = {"8": node("Partner", prompt="Hi")}

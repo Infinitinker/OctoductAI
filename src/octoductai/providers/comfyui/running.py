@@ -16,6 +16,7 @@ from octoductai.asking.http import ask, download, order, send
 from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
+from octoductai.folders import app_name
 from octoductai.providers.comfyui.clean import without_words
 from octoductai.providers.comfyui.fields import LOADS
 from octoductai.providers.comfyui.graph import Branch, Graph
@@ -58,11 +59,12 @@ class Running:
     def start(self, endpoint: Endpoint) -> None:
         names = dict(LOADS.values())
         for node, content in self.files.items():
-            # Among the files that ComfyUI clears when it starts and ends, under a name that tells nothing.
+            # Among the files that ComfyUI clears when it starts and ends, under a name that tells nothing, in
+            # a folder of this instance of the app.
             name = f"octoductai-{sha256(content).hexdigest()[:32]}"
-            kept = upload(endpoint, name, content, {"type": TEMPORARY})
+            kept = upload(endpoint, name, content, {"type": TEMPORARY, "subfolder": app_name()})
             loads = self.graph[node]
-            loads["inputs"][names[loads["class_type"]]] = f"{kept['name']} [{TEMPORARY}]"
+            loads["inputs"][names[loads["class_type"]]] = f"{kept['subfolder']}/{kept['name']} [{TEMPORARY}]"
         with self.turn:
             if self.canceled:
                 return

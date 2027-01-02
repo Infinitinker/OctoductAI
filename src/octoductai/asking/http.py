@@ -67,7 +67,7 @@ def fetch(
             content: bytes = answer.read()
     except urllib.error.HTTPError as error:
         error.close()
-        raise EngineError(http_problem(endpoint, error.code)) from None
+        raise EngineError(http_problem(endpoint, error.code), code=error.code) from None
     except TimeoutError:
         if seconds is None:
             # The system gave the connection up, not the app.

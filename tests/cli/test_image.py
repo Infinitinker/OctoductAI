@@ -103,10 +103,11 @@ def test_a_picture_is_changed_and_a_second_one_is_left_out(painter: ComfyUI) -> 
     command = ["image", "make it red", "--model", "comfyui:edit", "--input", "old.png", "--output", "new.png"]
     assert main(command) == 0
     picture, _ = painter.uploads
-    assert (picture["image"], picture["type"]) == (PICTURE, "temp")
+    # In a folder of this instance, apart from what the installed app gives the same ComfyUI.
+    assert (picture["image"], picture["type"], picture["subfolder"]) == (PICTURE, "temp", "OctoductAI E2E")
     assert "old" not in picture["filename"]
     inputs = ordered(painter)
-    assert inputs["1"] == {"image": f"{picture['filename']} [temp]"}
+    assert inputs["1"] == {"image": f"OctoductAI E2E/{picture['filename']} [temp]"}
     assert inputs["3"] == {"prompt": "make it red", "image1": ["1", 0]}
     assert "2" not in inputs
 
@@ -122,7 +123,7 @@ def test_every_picture_goes_to_a_place_of_its_own(painter: ComfyUI) -> None:
     inputs = ordered(painter)
     assert inputs["3"] == {"prompt": "put them together", "image1": ["1", 0], "image2": ["2", 0]}
     assert [inputs[number]["image"] for number in ("1", "2")] == [
-        f"{one['filename']} [temp]" for one in (first, second)
+        f"OctoductAI E2E/{one['filename']} [temp]" for one in (first, second)
     ]
 
 

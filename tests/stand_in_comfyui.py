@@ -204,7 +204,7 @@ class ComfyUI:
 
     def keep(self, form: dict[str, Any]) -> object:
         self.uploads.append(form)
-        return {"name": form["filename"], "subfolder": "", "type": form["type"]}
+        return {"name": form["filename"], "subfolder": form["subfolder"], "type": form["type"]}
 
 
 def install_comfy_cli() -> Path:

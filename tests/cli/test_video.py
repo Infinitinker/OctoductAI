@@ -76,7 +76,7 @@ def test_a_video_is_made_from_a_picture_or_a_video(
     [given] = cinema.uploads
     assert (given["image"], given["type"]) == (Path(file).read_bytes(), "temp")
     [order] = cinema.orders
-    assert order["prompt"]["1"]["inputs"] == {place: f"{given['filename']} [temp]"}
+    assert order["prompt"]["1"]["inputs"] == {place: f"OctoductAI E2E/{given['filename']} [temp]"}
 
 
 @pytest.mark.parametrize(
