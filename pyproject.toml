@@ -87,7 +87,7 @@ strict = true
 files = ["src", "tests", "tools"]
 
 [[tool.mypy.overrides]]
-# psutil ships no types, and one number is all that is read from it.
+# psutil ships no types, and the app asks it only for the free memory and for the programs that one started.
 module = "psutil"
 ignore_missing_imports = true
 

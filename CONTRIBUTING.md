@@ -12,9 +12,9 @@ Everything in the project but `README.pl.md` is written in English, with America
 
 ## Contributing a provider
 
-A provider is a service that OctoductAI can ask, such as Ollama or OpenRouter. Each is one module in `src/octoductai/providers/`, the only place that knows the service’s routes and the form of its answers.
+A provider is a service that OctoductAI can ask, such as Ollama or OpenRouter. Each is one module or one folder in `src/octoductai/providers/`, the only place that knows the service’s routes and the form of its answers.
 
-1. Write the module and add what goes with it, as [A new provider](docs/architecture.md#a-new-provider) says. The rest of the app needs no change.
+1. Write it and add what goes with it, as [A new provider](docs/architecture.md#a-new-provider) says. The rest of the app needs no change.
 2. Give the tests a stand-in of the service in `tests/stand_in_engine.py`, with answers taken from its documentation or from a real run, and test the module against it.
 3. Say in the pull request which version of the service you tried it with, and what you ran.
 

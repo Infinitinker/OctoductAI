@@ -98,9 +98,9 @@ The pins hold for development and CI. `uv tool install` takes the newest version
 
 A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
 
-- `openai` asks for a text or a decision and reads the answer as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a picture.
+- `openai` carries the jobs for all services but ComfyUI, and reads a text as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a file.
 - `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
-- `psutil` tells how much memory is free.
+- `psutil` tells how much memory is free, and ends the programs that a helper started.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
 - `mcp` is for the MCP server that the app will have. Nothing imports it yet. On Windows it brings `pywin32`.
 - `pillow` draws the icon. It is only in the `dev` extra, and nothing in `src` imports it.
