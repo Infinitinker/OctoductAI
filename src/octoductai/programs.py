@@ -1,9 +1,9 @@
 """The separate programs that a provider needs, run without the app's keys and never left behind.
 
-What runs here gets no key and no prompt: the app's own settings are not in its surroundings, and a command
-line, which others can read, never holds either. Each run has an empty folder as its home, which is removed
-afterwards with whatever the program left there, so it finds no sign-in and no settings of the user's, and
-changes none.
+What runs here gets none of the user's keys: the app's own settings are not in its surroundings, and a command
+line, which others can read, never holds a key or a prompt. Each run has an empty folder to work in, which is
+removed afterwards with whatever the program left there. That is its home too, so it finds no sign-in and no
+settings of the user's, and changes none, unless the provider names another home, as for `llama-server`.
 """
 
 import atexit

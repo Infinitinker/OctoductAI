@@ -18,7 +18,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, `embeddings` for what every engine does alike with those, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `environments` | The helpers: each installed in a Python environment of its own. |
-| `programs` | A separate program, run with no key, no prompt and an empty home, and ended with the app. |
+| `programs` | A separate program, run with none of the user’s keys and in an empty folder, and ended with the app. That folder is its home as well, but for `llama-server`, which has the user’s home and a key made for the job ([below](#a-ranking-in-llamacpp)). |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a program and the Python of an environment in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
 
@@ -52,7 +52,15 @@ Its module in `providers/` ends with one `Provider`, which names it and says wha
 - its two settings in `.env.example`, which are others for an engine that the app starts itself (`started`);
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any, a default model in `.env.example` and a command in `cli/arguments.py`.
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped, which is an error when the job may go on. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. 
+
+A new kind itself is:
+
+- a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any;
+- a default model in `.env.example`;
+- a command: what it takes in `cli/arguments.py`, and what it does in `cli/commands.py`, where a kind in `FILES` is there already. What it prints is in `cli/reports.py`, for people and as JSON;
+- its texts in `texts/en.json`, for the command and for what it takes;
+- its word in [terms.md](terms.md), and its place in both READMEs.
 
 Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up, and that makes a kind of its own.
 
