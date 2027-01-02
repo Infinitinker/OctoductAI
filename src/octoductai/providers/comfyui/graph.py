@@ -1,50 +1,65 @@
-"""A template as the graph that ComfyUI runs, cut down to what makes its images.
+"""A template as the graph that ComfyUI runs, and the part of it that makes one kind of file.
 
 Each node has its type and its inputs, and an input is a value or a link: the number of another node and of
 its output. A template has parts for other ways to use it, behind switches. Here every switch that is set is
-passed over, with the nodes that only hand a value on, and what no image comes from is left out.
+passed over, with the nodes that only hand a value on, and what no result comes from is left out.
 """
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any, TypeGuard
+
+from octoductai.providers.comfyui.results import HANDS_ON, RESULTS, SHOWS_TEXT, TEXTS, file_ends
 
 type Node = dict[str, Any]
 type Graph = dict[str, Node]
 type Link = list[Any]
+type Field = tuple[str, str]
+"""The number of a node, and the name of its input."""
 
 SWITCH = "ComfySwitchNode"
+# The nodes that hold a value for others, with the input that it stands in.
 VALUES = {
-    *("PrimitiveInt", "PrimitiveFloat", "PrimitiveBoolean", "PrimitiveString", "PrimitiveStringMultiline"),
+    **dict.fromkeys(("PrimitiveInt", "PrimitiveFloat", "PrimitiveBoolean"), "value"),
+    **dict.fromkeys(("PrimitiveString", "PrimitiveStringMultiline"), "value"),
+    "SeedNode": "seed",
 }
-SHOWS_TEXT = "PreviewAny"
-# Shows an image without keeping it: ComfyUI has it in a folder that it clears when it starts and ends.
-SHOWS_IMAGE = "PreviewImage"
-SAVES_IMAGE = "Save"
 
 
 def is_link(value: object) -> TypeGuard[Link]:
     return isinstance(value, list) and len(value) == 2 and isinstance(value[0], str)  # noqa: PLR2004 - a node and its output
 
 
-def source_of(graph: Graph, value: Any) -> Any:  # noqa: ANN401 - whatever an input holds
-    """Where an input gets its value in the end: a value, or a link to a node that works it out."""
-    while is_link(value) and (node := graph.get(value[0])):
-        inputs = node["inputs"]
-        if node["class_type"] in VALUES and "value" in inputs:
-            value = inputs["value"]
-        elif node["class_type"] == SWITCH:
-            state = source_of(graph, inputs.get("switch"))
-            branch = "on_true" if state is True else "on_false"
-            if not isinstance(state, bool) or inputs.get(branch) is None:
+def value_at(graph: Graph, field: Field) -> Any:  # noqa: ANN401 - whatever an input holds
+    number, name = field
+    return graph[number]["inputs"].get(name)
+
+
+def source_of(graph: Graph, field: Field) -> Field:
+    """Where the value of an input stands in the end: as itself, or as a link to a node that works it out."""
+    while is_link(value := value_at(graph, field)) and value[0] in graph:
+        number, output = value
+        kind, inputs = graph[number]["class_type"], graph[number]["inputs"]
+        if kind in VALUES:
+            name = VALUES[kind]
+        elif kind in HANDS_ON and output == 0:
+            name = HANDS_ON[kind]
+        elif kind == SWITCH:
+            state = value_at(graph, source_of(graph, (number, "switch")))
+            if not isinstance(state, bool):
                 break
-            value = inputs[branch]
-        elif node["class_type"] == SHOWS_TEXT and isinstance(
-            shown := source_of(graph, inputs.get("source")), str
+            name = "on_true" if state else "on_false"
+        elif kind == SHOWS_TEXT and isinstance(
+            value_at(graph, shown := source_of(graph, (number, TEXTS[kind]))), str
         ):
-            value = shown
+            field = shown
+            break
         else:
             break
-    return value
+        if inputs.get(name) is None:
+            break
+        field = (number, name)
+    return field
 
 
 def links(node: Node) -> Iterator[tuple[str, str, int]]:
@@ -66,26 +81,58 @@ def before(graph: Graph, ends: list[str]) -> Graph:
     return {number: node for number, node in graph.items() if number in needed}
 
 
-def image_ends(graph: Graph) -> list[str]:
-    """The nodes that save an image, or else the ones that show one."""
-    taking = [number for number, node in graph.items() if is_link(node["inputs"].get("images"))]
-    saving = [number for number in taking if graph[number]["class_type"].startswith(SAVES_IMAGE)]
-    return saving or [number for number in taking if graph[number]["class_type"] == SHOWS_IMAGE]
+def text_ends(graph: Graph, infos: dict[str, Any]) -> list[str]:
+    """The nodes that show a text which a model wrote, and on which nothing else waits."""
+    used = {source for node in graph.values() for _, source, _ in links(node)}
+    ends = []
+    for number, node in graph.items():
+        source = node["inputs"].get(TEXTS.get(node["class_type"], ""))
+        if number not in used and is_link(source) and source[0] in graph:
+            outputs = infos.get(graph[source[0]]["class_type"], {}).get("output", ())
+            if source[1] < len(outputs) and outputs[source[1]] == "STRING":
+                ends.append(number)
+    return ends
 
 
-def cut_down(graph: Graph) -> tuple[Graph, list[str]]:
-    """The part that makes the images, and the nodes that give them, none of which keeps a file."""
+@dataclass(frozen=True)
+class Branch:
+    """The part of a graph that makes one kind of file, with the text beside it; it keeps nothing."""
+
+    graph: Graph
+    files: list[str]
+    """The nodes that give the files."""
+    texts: list[str]
+
+    def ends(self) -> list[str]:
+        return [*self.files, *self.texts]
+
+
+def cut_down(graph: Graph, infos: dict[str, Any], kind: str) -> Branch:
+    """The part that makes this kind; one without files when nothing in the graph does."""
     direct = {
         number: {
             "class_type": node["class_type"],
-            "inputs": {name: source_of(graph, value) for name, value in node["inputs"].items()},
+            "inputs": {name: value_at(graph, source_of(graph, (number, name))) for name in node["inputs"]},
         }
         for number, node in graph.items()
     }
-    ends = image_ends(direct)
-    for number in ends:
-        direct[number] = {
-            "class_type": SHOWS_IMAGE,
-            "inputs": {"images": direct[number]["inputs"]["images"]},
-        }
-    return before(direct, ends), ends
+    result = RESULTS[kind]
+    given = {number: node["class_type"] for number, node in direct.items() if is_taking(node)}
+    files = file_ends(given)[kind]
+    texts = text_ends(direct, infos) if files else []
+    for number in (*files, *texts):
+        source = direct[number]["inputs"][input_of(direct[number])]
+        shows, takes = (result.shows, result.takes) if number in files else (SHOWS_TEXT, TEXTS[SHOWS_TEXT])
+        direct[number] = {"class_type": shows, "inputs": {takes: source}}
+    return Branch(before(direct, [*files, *texts]), files, texts)
+
+
+def input_of(node: Node) -> str:
+    """The input of a node that takes what it saves or shows."""
+    return {**HANDS_ON, **TEXTS}.get(node["class_type"], "")
+
+
+def is_taking(node: Node) -> bool:
+    """Whether a result comes to this node; one with no name for that input saves what has no command."""
+    name = input_of(node)
+    return not name or is_link(node["inputs"].get(name))

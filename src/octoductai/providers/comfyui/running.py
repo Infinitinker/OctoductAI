@@ -1,7 +1,7 @@
-"""A job in ComfyUI that makes an image: ordered, looked at, its files fetched, or stopped.
+"""A job in ComfyUI: ordered, looked at, its files fetched, or stopped.
 
 The app gives the job its number before it sends it, so that it can stop this job, and no other, at any
-moment. The prompt goes to ComfyUI alone, and out of its list of past jobs once the image is there.
+moment. The prompt goes to ComfyUI alone, and out of its list of past jobs once the files are there.
 """
 
 import time
@@ -15,7 +15,7 @@ from octoductai.asking.http import ask, download, order, send
 from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.providers.comfyui.graph import Graph
+from octoductai.providers.comfyui.graph import Branch, Graph
 from octoductai.texts import text
 
 STEP_SECONDS = 0.3
@@ -52,12 +52,12 @@ def upload(endpoint: Endpoint, name: str, image: bytes, fields: dict[str, str]) 
     return send(endpoint, "/upload/image", form.read(), form.headers["Content-Type"])
 
 
-class Painting:
+class Running:
     """One job in ComfyUI, under a number of its own."""
 
-    def __init__(self, graph: Graph, ends: list[str], pictures: dict[str, bytes], seed: int | None) -> None:
+    def __init__(self, graph: Graph, branch: Branch, pictures: dict[str, bytes], seed: int | None) -> None:
         self.graph = graph
-        self.ends = ends
+        self.branch = branch
         self.pictures = pictures
         """Each picture, by the node that loads it."""
         self.seed = seed
@@ -102,19 +102,21 @@ class Painting:
             # It may have ended between the two looks.
             past = self.past(endpoint)
         if not past:
-            raise EngineError(text("image.gone"))
+            raise EngineError(text("comfyui.gone"))
         if past["status"]["status_str"] != "success":
             self.forget(endpoint)
-            raise EngineError(text("image.not_made"))
-        images = self.take_all(endpoint, past)
+            raise EngineError(text("comfyui.not_made"))
+        files = self.take_all(endpoint, past)
         self.forget(endpoint)
-        if not images:
-            raise EngineError(text("image.not_made"))
-        return Made(images, seed=self.seed)
+        if not files:
+            raise EngineError(text("comfyui.not_made"))
+        outputs = past.get("outputs", {})
+        texts = [said for end in self.branch.texts for said in outputs.get(end, {}).get("text", ())]
+        return Made(files, texts, self.seed)
 
     def take_all(self, endpoint: Endpoint, past: dict[str, Any]) -> list[bytes]:
         outputs = past.get("outputs", {})
-        files = [file for end in self.ends for file in outputs.get(end, {}).get("images", ())]
+        files = [file for end in self.branch.files for file in outputs.get(end, {}).get("images", ())]
         return [self.take(endpoint, file) for file in files]
 
     @staticmethod

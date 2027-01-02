@@ -9,10 +9,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from octoductai.providers.comfyui.graph import Graph, Node, is_link, links
-
-type Field = tuple[str, str]
-"""The number of a node, and the name of its input."""
+from octoductai.providers.comfyui.graph import Field, Graph, Node, is_link, links
 
 LOADS_IMAGE = "LoadImage"
 # Where the prompt's side of a sampler, or of what guides it, begins.

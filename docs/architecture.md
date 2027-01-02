@@ -28,7 +28,7 @@ How the folders are organized:
 - **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
 - **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui` did.
 - **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
-- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `images.py` and `painting.py` in `providers/comfyui/`. The end-to-end tests are in `tests/e2e/`.
+- **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `filling.py` and `running.py` in `providers/comfyui/`. The end-to-end tests are in `tests/e2e/`.
 - **`tools/`** holds the license check, the drawing of the icon and the pins.
 
 ### Import directions
@@ -119,16 +119,16 @@ A job knows no terminal: whoever has it done gives it a `Caller`, one for each j
 
 Ctrl+C and the signals need no sign: they raise an error in the main thread, which ends the wait there, and what cleans up is the same.
 
-### An image
+### A job in ComfyUI
 
-A model of ComfyUI that makes images is a template of its gallery, so a new one needs no change here. The provider’s folder takes it from the template to the picture:
+A model of ComfyUI is a template of its gallery, or a workflow that the user saved in it (`workflows/<name>`), so a new one needs no change here. The provider’s folder takes it from the template to the file:
 
-1. **`gallery`** decides what is a model: a template of an image, whose model files are all on the disk, whose nodes ComfyUI knows, with none of them paid, and with a node that reads a text. One without such a node, such as an upscaler, takes no prompt and is left out.
+1. **`gallery`** decides what is a model: one that makes a file of a kind with a command, whose nodes ComfyUI knows, with none of them paid anywhere in it, and with every model file of what would run on the disk. `page` lays the template open for that, with its groups and its switches, since asking comfy-cli takes seconds for each. One that `page` cannot read is left out. A template without a node that reads a text, such as an upscaler, takes no prompt. A workflow of the user’s has a prompt and pictures of its own, so both may be left out.
 2. **`comfy_cli`** has [comfy-cli](https://github.com/Comfy-Org/comfy-cli) turn the template, which is made for ComfyUI’s page, into the graph that ComfyUI runs (`run --print-prompt`), and say whether it has paid nodes (`workflow validate`). Each call says `--where local`. Nothing else is asked of it, and it never sees the prompt.
-3. **`graph`** passes over the switches that are set and keeps only what the image comes from. The nodes that would save a file are replaced by ones that show it.
-4. **`fields`** finds the prompt, the size, the seeds and the picture by what the nodes do. The prompt is the text on the `positive` side of the sampler. One that is not certain is never guessed: the job is refused, or `prompts.json` names the field. That table holds only the templates where the rule is no help.
-5. **`images`** fills the graph in, and looks once more that none of its nodes is paid.
-6. **`painting`** orders the job itself, under a number that the app chose, looks at the queue until it is over, and fetches the picture.
+3. **`graph`** passes over the switches that are set and keeps only what the files of the kind come from, and the text that a model writes beside them. So a node that saves something else, such as a model or a training set, never runs. `results` names the nodes that give each kind; those that would save a file are replaced by ones that show it. Where something is saved, what is only shown is no result.
+4. **`fields`** finds the prompt, the size, the seeds and the pictures by what the nodes do. The prompt is the text on the `positive` side of the sampler. One that is not certain is never guessed: the job is refused, or `prompts.json` names the field. That table holds only the templates where the rule is no help.
+5. **`filling`** fills the graph in, each value where it stands, so that every node that gets it from there has the same, and looks once more that none of its nodes is paid.
+6. **`running`** orders the job itself, under a number that the app chose, looks at the queue until it is over, and fetches the files.
 
 Ctrl+C, and any error, stops this job alone: one that waits is taken out of the queue by its number, and one that runs is stopped with `/interrupt`, which names the number too. The app waits until the queue no longer has it.
 
@@ -180,7 +180,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 | `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text) or `decision`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, and `/api/inference/images/status` and `video/status` | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. The loaded decision model. |
-| `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of an image, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
+| `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
 | `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text |
 
 What is known of these answers and not in the engines’ documentation:
@@ -191,6 +191,8 @@ What is known of these answers and not in the engines’ documentation:
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.
 - Unsloth Desktop answers a load that takes longer than 15 s with 200 before it is done, so an error may come inside that answer. The list of loaded models says how the load ended.
 - ComfyUI takes the number of a job from the one who orders it, as `prompt_id` beside the graph. It has to be a UUID.
+- ComfyUI answers `/userdata` with an error while the user has saved no workflow.
+- comfy-cli’s `workflow validate` says that a template is wrong when a file is missing behind a switch that is off. It still tells whether there are paid nodes, which is all that is read.
 - ComfyUI loads a picture from its temporary folder when the name ends with ` [temp]`. `/upload/image` puts one there with `type=temp`.
 - ComfyUI marks a paid node with `api_node` in `/object_info`, and files it under `partner`.
 - `/object_info` names the files of ComfyUI’s input folder, so it is never shown or kept.

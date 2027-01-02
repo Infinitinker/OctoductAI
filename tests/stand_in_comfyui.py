@@ -5,9 +5,11 @@ what it was given, so that a test can see that no prompt and no key was among it
 """
 
 import json
+import re
 import venv
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from stand_in_engine import Engine
 
@@ -23,11 +25,12 @@ given = pathlib.Path("template.json")
 template = json.loads(given.read_text(encoding="utf-8")) if given.exists() else {}
 noted = pathlib.Path(__file__).with_name("noted.jsonl")
 here = {"arguments": sys.argv[1:], "env": dict(os.environ), "template": template}
-with noted.open("a", encoding="utf-8") as file:
-    file.write(json.dumps(here) + "\\n")
+# Two calls note at once, so each writes its line in one piece.
+with noted.open("ab", buffering=0) as file:
+    file.write(json.dumps(here).encode() + b"\\n")
 if "validate" in sys.argv:
     data = {"spends_credits": template.get("paid", False), "partner_nodes": []}
-    print(json.dumps({"ok": True, "data": data}))
+    print(json.dumps({"ok": not template.get("lacks"), "data": data}))
 elif "run" in sys.argv:
     # As the real one: a template that it cannot convert is told of, and ends with 1.
     print(json.dumps({"ok": "graph" in template, "data": {"prompt": template.get("graph")}}))
@@ -87,12 +90,34 @@ EDIT = {
 }
 
 
-def template(graph: dict[str, Any], file: str = "painter.safetensors", **others: object) -> dict[str, Any]:
+def page(graph: dict[str, Any], **states: int) -> dict[str, Any]:
+    """The graph as the page of ComfyUI writes it; a state is that of a node, by its number after `n`."""
+    nodes: list[dict[str, Any]] = []
+    links: list[list[object]] = []
+    for number, one in graph.items():
+        inputs: list[dict[str, Any]] = []
+        values = []
+        for place, (name, value) in enumerate(one["inputs"].items()):
+            given: dict[str, Any] = {"name": name, "type": "*", "link": None}
+            if isinstance(value, list):
+                given["link"] = len(links)
+                links.append([len(links), int(value[0]), value[1], int(number), place, "*"])
+            else:
+                given["widget"] = {"name": name}
+                values.append(value)
+            inputs.append(given)
+        outputs = [{"name": "", "type": "*", "links": []} for _ in range(3)]
+        placed = {"id": int(number), "type": one["class_type"], "mode": states.get(f"n{number}", 0)}
+        nodes.append({**placed, "inputs": inputs, "outputs": outputs, "widgets_values": values})
+    return {"nodes": nodes, "links": links}
+
+
+def template(graph: dict[str, Any], **others: Any) -> dict[str, Any]:  # noqa: ANN401 - whatever the page has
     """A template as the gallery has it, with its graph for the stand-in of comfy-cli."""
-    nodes = [{"type": one["class_type"], "widgets_values": []} for one in graph.values()]
-    nodes.append({"type": "MarkdownNote", "widgets_values": ["Words about the model"]})
-    nodes[0]["properties"] = {"models": [{"name": file}]}
-    return {"nodes": nodes, "graph": graph, **others}
+    states = {name: others.pop(name) for name in [*others] if re.fullmatch(r"n\d+", name)}
+    made = page(graph, **states)
+    made["nodes"].append({"id": 99, "type": "MarkdownNote", "widgets_values": ["Words about the model"]})
+    return {**made, "graph": {n: one for n, one in graph.items() if f"n{n}" not in states}, **others}
 
 
 class ComfyUI:
@@ -108,6 +133,8 @@ class ComfyUI:
         self.status = "success"
         self.orders: list[dict[str, Any]] = []
         self.uploads: list[dict[str, Any]] = []
+        self.said: list[str] = []
+        """What the nodes that show a text say."""
         self.image = PICTURE
         engine.answers |= {
             "/templates/index.json": [
@@ -127,6 +154,12 @@ class ComfyUI:
             "/view": lambda _: self.image,
             "/free": {},
         }
+
+    def save(self, **workflows: object) -> None:
+        """Let the user have saved these workflows."""
+        self.engine.answers["/userdata"] = [f"{name}.json" for name in workflows]
+        for name, content in workflows.items():
+            self.engine.answers[f"/userdata/{quote(f'workflows/{name}.json', safe='')}"] = content
 
     def queue(self, body: dict[str, Any] | None) -> object:
         if body:
@@ -148,8 +181,9 @@ class ComfyUI:
 
     def end(self, job: str, graph: dict[str, Any]) -> None:
         file = {"filename": "made.png", "subfolder": "", "type": "temp"}
-        ends = [number for number, one in graph.items() if one["class_type"] == "PreviewImage"]
-        outputs = {number: {"images": [file]} for number in ends}
+        told = {"PreviewImage": {"images": [file]}, "PreviewAny": {"text": self.said}}
+        types = {number: one["class_type"] for number, one in graph.items()}
+        outputs = {number: told[name] for number, name in types.items() if name in told}
         past = {"status": {"status_str": self.status}, "outputs": outputs}
         self.engine.answers[f"/history/{job}"] = {job: past}
 

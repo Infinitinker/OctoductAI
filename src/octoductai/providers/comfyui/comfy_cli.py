@@ -48,8 +48,8 @@ def told(endpoint: Endpoint, template: bytes, stop: Event, *command: str) -> dic
             seconds=CONVERT_SECONDS,
             stop=stop,
         )
-        said = json.loads(answer)
-        return dict(said["data"]) if said["ok"] else {}
+        # It also answers where something is wrong in a part that may never run, such as a missing file.
+        return dict(json.loads(answer)["data"])
     except (OSError, LookupError, TypeError, ValueError):
         return {}
 
@@ -73,7 +73,7 @@ def convert(endpoint: Endpoint, name: str, template: object, stop: Event) -> Gra
         if not converted and not COMFY_CLI.sound():
             raise EngineError(text("helper.broken", name=COMFY_CLI.name))
     if not converted:
-        raise EngineError(text("image.not_converted", model=name))
+        raise EngineError(text("comfyui.not_converted", model=name))
     if check["spends_credits"] or check.get("partner_nodes"):
-        raise EngineError(text("image.paid", model=name))
+        raise EngineError(text("comfyui.paid", model=name))
     return dict(graph)

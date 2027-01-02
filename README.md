@@ -144,7 +144,13 @@ octoductai image "a tiny folded origami paper boat" --size 1280x720 --seed 7 --o
 octoductai image "make the boat red" --model comfyui:image_qwen_image_edit_2511 --input boat.png
 ```
 
-The models are the templates of ComfyUI’s own gallery that make an image from a prompt, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. `models` shows `from-a-picture` beside those that need `--input`.
+The models are the templates of ComfyUI’s own gallery that make an image, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. `models` says beside each what it needs: `from-a-picture` means `--input`, and `without-a-prompt` that it takes no words, such as one that only enlarges a picture:
+
+```text
+octoductai image --model comfyui:utility_seedvr2_3b_int8_upscale_image --input boat.png
+```
+
+The workflows that you saved in ComfyUI are models too, such as `"comfyui:workflows/my boat"`. One runs as you saved it, with its own prompt and pictures, unless you give others. Only what its image comes from runs. When it also has a model describe the image, that text is printed after the path.
 
 The command prints the path of the new PNG file. A file that is there is never written over. Before it begins, it checks that an image can be written to the folder.
 
@@ -152,7 +158,7 @@ The command prints the path of the new PNG file. A file that is there is never w
 |---|---|
 | `--input FILE` | The picture to change: PNG, JPEG or WebP. Repeat it for a model that works from more than one. |
 | `--size WIDTHxHEIGHT` | The size in pixels; without it, the model’s own. A model that changes a picture keeps that one’s size and takes none. |
-| `--seed N` | The number that the chance begins from: the same one, with the same prompt and size, gives the same picture. Without it each picture is new, and the command says which seed it had. |
+| `--seed N` | The number that the chance begins from: the same one, with the same prompt and size, gives the same picture. Without it each picture is new, and the command says which seed it had. A model without chance in it takes none. |
 | `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
 | `--max-cost DOLLARS` | As for a text; what ComfyUI makes costs nothing. |
 
@@ -197,7 +203,7 @@ The model is loading. It stays loaded after the job, so the next one starts soon
 Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli, and when comfy-cli no longer starts.
 
 **An image model I have in ComfyUI is not on the list.**
-The list holds the templates of ComfyUI’s gallery that make an image from a prompt. A workflow of your own is not among them, and neither is a template that lacks a file, needs a node you do not have, uses a paid service, or takes no prompt, such as one that only enlarges a picture.
+The list holds the templates of ComfyUI’s gallery and your own workflows that make an image. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
 
 **What stays in ComfyUI after an image?**
 Nothing in its input and output folders. The picture you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of the picture, where ComfyUI would write it.

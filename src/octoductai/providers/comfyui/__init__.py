@@ -1,7 +1,8 @@
 """ComfyUI: whether it runs, the jobs in its queue, and the memory its last ones left taken.
 
-What it can make is in `gallery`. `images` fills a template in, and `painting` has it made. `comfy_cli` turns
-a template into the graph that `graph` cuts down and `fields` reads.
+What it can make is in `gallery`, which reads a template as `page` lays it open. `filling` fills one in, and
+`running` has it made. `comfy_cli` turns a template into the graph that `graph` cuts down to one of the
+`results`, and that `fields` reads.
 """
 
 import time
@@ -12,8 +13,8 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import OnCards, Provider
 from octoductai.providers.comfyui.comfy_cli import HELPER
+from octoductai.providers.comfyui.filling import make
 from octoductai.providers.comfyui.gallery import find, models
-from octoductai.providers.comfyui.images import make
 from octoductai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.

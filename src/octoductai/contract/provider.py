@@ -25,8 +25,9 @@ READS_PICTURES = "reads-pictures"
 # What a model that makes files needs besides the prompt, or in its place.
 FROM_PICTURE = "from-a-picture"
 WITHOUT_PROMPT = "without-a-prompt"
+OWN_PICTURE = "own-picture"
 OWN_PROMPT = "own-prompt"
-"""It has a prompt of its own, so that one may be left out."""
+"""It has one of its own, so that none has to be given."""
 
 type Messages = Sequence[dict[str, object]]
 # What a request carries besides the model and the messages.

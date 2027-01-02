@@ -1,6 +1,7 @@
 """comfyui: what of a template runs, and where its prompt, size, seed and picture are found."""
 
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 from asked import endpoint, models
@@ -10,14 +11,14 @@ from stand_in_engine import Engine
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import FROM_PICTURE, IMAGE
+from octoductai.contract.provider import FROM_PICTURE, IMAGE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
-from octoductai.providers.comfyui.painting import without_words
+from octoductai.providers.comfyui.running import without_words
 
 
 def fields(graph: dict[str, Any], *known: str) -> Fields:
-    return find_fields(cut_down(graph)[0], known)
+    return find_fields(cut_down(graph, INFOS, IMAGE).graph, known)
 
 
 def test_a_switch_and_the_nodes_that_hand_a_value_on_are_passed_over() -> None:
@@ -32,8 +33,9 @@ def test_a_switch_and_the_nodes_that_hand_a_value_on_are_passed_over() -> None:
         "15": node("PrimitiveStringMultiline", value="the prompt"),
         "16": node("SaveAudio", audio=["14", 0]),
     }
-    cut, ends = cut_down(graph)
-    assert ends == ["7"]
+    branch = cut_down(graph, INFOS, IMAGE)
+    cut = branch.graph
+    assert branch.files == ["7"]
     assert cut["7"] == node("PreviewImage", images=["6", 0])
     assert cut["2"]["inputs"]["text"] == "the prompt"
     assert cut["4"]["inputs"] == {"width": 640, "height": 768}
@@ -73,33 +75,86 @@ def test_the_size_that_a_picture_gives_is_left_alone() -> None:
     assert fields(graph).size == ()
 
 
+ABSENT = node("ModelLoader", name="not-there.safetensors")
+
+
 @pytest.mark.usefixtures("comfy_cli")
 def test_a_template_is_a_model_when_it_can_run_now(comfyui: Engine) -> None:
-    upscale = {key: value for key, value in EDIT.items() if key not in {"3", "5"}}
-    off = template(PAINT)
-    off["nodes"].append({"type": "LoadImage", "mode": 4})
-    groups = [{"type": "0" * 8 + "-0000-0000-0000-" + "0" * 12}]
-    grouped = {"nodes": groups, "definitions": {"subgraphs": [{"nodes": template(EDIT)["nodes"]}]}}
+    upscale = {"1": EDIT["1"], "4": node("Upscale", image=["1", 0]), "7": node("SaveImage", images=["4", 0])}
+    switch = node("ComfySwitchNode", switch=False, on_true=["9", 0], on_false=["1", 0])
+    chosen = PAINT | {"2": node("TextEncode", text="", clip=["8", 0]), "8": switch, "9": ABSENT}
+    unsure = chosen | {"8": switch | {"inputs": switch["inputs"] | {"switch": ["4", 0]}}}
     ComfyUI(
         comfyui,
-        absent=template(PAINT, "not-there.safetensors"),
-        chosen={"nodes": [*template(PAINT)["nodes"], {"type": "ModelLoader", "widgets_values": ["x.gguf"]}]},
+        absent=template(PAINT | {"1": ABSENT}),
+        unused=template(PAINT | {"8": ABSENT}),
+        chosen=template(chosen),
+        unsure=template(unsure),
         unknown=template(PAINT | {"8": node("FromAnExtension")}),
         partner=template(PAINT | {"8": node("Partner", prompt="")}),
         cloud=template(PAINT | {"8": node("Cloud")}),
         upscale=template(upscale),
-        off=off,
-        grouped=grouped,
+        off=template(PAINT | {"8": EDIT["1"], "4": node("EmptyLatent", width=["8", 0], height=8)}, n8=2),
+        film=template(PAINT | {"7": node("SaveVideo", video=["6", 0])}),
+        broken={"nodes": [{}]},
     )
-    comfyui.answers["/object_info"] = INFOS | {
-        "Cloud": {"input": {}, "output": [], "category": "Comfy Cloud/image"}
-    }
+    others = ("ComfySwitchNode", "Upscale", "SaveVideo")
+    comfyui.answers["/object_info"] = (
+        INFOS
+        | {"Cloud": {"input": {}, "output": [], "category": "Comfy Cloud/image"}}
+        | {name: {"input": {}, "output": ["IMAGE"], "category": ""} for name in others}
+    )
     assert models(endpoint("comfyui", comfyui)) == [
         Model("paint", (IMAGE,)),
         Model("edit", (IMAGE, FROM_PICTURE)),
+        Model("unused", (IMAGE,)),
+        Model("chosen", (IMAGE,)),
+        Model("upscale", (IMAGE, FROM_PICTURE, WITHOUT_PROMPT)),
         Model("off", (IMAGE,)),
-        Model("grouped", (IMAGE, FROM_PICTURE)),
     ]
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_what_the_user_saved_is_a_model_too(painter: ComfyUI) -> None:
+    lone = {"1": EDIT["1"], "7": node("PreviewImage", images=["1", 0])}
+    painter.save(
+        **{
+            "My painter": template(PAINT),
+            "pictures/edit": template(EDIT),
+            "lone": template(lone),
+            "not\nprintable": template(PAINT),
+            "empty": {},
+            "list": [],
+        }
+    )
+    painter.engine.answers[f"/userdata/{quote('workflows/empty.json', safe='')}"] = "no page"
+    assert models(endpoint("comfyui", painter.engine))[2:] == [
+        Model("workflows/My painter", (IMAGE, OWN_PROMPT)),
+        Model("workflows/lone", (IMAGE, OWN_PICTURE, WITHOUT_PROMPT)),
+        Model("workflows/pictures/edit", (IMAGE, OWN_PICTURE, OWN_PROMPT)),
+    ]
+
+
+def test_what_saves_wins_over_what_shows() -> None:
+    shown = {"8": node("PreviewImage", images=["5", 0])}
+    assert cut_down(PAINT | shown, INFOS, IMAGE).files == ["7"]
+    graph = {**PAINT, "7": shown["8"]}
+    assert cut_down(graph, INFOS, IMAGE).files == ["7"]
+    # A film is the result here, and the picture only a look at the work.
+    assert cut_down(graph | {"9": node("SaveVideo", video=["6", 0])}, INFOS, IMAGE).files == []
+
+
+def test_a_text_that_a_model_writes_comes_beside_the_files() -> None:
+    graph = PAINT | {
+        "8": node("Writer", image=["6", 0]),
+        "9": node("PreviewAny", source=["8", 0]),
+        "10": node("PreviewAny", source=["11", 0]),
+        "11": node("PrimitiveString", value="what the user wrote"),
+        "12": node("PreviewAny", source=["6", 0]),
+    }
+    branch = cut_down(graph, INFOS | {"Writer": {"output": ["STRING"]}}, IMAGE)
+    assert branch.texts == ["9"]
+    assert branch.graph.keys() == {*PAINT, "8", "9"}
 
 
 def test_a_template_that_needs_a_service_is_not_even_asked_for(painter: ComfyUI, comfy_cli: object) -> None:

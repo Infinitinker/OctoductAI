@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from settings_file import write_settings
-from stand_in_comfyui import EDIT, INFOS, JOB, PAINT, PICTURE, PNG, ComfyUI, node, noted, template
+from stand_in_comfyui import EDIT, INFOS, JOB, PAINT, PICTURE, PNG, ComfyUI, info, node, noted, template
 from stand_in_engine import LOCAL_KEY, Engine
 
 from octoductai import jobs
@@ -19,7 +19,7 @@ from octoductai.cli import files
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui import comfy_cli as provider
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
-from octoductai.providers.comfyui.painting import Painting
+from octoductai.providers.comfyui.running import Running
 
 PROMPT = "a secret paper boat"
 # As ComfyUI makes it, with the job written into it.
@@ -123,6 +123,61 @@ def test_every_picture_goes_to_a_place_of_its_own(painter: ComfyUI) -> None:
     assert [inputs[number]["image"] for number in ("1", "2")] == [
         f"{one['filename']} [temp]" for one in (first, second)
     ]
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_workflow_of_the_user_runs_as_it_was_saved(
+    painter: ComfyUI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    told = {"8": node("Writer", image=["6", 0]), "9": node("PreviewAny", source=["8", 0])}
+    painter.engine.answers["/object_info"] = INFOS | {
+        "Writer": info("STRING", image="IMAGE"),
+        "PreviewAny": info(),
+    }
+    painter.save(mine=template(EDIT | told, lacks=True))
+    painter.said = ["a boat on a lake"]
+    Path("old.png").write_bytes(PICTURE)
+    command = ["image", "--model", "comfyui:workflows/mine", "--output", "new.png"]
+    assert main(command) == 0
+    assert capsys.readouterr().out == f"{Path('new.png').absolute()}\na boat on a lake\n"
+    inputs = ordered(painter)
+    assert inputs["3"] == EDIT["3"]["inputs"]
+    assert (inputs["1"], inputs["2"]) == ({"image": "example.png"}, {"image": "other.png"})
+    painter.orders.clear()
+    assert main([*command[:-1], "other.png", "--input", "old.png"]) == 0
+    inputs = ordered(painter)
+    assert str(inputs["1"]["image"]).endswith(" [temp]")
+    assert inputs["2"] == {"image": "other.png"}
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_template_may_take_no_prompt(painter: ComfyUI, capsys: pytest.CaptureFixture[str]) -> None:
+    upscale = {"1": EDIT["1"], "4": node("Upscale", image=["1", 0]), "7": node("SaveImage", images=["4", 0])}
+    painter.engine.answers["/object_info"] = INFOS | {"Upscale": info("IMAGE", image="IMAGE")}
+    painter.engine.answers["/templates/upscale.json"] = template(upscale)
+    painter.engine.answers["/templates/index.json"] = [{"type": "image", "templates": [{"name": "upscale"}]}]
+    Path("old.png").write_bytes(PICTURE)
+    command = ["image", "--model", "comfyui:upscale", "--input", "old.png"]
+    assert main([*command, "--output", "new.png"]) == 0
+    assert "seed" not in capsys.readouterr().err
+    assert main([*command, "a boat"]) == 1
+    assert "takes no prompt for the model `upscale`" in capsys.readouterr().err
+    assert len(painter.orders) == 1
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_a_value_that_several_nodes_get_is_set_for_all(painter: ComfyUI) -> None:
+    graph = PAINT | {
+        "5": node("Sampler", seed=["8", 0], positive=["2", 0], negative=["3", 0], latent_image=["4", 0]),
+        "6": node("Decode", samples=["9", 0]),
+        "8": node("PrimitiveInt", value=3),
+        "9": node("Sampler", seed=["8", 0], positive=["2", 0], latent_image=["5", 0]),
+    }
+    painter.engine.answers["/object_info"] = INFOS | {"PrimitiveInt": info("INT", value="INT")}
+    painter.engine.answers["/templates/paint.json"] = template(graph)
+    assert main(["image", PROMPT, "--seed", "7"]) == 0
+    inputs = ordered(painter)
+    assert (inputs["5"]["seed"], inputs["9"]["seed"]) == (7, 7)
 
 
 @pytest.mark.usefixtures("comfy_cli")
@@ -371,7 +426,7 @@ def test_an_error_right_after_the_end_leaves_no_prompt_in_comfyui(
     def broken(*_: object) -> None:
         raise EngineError("broke off")
 
-    monkeypatch.setattr(Painting, "made", broken)
+    monkeypatch.setattr(Running, "made", broken)
     assert main(["image", "Hi"]) == 1
     [order], [kept] = painter.orders, painter.uploads
     assert (kept["image"], kept["filename"]) == (PICTURE, "made.png")
@@ -392,7 +447,7 @@ def test_a_job_that_fails_or_is_taken_away_is_said(
 ) -> None:
     painter.status = "error"
     assert main(["image", "Hi"]) == 1
-    assert "could not make the image" in capsys.readouterr().err
+    assert "could not do this job" in capsys.readouterr().err
     painter.engine.answers["/prompt"] = lambda body: {"prompt_id": body["prompt_id"]}
     history = painter.engine.answers
 

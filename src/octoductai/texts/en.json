@@ -153,15 +153,15 @@
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model"
   },
-  "image": {
-    "elsewhere": "is not on this computer, where images are made. Name the ComfyUI of this computer first in `COMFYUI_BASE_URLS`",
+  "comfyui": {
+    "elsewhere": "is not on this computer, where its jobs run. Name the ComfyUI of this computer first in `COMFYUI_BASE_URLS`",
     "not_converted": "has the model `{model}` in a form that comfy-cli cannot read. Update ComfyUI, or name another model",
     "paid": "has paid nodes in the model `{model}`, and those are never run. Name another model",
     "no_prompt": "does not say for certain where the model `{model}` takes its prompt, so it is not run on a guess. Use it in ComfyUI itself, or name another model",
     "more_pictures": "needs more pictures for this model. Give it one more, or name another model",
     "fewer_pictures": "takes no more pictures than this for the model: {most}. Leave the others out",
     "gone": "no longer has this job: something took it out of the queue. Try again",
-    "not_made": "could not make the image, or was stopped. Its own log says why"
+    "not_made": "could not do this job, or was stopped. Its own log says why"
   },
   "files": {
     "picture_needed": "works from a picture with the model `{model}`. Give it one",

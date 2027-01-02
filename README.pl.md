@@ -144,7 +144,13 @@ octoductai image "mała łódka origami złożona z papieru" --size 1280x720 --s
 octoductai image "zmień kolor łódki na czerwony" --model comfyui:image_qwen_image_edit_2511 --input lodka.png
 ```
 
-Modele to szablony z galerii samego ComfyUI, które tworzą obraz według promptu i których pliki masz już na dysku. Żeby dodać kolejny, otwórz jego szablon w ComfyUI i pozwól ComfyUI pobrać to, czego brakuje. Przy modelach, które wymagają `--input`, `models` pokazuje `from-a-picture` (z obrazu).
+Modele to szablony z galerii samego ComfyUI, które tworzą obraz i których pliki masz już na dysku. Żeby dodać kolejny, otwórz jego szablon w ComfyUI i pozwól ComfyUI pobrać to, czego brakuje. Przy każdym modelu `models` mówi, czego on wymaga: `from-a-picture` (z obrazu) oznacza `--input`, a `without-a-prompt` (bez promptu), że model nie przyjmuje słów, bo na przykład tylko powiększa obraz:
+
+```text
+octoductai image --model comfyui:utility_seedvr2_3b_int8_upscale_image --input lodka.png
+```
+
+Modelami są też schematy (workflows), które zapiszesz w ComfyUI, na przykład `"comfyui:workflows/moja łódka"`. Taki schemat działa tak, jak został zapisany, z własnym promptem i obrazami, chyba że podasz inne. Uruchamia się tylko to, z czego powstaje obraz. Gdy model w schemacie także opisuje obraz, ten tekst pojawia się po ścieżce pliku.
 
 Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy nie nadpisuje. Zanim zacznie, sprawdza, czy w folderze da się zapisać obraz.
 
@@ -152,7 +158,7 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 |---|---|
 | `--input PLIK` | Wskazuje obraz do zmiany: PNG, JPEG lub WebP. Gdy model korzysta z kilku obrazów, powtórz tę opcję. |
 | `--size SZEROKOŚĆxWYSOKOŚĆ` | Ustala rozmiar w pikselach; bez tej opcji jest taki, jaki ma model. Model, który zmienia obraz, zachowuje jego rozmiar i nie przyjmuje innego. |
-| `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym prompcie i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. |
+| `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym prompcie i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. Model, w którym nic nie jest losowe, jej nie przyjmuje. |
 | `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
 | `--max-cost DOLARY` | Tak jak przy tekście; to, co tworzy ComfyUI, nic nie kosztuje. |
 
@@ -199,7 +205,7 @@ Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się
 Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
 **Na liście brakuje modelu obrazów, który mam w ComfyUI.**
-Lista zawiera szablony z galerii ComfyUI, które tworzą obraz według promptu. Nie ma na niej Twoich własnych schematów ani szablonów, którym brakuje pliku, które wymagają węzła, którego nie masz, korzystają z płatnej usługi albo nie przyjmują promptu, na przykład tylko powiększają obraz.
+Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
 
 **Co zostaje w ComfyUI po obrazie?**
 Nic w jego folderach wejściowym i wyjściowym. Obraz podany w `--input` i gotowy obraz leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z samego obrazu, w którym ComfyUI by ją zapisało.
