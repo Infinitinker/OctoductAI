@@ -10,18 +10,19 @@ from threading import Event
 
 from octoductai import costs, gpu
 from octoductai.asking.waiting import as_it_comes, ask_one
-from octoductai.contract.answers import End, Model, Price
+from octoductai.contract.answers import End, Made, Model, Price
 from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
-from octoductai.contract.prompts import ImagePrompt, Prompt, check_text
+from octoductai.contract.prompts import FilePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISION,
     FROM_PICTURE,
-    IMAGE,
+    OWN_PROMPT,
     READS_PICTURES,
     TEXT,
+    WITHOUT_PROMPT,
     Work,
 )
 from octoductai.engines import MODELS_SECONDS, one_endpoint, with_models
@@ -49,15 +50,6 @@ class Decisions:
     """What a decision model answered, and what that cost in dollars: None, since no service tells it."""
 
     verdicts: list[Verdict]
-    cost: Decimal | None = None
-
-
-@dataclass(frozen=True)
-class Images:
-    """The files of an image, the seed it came from, and its cost: None, since this computer takes none."""
-
-    files: list[bytes]
-    seed: int | None
     cost: Decimal | None = None
 
 
@@ -200,23 +192,39 @@ def decide(
         return Decisions(verdicts)
 
 
-def image(where: Place, prompt: ImagePrompt, caller: Caller) -> Images:
-    """Have the model make an image."""
+def check_given(model: Model, prompt: FilePrompt) -> None:
+    """Refuse a job that lacks what the model works from, or has what the model would leave aside."""
+    if FROM_PICTURE in model.can and not prompt.files:
+        raise EngineError(text("files.picture_needed", model=model.name), Part.PICTURE)
+    if prompt.files and FROM_PICTURE not in model.can:
+        raise EngineError(text("files.picture_unused", model=model.name), Part.PICTURE, Part.MODELS)
+    if prompt.text and WITHOUT_PROMPT in model.can:
+        raise EngineError(text("files.prompt_unused", model=model.name), Part.PROMPT)
+    if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & {*model.can}:
+        raise EngineError(text("files.prompt_needed", model=model.name), Part.PROMPT)
+
+
+def make(where: Place, prompt: FilePrompt, limit: costs.Limit, caller: Caller) -> Made:
+    """Have the model make files, of whatever kind."""
     endpoint = where.endpoint
     with errors_of(endpoint):
-        model = find(where, IMAGE, caller)
-        if FROM_PICTURE in model.can and prompt.picture is None:
-            raise EngineError(text("image.picture_needed", model=model.name), Part.PICTURE)
-        if prompt.picture is not None and FROM_PICTURE not in model.can:
-            raise EngineError(text("image.picture_unused", model=model.name), Part.PICTURE, Part.MODELS)
-        make = provider_of(endpoint).image
-        work = ask_one(endpoint, lambda one: make(one, model.name, prompt, caller.stop), caller.stop)
-        with ready(where, model.name, IMAGE, caller):
-            return Images(finish(endpoint, work, caller.stop), work.seed)
+        model = find(where, prompt.kind, caller)
+        check_given(model, prompt)
+        costs.allow(model.price, prompt.text.encode(), limit, caller, bounded=not prompt.files)
+        begin = provider_of(endpoint).make
+        work = ask_one(endpoint, lambda one: begin(one, model.name, prompt, caller.stop), caller.stop)
+        with ready(where, model.name, prompt.kind, caller):
+            cost = None
+            try:
+                made = finish(endpoint, work, caller.stop)
+                cost = made.cost
+            finally:
+                costs.report(model.price, cost, caller)
+            return made
 
 
-def finish(endpoint: Endpoint, work: Work, stop: Event) -> list[bytes]:
-    """Order the work and wait for its files. Whatever ends the wait, Ctrl+C too, stops it in the engine."""
+def finish(endpoint: Endpoint, work: Work, stop: Event) -> Made:
+    """Order the work and wait for its end. Whatever breaks that off, Ctrl+C too, stops it in the engine."""
     try:
         ask_one(endpoint, work.start, stop)
         while (made := ask_one(endpoint, work.made, stop)) is None:

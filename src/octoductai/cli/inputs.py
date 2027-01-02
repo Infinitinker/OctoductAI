@@ -8,7 +8,8 @@ from typing import Any
 
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
-from octoductai.contract.prompts import ImagePrompt, Prompt, check_text, picture_kind
+from octoductai.contract.model_settings import SEED, SIZE
+from octoductai.contract.prompts import FilePrompt, Prompt, check_text, picture_kind
 from octoductai.costs import Limit
 from octoductai.texts import text
 
@@ -61,11 +62,13 @@ def prompt_of(args: argparse.Namespace) -> Prompt:
     return Prompt(text_of(args.prompt), system, [picture(path) for path in args.input])
 
 
-def image_prompt_of(args: argparse.Namespace) -> ImagePrompt:
-    once(args.prompt, args.input)
-    given = picture(args.input) if args.input else None
+def file_prompt_of(args: argparse.Namespace) -> FilePrompt:
+    once(args.prompt, *args.input)
     # A file ends with a line break, which would make another picture from the same words and seed.
-    return ImagePrompt(text_of(args.prompt).rstrip("\r\n"), args.size, args.seed, given)
+    said = "" if args.prompt is None else text_of(args.prompt).rstrip("\r\n")
+    options = {SIZE: getattr(args, "size", None), SEED: args.seed}
+    settings = {name: value for name, value in options.items() if value is not None}
+    return FilePrompt(args.command, said, [picture(path) for path in args.input], settings)
 
 
 def question(name: str, question: str, options: Any = None, levels: Any = None) -> Question:  # noqa: ANN401 - as in a file

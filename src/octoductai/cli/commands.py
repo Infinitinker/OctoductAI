@@ -13,9 +13,9 @@ from threading import Event
 
 from octoductai import engines, jobs
 from octoductai.cli import reports
-from octoductai.cli.files import check_room, image_path, write_images
+from octoductai.cli.files import check_room, file_path, write_files
 from octoductai.cli.inputs import (
-    image_prompt_of,
+    file_prompt_of,
     limit_of,
     prompt_of,
     questions_of,
@@ -24,7 +24,7 @@ from octoductai.cli.inputs import (
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
 from octoductai.contract.errors import EngineError, JobError, StoppedError
-from octoductai.contract.provider import DECISION, IMAGE, TEXT, Helper
+from octoductai.contract.provider import DECISION, FILES, TEXT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
@@ -135,19 +135,19 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
-def show_image(settings: Settings, args: argparse.Namespace) -> int:
-    """Print the path of the image, or of each, when the model makes several."""
-    where = jobs.place(settings, args.model, None, IMAGE)
-    path, prompt = image_path(args.output), image_prompt_of(args)
+def show_files(settings: Settings, args: argparse.Namespace) -> int:
+    """Print the path of each file that the model made, and then the text that came beside them."""
+    where = jobs.place(settings, args.model, args.endpoint, args.command)
+    path, prompt = file_path(args.output, FILES[args.command]), file_prompt_of(args)
     check_room(path)
-    made = jobs.image(where, prompt, Caller(log.info))
+    made = jobs.make(where, prompt, limit_of(args), Caller(log.info))
     try:
-        files = write_images(path, made.files)
-        show(reports.image_json(where, files, made.seed) if args.json else "\n".join(map(str, files)))
+        files = write_files(path, made.files)
+        show(reports.files_json(where, files, made) if args.json else reports.file_lines(files, made))
     finally:
-        # Also when the image could not be written: with its seed it can be made again.
+        # Also when a file could not be written: with its seed it can be made again.
         if made.seed is not None:
-            log.info(text("image.seed", seed=made.seed))
+            log.info(text("files.seed", seed=made.seed))
     return 0
 
 
@@ -159,6 +159,6 @@ def run_command(args: argparse.Namespace) -> int:
         "models": show_models,
         "text": show_answer,
         "decision": show_decisions,
-        "image": show_image,
+        **dict.fromkeys(FILES, show_files),
     }
     return commands[args.command](load_settings(args.env), args)

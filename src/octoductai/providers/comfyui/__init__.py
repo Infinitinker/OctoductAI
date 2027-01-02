@@ -13,7 +13,7 @@ from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import OnCards, Provider
 from octoductai.providers.comfyui.comfy_cli import HELPER
 from octoductai.providers.comfyui.gallery import find, models
-from octoductai.providers.comfyui.images import image
+from octoductai.providers.comfyui.images import make
 from octoductai.texts import text
 
 # PyTorch keeps a little memory even with no model loaded.
@@ -58,4 +58,4 @@ def unload(endpoint: Endpoint) -> None:
             most, grew = free, time.monotonic()
 
 
-PROVIDER = Provider("comfyui", status, models, find, image=image, cards=OnCards(cards, unload), helper=HELPER)
+PROVIDER = Provider("comfyui", status, models, find, make=make, cards=OnCards(cards, unload), helper=HELPER)

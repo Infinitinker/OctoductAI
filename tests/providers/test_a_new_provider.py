@@ -1,23 +1,43 @@
 """A provider made up here and added to the list: the app gives it everything, with no change elsewhere."""
 
 from collections.abc import Iterator
+from decimal import Decimal
+from pathlib import Path
 from threading import Event
 
 import pytest
 from asked import CALLER, endpoint
 from filelock import FileLock, Timeout
 from settings_file import write_settings
+from stand_in_comfyui import PICTURE
 from stand_in_engine import Engine
 
-from octoductai import gpu
+from octoductai import gpu, jobs
 from octoductai.__main__ import main
-from octoductai.contract.answers import FREE, Cards, End, Model, State
+from octoductai.contract.answers import FREE, Cards, End, Made, Model, Price, State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import JobError
-from octoductai.contract.provider import TEXT, Load, Messages, OnCards, Options, Provider
+from octoductai.contract.model_settings import Form, Setting, taken
+from octoductai.contract.prompts import FilePrompt
+from octoductai.contract.provider import (
+    FROM_PICTURE,
+    IMAGE,
+    TEXT,
+    WITHOUT_PROMPT,
+    Load,
+    Messages,
+    OnCards,
+    Options,
+    Provider,
+    Work,
+)
+from octoductai.costs import Limit
 from octoductai.folders import lock_file
 from octoductai.providers import PROVIDERS
 from octoductai.settings import load_settings
+
+SCENT = "scent"
+"""A kind of result that the app has never heard of."""
 
 
 class MadeUp:
@@ -26,12 +46,19 @@ class MadeUp:
     def __init__(self) -> None:
         self.held: tuple[str, ...] = ("old",)
         self.working = False
+        self.jobs: list[bytes] = []
 
     def status(self, _: Endpoint) -> State:
         return State("7.0", self.held)
 
     def models(self, _: Endpoint) -> list[Model]:
-        return [Model("tiny", (TEXT,), FREE)]
+        # It takes 4 cents for each picture.
+        price = Price(Decimal(0), Decimal(0), Decimal("0.04"), free=False)
+        return [
+            Model("tiny", (TEXT,), FREE),
+            Model("brush", (IMAGE,), price),
+            Model("nose", (SCENT, FROM_PICTURE, WITHOUT_PROMPT)),
+        ]
 
     def look(self, _: Endpoint) -> Cards:
         return Cards(self.working, self.held)
@@ -54,12 +81,32 @@ class MadeUp:
         yield f"{model} got {messages[0]['content']} and {options}"
         yield End(limited=False, cost=None)
 
+    def make(self, _: Endpoint, model: str, prompt: FilePrompt, _stop: Event) -> Work:
+        settings = [
+            Setting("seed", Form.WHOLE, 1, 0, 9),
+            Setting("strength", Form.OPTION, options=("low", "high")),
+        ]
+        values = taken(settings, prompt.settings)
+        job = f"{prompt.kind} by {model} of {prompt.text or len(prompt.files)}, {values}".encode()
+
+        def start(_: Endpoint) -> None:
+            with pytest.raises(Timeout):
+                FileLock(lock_file()).acquire(timeout=0)
+            self.jobs.append(job)
+
+        def made(_: Endpoint) -> Made | None:
+            return Made([job], ["a note"], 7, Decimal("0.03")) if job in self.jobs else None
+
+        return Work(start, made, lambda _: self.jobs.remove(job))
+
 
 @pytest.fixture
 def made_up(monkeypatch: pytest.MonkeyPatch, ollama: Engine) -> MadeUp:
     engine = MadeUp()
     cards = OnCards(engine.look, engine.unload, engine.load)
-    provider = Provider("made-up", engine.status, engine.models, answer=engine.answer, cards=cards)
+    provider = Provider(
+        "made-up", engine.status, engine.models, answer=engine.answer, make=engine.make, cards=cards
+    )
     monkeypatch.setitem(PROVIDERS, provider.name, provider)
     names = {"MADE-UP_BASE_URLS": "http://127.0.0.1:9", "MADE-UP_API_KEYS": ""}
     write_settings(OLLAMA_BASE_URLS=ollama.address, **names)
@@ -84,6 +131,48 @@ def test_it_answers_with_the_cards_to_itself(
     assert capsys.readouterr().out == "tiny got Hi and {}\n"
     assert held == []
     assert made_up.held == ("tiny for text",)
+
+
+def test_it_makes_files_through_the_command_of_their_kind(
+    made_up: MadeUp,
+    ollama: Engine,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    ollama.answers["/api/ps"] = {"models": []}
+    command = ["image", "a boat", "--model", "made-up:brush", "--output", "boat.png"]
+    assert main([*command, "--max-cost", "0.01"]) == 1
+    assert "could cost $0.04, over the limit of $0.01" in capsys.readouterr().err
+    assert made_up.jobs == []
+    assert main([*command, "--seed", "7"]) == 0
+    said = capsys.readouterr()
+    assert said.out == f"{tmp_path / 'boat.png'}\na note\n"
+    assert "can cost $0.04 at most" in said.err
+    assert "the job cost $0.03" in said.err
+    assert Path("boat.png").read_bytes() == b"image by brush of a boat, {'seed': 7}"
+
+
+def test_it_makes_a_kind_of_its_own(made_up: MadeUp, ollama: Engine) -> None:
+    ollama.answers["/api/ps"] = {"models": []}
+    [*engines, own] = load_settings().endpoints
+    where = jobs.Place(own, "nose", (*engines, own))
+    wanted = FilePrompt(SCENT, files=[PICTURE], settings={"strength": "high"})
+    made = jobs.make(where, wanted, Limit(), CALLER)
+    assert made.files == [b"scent by nose of 1, {'strength': 'high'}"]
+    assert made_up.held == ("nose for scent",)
+    for wrong, problem in (
+        (FilePrompt(SCENT), "works from a picture"),
+        (FilePrompt(SCENT, "roses", [PICTURE]), "takes no prompt"),
+        (FilePrompt(IMAGE, files=[PICTURE]), "has no model `nose` for `image`"),
+        (FilePrompt(SCENT, files=[PICTURE], settings={"size": "1x1"}), "It takes: `seed`, `strength`"),
+        (FilePrompt(SCENT, files=[PICTURE], settings={"strength": "mild"}), "one of `low`, `high`"),
+        (FilePrompt(SCENT, files=[PICTURE], settings={"seed": "10"}), "from 0 to 9"),
+    ):
+        with pytest.raises(JobError, match=problem):
+            jobs.make(where, wrong, Limit(), CALLER)
+    assert len(made_up.jobs) == 1
 
 
 def test_it_makes_room_for_the_others_but_not_while_it_works(made_up: MadeUp, ollama: Engine) -> None:

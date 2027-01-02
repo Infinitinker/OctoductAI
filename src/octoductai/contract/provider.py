@@ -9,19 +9,24 @@ from dataclasses import dataclass
 from threading import Event
 from typing import NoReturn
 
-from octoductai.contract.answers import Cards, End, Model, Price, State
+from octoductai.contract.answers import Cards, End, Made, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.prompts import ImagePrompt
+from octoductai.contract.prompts import FilePrompt
 
 # The kinds of result, each by the name of its command.
 TEXT = "text"
 DECISION = "decision"
 IMAGE = "image"
+# The kinds that are files, and the form that every provider gives each in.
+FILES = {IMAGE: ".png"}
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
-# What a model that makes images needs besides the prompt.
+# What a model that makes files needs besides the prompt, or in its place.
 FROM_PICTURE = "from-a-picture"
+WITHOUT_PROMPT = "without-a-prompt"
+OWN_PROMPT = "own-prompt"
+"""It has a prompt of its own, so that one may be left out."""
 
 type Messages = Sequence[dict[str, object]]
 # What a request carries besides the model and the messages.
@@ -58,11 +63,9 @@ class Load:
 class Work:
     """A job that an engine does by itself once it has it, for `jobs` to order, wait for and stop."""
 
-    seed: int | None
-    """What the chance in it begins from: the same seed gives the same result. None when it has none."""
     start: Callable[[Endpoint], None]
-    made: Callable[[Endpoint], list[bytes] | None]
-    """The files that it gave, or None while it goes on."""
+    made: Callable[[Endpoint], Made | None]
+    """What it made, or None while it goes on."""
     cancel: Callable[[Endpoint], None]
     """Stops this job alone, whether it waits, runs, or is on its way to the engine."""
 
@@ -110,8 +113,8 @@ class Provider:
     """
     decide: Callable[[Endpoint, str, str, Sequence[Question], Event], list[Verdict]] = not_offered
     """The answers to the questions about a text, from this model and no other."""
-    image: Callable[[Endpoint, str, ImagePrompt, Event], Work] = not_offered
-    """The job that makes an image, checked as far as it can be before it begins."""
+    make: Callable[[Endpoint, str, FilePrompt, Event], Work] = not_offered
+    """The job that makes files, of whatever kind, checked as far as it can be before it begins."""
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps an answer to the price that the user was told."""
     cards: OnCards | None = None

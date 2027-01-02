@@ -18,7 +18,7 @@ from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import StoppedError, WrongInputError
-from octoductai.contract.prompts import ImagePrompt, Prompt
+from octoductai.contract.prompts import FilePrompt, Prompt
 from octoductai.contract.provider import DECISION, IMAGE, TEXT
 from octoductai.costs import Limit
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
@@ -234,13 +234,13 @@ def test_an_image_is_stopped_in_its_queue_and_the_next_one_is_made(
     write_settings(COMFYUI_BASE_URLS=painter.engine.address)
     where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGE), Program()
     painter.held = True
-    job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
+    job = threads.submit(jobs.make, where, FilePrompt(IMAGE, "a boat"), Limit(), program.caller)
     until(lambda: bool(painter.running))
     program.caller.stop.set()
     assert is_stopped(job)
     assert painter.running == []
     painter.held = False
-    made = jobs.image(where, ImagePrompt("a boat", seed=7), Program().caller)
+    made = jobs.make(where, FilePrompt(IMAGE, "a boat", settings={"seed": "7"}), Limit(), Program().caller)
     assert (len(made.files), made.seed, made.cost) == (1, 7, None)
 
 
@@ -250,7 +250,7 @@ def test_a_helper_is_stopped(painter: ComfyUI, comfy_cli: Path, threads: ThreadP
     hangs = f"import pathlib, time; pathlib.Path({str(begun)!r}).touch(); time.sleep(60)"
     comfy_cli.with_name("comfy_cli.py").write_text(hangs, encoding="utf-8")
     where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGE), Program()
-    job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
+    job = threads.submit(jobs.make, where, FilePrompt(IMAGE, "a boat"), Limit(), program.caller)
     until(begun.exists)
     program.caller.stop.set()
     assert is_stopped(job)

@@ -20,6 +20,9 @@ class Part(Enum):
     SIZE = auto()
     SEED = auto()
     PICTURE = auto()
+    PROMPT = auto()
+    SETTING = auto()
+    """Any other setting of the model."""
     DOLLARS = auto()
     """The most that a job may cost."""
     ANY_PRICE = auto()

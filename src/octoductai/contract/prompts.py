@@ -2,8 +2,8 @@
 
 import re
 from base64 import b64encode
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 
 from octoductai.contract.errors import WrongInputError
 from octoductai.texts import text
@@ -60,18 +60,19 @@ class Prompt:
 
 
 @dataclass(frozen=True)
-class ImagePrompt:
-    """What an image is made from; None is what the user left to the model."""
+class FilePrompt:
+    """What files are made from, whatever their kind; what is left out, the model has of its own."""
 
-    text: str
-    size: tuple[int, int] | None = None
-    """The width and the height."""
-    seed: int | None = None
-    picture: bytes | None = None
-    """The picture to change, as the whole of its file."""
+    kind: str
+    """The kind of result, by its name in `provider`."""
+    text: str = ""
+    files: Sequence[bytes] = ()
+    """What the model works from, each the whole of a file."""
+    settings: Mapping[str, str] = field(default_factory=dict)
+    """The values of the model's settings, as the user writes them: `model_settings` reads them."""
 
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""
-        check_text(self.text)
-        if self.picture is not None:
-            check_pictures(self.picture)
+        if self.text:
+            check_text(self.text)
+        check_pictures(*self.files)

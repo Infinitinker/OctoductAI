@@ -7,7 +7,8 @@ import pytest
 
 from octoductai.contract.decisions import Question
 from octoductai.contract.errors import WrongInputError
-from octoductai.contract.prompts import ImagePrompt, Prompt
+from octoductai.contract.prompts import FilePrompt, Prompt
+from octoductai.contract.provider import IMAGE
 from octoductai.costs import Limit
 
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -20,8 +21,8 @@ PNG = b"\x89PNG\r\n\x1a\n"
         (lambda: Prompt("Hi", system=" "), "the text is empty"),
         (lambda: Prompt("half of a pair: \ud83d"), "not in UTF-8"),
         (lambda: Prompt("Hi", images=[PNG, b"GIF89a"]), "no PNG, JPEG or WebP"),
-        (lambda: ImagePrompt(""), "the text is empty"),
-        (lambda: ImagePrompt("a boat", picture=b""), "no PNG, JPEG or WebP"),
+        (lambda: FilePrompt(IMAGE, " "), "the text is empty"),
+        (lambda: FilePrompt(IMAGE, "a boat", [b""]), "no PNG, JPEG or WebP"),
         (lambda: Question("wet", " "), "`wet` cannot be asked"),
         (lambda: Question("now", "What?", {"go": None}), "two or more different options"),
         (lambda: Question("now", "What?", {"go": None, "wait": None}, ["low", "high"]), "at most one"),

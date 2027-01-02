@@ -83,11 +83,11 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--endpoint N` | With `--provider`: asks only its address number N. |
 | `--json` | Prints the result as JSON, for programs. |
 
-`text` and `decision` take these:
+`text`, `decision` and `image` take these:
 
 | Option | What it does |
 |---|---|
-| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL` or `DEFAULT_DECISION_MODEL`. |
+| `--model PROVIDER:MODEL` | Runs on this model, as `models` or `status` names it. Without it, on the default one of the settings: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` or `DEFAULT_IMAGE_MODEL`. |
 | `--endpoint N` | Runs on the provider’s address number N; without it, on the first. |
 | `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
 | `--json` | Prints the result as JSON, for programs. |
@@ -150,12 +150,11 @@ The command prints the path of the new PNG file. A file that is there is never w
 
 | Option | What it does |
 |---|---|
-| `--model comfyui:MODEL` | Runs on this model, as `models` names it. Without it, on `DEFAULT_IMAGE_MODEL` of the settings. |
-| `--input FILE` | The picture to change: PNG, JPEG or WebP. |
+| `--input FILE` | The picture to change: PNG, JPEG or WebP. Repeat it for a model that works from more than one. |
 | `--size WIDTHxHEIGHT` | The size in pixels; without it, the model’s own. A model that changes a picture keeps that one’s size and takes none. |
 | `--seed N` | The number that the chance begins from: the same one, with the same prompt and size, gives the same picture. Without it each picture is new, and the command says which seed it had. |
 | `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
-| `--json` | Prints the result as JSON, for programs. |
+| `--max-cost DOLLARS` | As for a text; what ComfyUI makes costs nothing. |
 
 `--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai text --help` the options of one, and `octoductai --version` tells which version you have.
 

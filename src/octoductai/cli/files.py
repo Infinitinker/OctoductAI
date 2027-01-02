@@ -10,17 +10,16 @@ from tempfile import TemporaryFile
 from octoductai.contract.errors import JobError, WrongInputError
 from octoductai.texts import text
 
-SUFFIX = ".png"
-# More than an image takes.
-ROOM_BYTES = 32 * 1024**2
+# More than an image or a long piece of music takes.
+ROOM_BYTES = 128 * 1024**2
 
 
-def image_path(given: Path | None) -> Path:
-    """Where the image goes: to the path given, if that can be, else to a new file in the current folder."""
+def file_path(given: Path | None, suffix: str) -> Path:
+    """Where the file goes: to the path given, if that can be, else to a new file in the current folder."""
     if given is None:
-        return Path(f"octoductai-{datetime.now().astimezone():%Y%m%d-%H%M%S}{SUFFIX}")
-    if given.suffix.lower() != SUFFIX:
-        raise WrongInputError(text("command.not_png", path=given))
+        return Path(f"octoductai-{datetime.now().astimezone():%Y%m%d-%H%M%S}{suffix}")
+    if given.suffix.lower() != suffix:
+        raise WrongInputError(text("command.other_suffix", path=given, suffix=suffix))
     if given.exists():
         raise WrongInputError(text("command.file_exists", path=given))
     if not given.absolute().parent.is_dir():
@@ -35,7 +34,7 @@ def check_room(path: Path) -> None:
         with TemporaryFile(dir=folder) as file:
             file.write(bytes(ROOM_BYTES))
     except OSError as error:
-        raise JobError(text("image.no_room", path=folder, reason=error.strerror)) from None
+        raise JobError(text("files.no_room", path=folder, reason=error.strerror)) from None
 
 
 def write_new(path: Path, content: bytes) -> Path:
@@ -50,7 +49,7 @@ def write_new(path: Path, content: bytes) -> Path:
         except FileExistsError:
             continue
         except OSError as error:
-            raise JobError(text("image.not_written", path=free, reason=error.strerror)) from None
+            raise JobError(text("files.not_written", path=free, reason=error.strerror)) from None
         try:
             with file:
                 file.write(content)
@@ -59,10 +58,10 @@ def write_new(path: Path, content: bytes) -> Path:
                 free.unlink()
             if not isinstance(error, OSError):
                 raise
-            raise JobError(text("image.not_written", path=free, reason=error.strerror)) from None
+            raise JobError(text("files.not_written", path=free, reason=error.strerror)) from None
         return free.absolute()
     raise AssertionError
 
 
-def write_images(path: Path, images: Sequence[bytes]) -> list[Path]:
-    return [write_new(path, image) for image in images]
+def write_files(path: Path, contents: Sequence[bytes]) -> list[Path]:
+    return [write_new(path, content) for content in contents]

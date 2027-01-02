@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from octoductai.asking.http import ask, download, order, send
+from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui.graph import Graph
@@ -54,19 +55,19 @@ def upload(endpoint: Endpoint, name: str, image: bytes, fields: dict[str, str]) 
 class Painting:
     """One job in ComfyUI, under a number of its own."""
 
-    def __init__(self, graph: Graph, ends: list[str], picture: tuple[str, bytes] | None) -> None:
+    def __init__(self, graph: Graph, ends: list[str], pictures: dict[str, bytes], seed: int | None) -> None:
         self.graph = graph
         self.ends = ends
-        self.picture = picture
-        """The node that loads the picture, and the picture."""
+        self.pictures = pictures
+        """Each picture, by the node that loads it."""
+        self.seed = seed
         self.number = str(uuid4())
         self.turn = Lock()
         self.sent = self.canceled = False
         self.answered = Event()
 
     def start(self, endpoint: Endpoint) -> None:
-        if self.picture:
-            node, content = self.picture
+        for node, content in self.pictures.items():
             # Among the files that ComfyUI clears when it starts and ends, under a name that tells nothing.
             name = f"octoductai-{sha256(content).hexdigest()[:32]}"
             kept = upload(endpoint, name, content, {"type": TEMPORARY})
@@ -93,7 +94,7 @@ class Painting:
         found: dict[str, Any] | None = ask(endpoint, f"/history/{self.number}").get(self.number)
         return found
 
-    def made(self, endpoint: Endpoint) -> list[bytes] | None:
+    def made(self, endpoint: Endpoint) -> Made | None:
         past = self.past(endpoint)
         if not past:
             if self.place(endpoint):
@@ -109,7 +110,7 @@ class Painting:
         self.forget(endpoint)
         if not images:
             raise EngineError(text("image.not_made"))
-        return images
+        return Made(images, seed=self.seed)
 
     def take_all(self, endpoint: Endpoint, past: dict[str, Any]) -> list[bytes]:
         outputs = past.get("outputs", {})

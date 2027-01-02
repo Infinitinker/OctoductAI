@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from octoductai.contract.answers import End, Model, State
+from octoductai.contract.answers import End, Made, Model, State
 from octoductai.contract.decisions import Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part, ToldError
@@ -20,6 +20,8 @@ OPTIONS = {
     Part.SIZE: "`--size`",
     Part.SEED: "`--seed`",
     Part.PICTURE: "`--input`",
+    Part.PROMPT: text("command.prompt"),
+    Part.SETTING: "`--set`",
     Part.DOLLARS: "`--max-cost`",
     Part.ANY_PRICE: "`--no-cap`",
     Part.TOKENS: "`--max-tokens`",
@@ -120,8 +122,15 @@ def answer_json(where: Place, answer: str, end: End) -> str:
     return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})
 
 
-def image_json(where: Place, files: Sequence[Path], seed: int | None) -> str:
-    return in_json({**ran_on(where), "files": [str(file) for file in files], "seed": seed})
+def file_lines(files: Sequence[Path], made: Made) -> str:
+    return "\n".join([*map(str, files), *made.texts])
+
+
+def files_json(where: Place, files: Sequence[Path], made: Made) -> str:
+    """The paths of the files, the texts beside them, and what else is known; null is what is not."""
+    cost = None if made.cost is None else float(made.cost)
+    told = {"files": [str(file) for file in files], "texts": made.texts, "seed": made.seed, "cost": cost}
+    return in_json({**ran_on(where), **told})
 
 
 def verdict_lines(verdicts: Sequence[Verdict]) -> str:

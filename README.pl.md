@@ -83,11 +83,11 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `--endpoint N` | Razem z `--provider`: pyta tylko jego adres numer N. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-`text` i `decision` przyjmują te:
+`text`, `decision` i `image` przyjmują te:
 
 | Opcja | Co robi |
 |---|---|
-| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models` lub `status`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL` lub `DEFAULT_DECISION_MODEL`. |
+| `--model DOSTAWCA:MODEL` | Wybiera model, zapisany tak, jak podaje go `models` lub `status`. Bez tej opcji używany jest domyślny z ustawień: `DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` lub `DEFAULT_IMAGE_MODEL`. |
 | `--endpoint N` | Wybiera adres dostawcy numer N; bez tej opcji używany jest pierwszy. |
 | `--no-cap` | Uruchamia zadanie także wtedy, gdy jego kosztu nie da się poznać z góry lub gdy przekracza limit. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
@@ -150,12 +150,11 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 
 | Opcja | Co robi |
 |---|---|
-| `--model comfyui:MODEL` | Wybiera model, zapisany tak, jak podaje go `models`. Bez tej opcji używany jest `DEFAULT_IMAGE_MODEL` z ustawień. |
-| `--input PLIK` | Wskazuje obraz do zmiany: PNG, JPEG lub WebP. |
+| `--input PLIK` | Wskazuje obraz do zmiany: PNG, JPEG lub WebP. Gdy model korzysta z kilku obrazów, powtórz tę opcję. |
 | `--size SZEROKOŚĆxWYSOKOŚĆ` | Ustala rozmiar w pikselach; bez tej opcji jest taki, jaki ma model. Model, który zmienia obraz, zachowuje jego rozmiar i nie przyjmuje innego. |
 | `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym prompcie i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. |
 | `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
-| `--json` | Podaje wynik jako JSON, dla programów. |
+| `--max-cost DOLARY` | Tak jak przy tekście; to, co tworzy ComfyUI, nic nie kosztuje. |
 
 `--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai text --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
 

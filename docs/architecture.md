@@ -9,7 +9,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | Module | Job |
 |---|---|
 | `__main__` | The entry: runs the command that was typed, says what went wrong and gives the exit code. |
-| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `text`, `decision` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, `printing` how a result is written, and `signals` how a signal ends the app. |
+| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `text`, `decision` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where what a job made is written, `reports` what is printed, as lines or as JSON, `printing` how a result is written, and `signals` how a signal ends the app. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
 | `engines` | Which engines there are to ask, what each is doing and which models it can run, with the rule of when one elsewhere is asked: what `status` and `models` show. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
@@ -18,7 +18,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
 | `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
-| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
+| `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
 
 The command line is the only way in today. An MCP server and the local API come beside it, over the same `jobs`.
@@ -45,13 +45,15 @@ How the folders are organized:
 
 ### A new provider
 
-Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a text, a decision or an image, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
+Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, the functions that do its jobs, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
 - its two settings in `.env.example`;
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up.
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes files, whatever their kind. `make` gets a `FilePrompt`, with the kind, the prompt, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. A provider that learns another kind of file lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `FILES` of `contract/provider.py`, with the form of its files, a default model in `.env.example` and a command in `cli/arguments.py`.
+
+Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up, and that makes a kind of its own.
 
 ## The command line
 
@@ -62,7 +64,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 - A job that was not done ends with 1, and so does a text whose answer its limit of tokens cut off: the part that came is printed.
 - On Linux, SIGTERM and SIGHUP are made an exit, so the app stops its job in the engine and cleans up as after Ctrl+C, then ends with 128 and the number of the signal. One that it was started to ignore stays ignored, and so does a second one, as from a terminal that closes, which would break the cleaning up off.
 - The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
-- `image` prints the path of the picture, or of each, on a line of its own. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the picture takes the next free name. Before the job, a trial file in the folder shows that an image can be written there. One that could not be written whole is taken away, and the seed is told all the same, so that the image can be made again.
+- A command that makes files prints the path of each on a line of its own, and then the text that came beside them, if the model gives any. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the new one takes the next free name. Before the job, a trial file in the folder shows that there is room for it. One that could not be written whole is taken away, and the seed is told all the same, so that it can be made again.
 
 ## Folders
 
@@ -112,6 +114,7 @@ A job knows no terminal: whoever has it done gives it a `Caller`, one for each j
 - **Notices:** `tell` takes each line that is not the result, such as what the job may cost, what it waits for, unloads and loads, and that it leaves the computer. The command line puts them on standard error.
 - **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a text or a decision the connection is closed, which an engine takes as the end of the job. The lock of the cards is freed once the engine is no longer at work, or the next job in line would be refused. An unloading that has begun is waited for, since it would go on without the lock. Closing the connection takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
 - **Errors:** a message of the core says what is wrong and what to do in words that hold for every way in, and carries the parts of the job that its advice is about (`Part`). The command line adds its own names for them: “Correct the size (`--size`)”. So a text below `cli/` never names an option.
+- **Settings of a model:** a provider lists what a model takes, such as a size or a seed, each with its form and its limits (`Setting`). `taken` reads what the caller gave by that list, so a name or a value that is not on it is refused, with what the list has.
 - **Cost:** the result of every job has the cost that the service told, None when it told none.
 
 Ctrl+C and the signals need no sign: they raise an error in the main thread, which ends the wait there, and what cleans up is the same.

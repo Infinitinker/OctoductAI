@@ -1,5 +1,6 @@
 """What the answers of the engines are made into, the same for every provider."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -81,6 +82,18 @@ class Model:
     def __post_init__(self) -> None:
         """Hold what will be shown to one line of text."""
         check_names(self.name)
+
+
+@dataclass(frozen=True)
+class Made:
+    """What a model made: the whole of each file, and the text that came beside them, if any."""
+
+    files: Sequence[bytes]
+    texts: Sequence[str] = ()
+    seed: int | None = None
+    """What the chance in it began from: the same seed gives the same result. None when it has none."""
+    cost: Decimal | None = None
+    """In dollars, if that was told."""
 
 
 @dataclass(frozen=True)

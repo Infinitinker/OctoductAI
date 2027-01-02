@@ -50,17 +50,22 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, b
         return limit.tokens
     tokens = limit.tokens or DEFAULT_TOKENS
     highest = price.prompt * len(prompt) + price.completion * tokens + price.request
-    prompt_price, answer_price = money(price.prompt * 10**6), money(price.completion * 10**6)
-    said = text(
-        "costs.before", prompt=prompt_price, completion=answer_price, highest=money(highest), tokens=tokens
-    )
+    by_tokens = bool(price.prompt or price.completion)
+    if by_tokens:
+        prompt_price, answer_price = money(price.prompt * 10**6), money(price.completion * 10**6)
+        said = text(
+            "costs.before",
+            prompt=prompt_price,
+            completion=answer_price,
+            highest=money(highest),
+            tokens=tokens,
+        )
+    else:
+        said = text("costs.before_whole", highest=money(highest))
     caller.tell(said)
     if limit.dollars is not None and highest > limit.dollars:
-        raise JobError(
-            text("costs.too_much", highest=money(highest), limit=money(limit.dollars)),
-            Part.DOLLARS,
-            Part.TOKENS,
-        )
+        said = text("costs.too_much", highest=money(highest), limit=money(limit.dollars))
+        raise JobError(said, Part.DOLLARS, *([Part.TOKENS] if by_tokens else []))
     return tokens
 
 

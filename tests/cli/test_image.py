@@ -90,7 +90,9 @@ def test_what_is_not_said_is_left_to_the_model(
         "model": "comfyui:paint",
         "endpoint": 1,
         "files": [file],
+        "texts": [],
         "seed": inputs["5"]["seed"],
+        "cost": None,
     }
 
 
@@ -106,6 +108,28 @@ def test_a_picture_is_changed_and_a_second_one_is_left_out(painter: ComfyUI) -> 
     assert inputs["1"] == {"image": f"{picture['filename']} [temp]"}
     assert inputs["3"] == {"prompt": "make it red", "image1": ["1", 0]}
     assert "2" not in inputs
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_every_picture_goes_to_a_place_of_its_own(painter: ComfyUI) -> None:
+    for name, end in (("one.png", b"1"), ("two.png", b"2")):
+        Path(name).write_bytes(PICTURE + end)
+    command = ["image", "put them together", "--model", "comfyui:edit", "--input", "one.png"]
+    assert main([*command, "--input", "two.png"]) == 0
+    first, second, _ = painter.uploads
+    assert (first["image"], second["image"]) == (PICTURE + b"1", PICTURE + b"2")
+    inputs = ordered(painter)
+    assert inputs["3"] == {"prompt": "put them together", "image1": ["1", 0], "image2": ["2", 0]}
+    assert [inputs[number]["image"] for number in ("1", "2")] == [
+        f"{one['filename']} [temp]" for one in (first, second)
+    ]
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_an_image_needs_a_prompt(painter: ComfyUI, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["image"]) == 1
+    assert "needs a prompt for the model `paint`. Give it one (the prompt)" in capsys.readouterr().err
+    assert painter.orders == []
 
 
 @pytest.mark.usefixtures("comfy_cli")
@@ -146,7 +170,7 @@ def test_a_folder_that_takes_no_image_is_said_before_the_job(
 ) -> None:
     monkeypatch.setattr(files, "TemporaryFile", lambda **_: Full())
     assert main(["image", "Hi", "--output", "boat.png"]) == 1
-    assert "no image can be written to the folder" in capsys.readouterr().err
+    assert "no file can be written to the folder" in capsys.readouterr().err
     assert painter.orders == []
 
 
@@ -179,16 +203,23 @@ def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
     [
         (["--size", "1000x1024"], "each a multiple of 16"),
         (["--size", "0x1024"], "from 16 to 4096"),
-        (["--seed", str(2**32 + 1)], f"a seed from 0 to {2**32}"),
+        (["--seed", str(2**32 + 1)], f"`seed`: a whole number, from 0 to {2**32}"),
         (["--input", "old.png"], "takes no picture"),
         (["--model", "comfyui:edit"], "Give it one (`--input`)"),
-        (["--model", "comfyui:edit", "--input", "old.png", "--size", "512x512"], "takes no size"),
+        (
+            ["--model", "comfyui:edit", "--input", "old.png", "--size", "512x512"],
+            "It takes: `seed` (`--size`)",
+        ),
         (["--model", "comfyui:film"], "film"),
         (["--model", "comfyui:credits"], "paid nodes"),
         (["--model", "comfyui:slipped"], "paid nodes"),
         (["--model", "comfyui:unread"], "comfy-cli cannot read"),
         (["--model", "comfyui:two"], "does not say for certain"),
-        (["--model", "comfyui:both", "--input", "old.png"], "more than one picture"),
+        (["--model", "comfyui:both", "--input", "old.png"], "needs more pictures"),
+        (
+            ["--model", "comfyui:edit", *["--input", "old.png"] * 3],
+            "no more pictures than this for the model: 2",
+        ),
     ],
 )
 def test_a_job_that_cannot_be_done_never_begins(

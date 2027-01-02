@@ -63,17 +63,17 @@ def amount(given: str) -> Decimal:
         raise argparse.ArgumentTypeError(text("command.not_dollars")) from None
 
 
-def size(given: str) -> tuple[int, int]:
+def size(given: str) -> str:
     """A width and a height, as in `1024x768`."""
     parts = given.lower().split("x")
     if len(parts) != PAIR or not all(
         part.isascii() and part.isdecimal() and len(part) < DIGITS for part in parts
     ):
         raise argparse.ArgumentTypeError(text("command.not_size"))
-    return int(parts[0]), int(parts[1])
+    return given
 
 
-def seed(given: str) -> int:
+def seed(given: str) -> str:
     if not (
         given.isascii()
         and given.isdecimal()
@@ -81,15 +81,20 @@ def seed(given: str) -> int:
         and len(given) <= len(str(MOST_SEED))
     ):
         raise argparse.ArgumentTypeError(text("command.not_seed", most=MOST_SEED))
-    return int(given)
+    return given
 
 
 def add_job(command: argparse.ArgumentParser) -> None:
-    """The options of the jobs that answer with text."""
+    """The options of every job."""
     command.add_argument("--model", help=text("help.model"))
     command.add_argument("--endpoint", type=int, metavar=text("help.number"), help=text("help.job_endpoint"))
     command.add_argument("--no-cap", action="store_true", help=text("help.no_cap"))
     command.add_argument("--json", action="store_true", help=text("help.json"))
+
+
+def add_cost(command: argparse.ArgumentParser) -> None:
+    most = text("help.max_cost", limit=Limit.dollars)
+    command.add_argument("--max-cost", type=amount, default=Limit.dollars, help=most)
 
 
 def add_text(command: argparse.ArgumentParser) -> None:
@@ -104,19 +109,27 @@ def add_text(command: argparse.ArgumentParser) -> None:
         help=text("help.input"),
     )
     command.add_argument("--max-tokens", type=tokens, help=text("help.max_tokens"))
-    most = text("help.max_cost", limit=Limit.dollars)
-    command.add_argument("--max-cost", type=amount, default=Limit.dollars, help=most)
+    add_cost(command)
+    add_job(command)
+
+
+def add_files(command: argparse.ArgumentParser) -> None:
+    """The options of the jobs that make files."""
+    file, number = text("help.file"), text("help.number")
+    command.add_argument("--seed", type=seed, metavar=number, help=text("help.seed"))
+    command.add_argument("--output", type=given_path, metavar=file, help=text("help.output"))
+    add_cost(command)
     add_job(command)
 
 
 def add_image(command: argparse.ArgumentParser) -> None:
-    command.add_argument("prompt", help=text("help.image_prompt"))
-    command.add_argument("--model", help=text("help.model"))
-    command.add_argument("--input", type=given_path, metavar=text("help.file"), help=text("help.image_input"))
+    command.add_argument("prompt", nargs="?", help=text("help.image_prompt"))
+    given = text("help.image_input")
+    command.add_argument(
+        "--input", type=given_path, action="append", default=[], metavar=text("help.file"), help=given
+    )
     command.add_argument("--size", type=size, metavar=text("help.size_form"), help=text("help.size"))
-    command.add_argument("--seed", type=seed, metavar=text("help.number"), help=text("help.seed"))
-    command.add_argument("--output", type=given_path, metavar=text("help.file"), help=text("help.output"))
-    command.add_argument("--json", action="store_true", help=text("help.json"))
+    add_files(command)
 
 
 def add_decision(command: argparse.ArgumentParser) -> None:

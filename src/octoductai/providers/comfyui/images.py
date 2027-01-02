@@ -2,13 +2,15 @@
 
 import json
 import secrets
+from math import lcm
 from pathlib import Path
 from threading import Event
 from typing import Any
 
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
-from octoductai.contract.prompts import ImagePrompt
+from octoductai.contract.model_settings import SEED, SIZE, Form, Setting, taken
+from octoductai.contract.prompts import FilePrompt
 from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
@@ -19,8 +21,11 @@ from octoductai.texts import text
 
 # The prompt's field in the templates where the rule in `fields` cannot tell it.
 PROMPTS = Path(__file__).with_name("prompts.json")
-# Every node that takes a seed takes one of this size.
-MOST_SEED = 2**31
+# A seed by chance is below this, which every node that has one takes.
+SEEDS = 2**31
+# What a seed can be for a node that does not say.
+MOST_SEED = 2**64 - 1
+SIDES = ("width", "height")
 
 
 def limits(infos: dict[str, Any], graph: Graph, number: str, name: str) -> dict[str, Any]:
@@ -31,46 +36,48 @@ def limits(infos: dict[str, Any], graph: Graph, number: str, name: str) -> dict[
     return {}
 
 
-def put_size(infos: dict[str, Any], graph: Graph, nodes: tuple[str, ...], size: tuple[int, int]) -> None:
-    if not nodes:
-        raise EngineError(text("image.no_size"), Part.SIZE)
-    for number in nodes:
-        for name, value in zip(("width", "height"), size, strict=True):
-            can = limits(infos, graph, number, name)
-            least, most, step = can.get("min", 1), can.get("max", value), can.get("step", 1)
-            if not least <= value <= most or value % step:
-                raise EngineError(text("image.bad_size", least=least, most=most, step=step), Part.SIZE)
-            graph[number]["inputs"][name] = value
+def settings_of(infos: dict[str, Any], graph: Graph, fields: Fields) -> list[Setting]:
+    """What can be set, with what every node that gets the value takes."""
+    found = []
+    if fields.size:
+        sides = [limits(infos, graph, number, name) for number in fields.size for name in SIDES]
+        least, step = max(side.get("min", 1) for side in sides), lcm(*(side.get("step", 1) for side in sides))
+        most = min((side["max"] for side in sides if "max" in side), default=None)
+        found.append(Setting(SIZE, Form.SIZE, None, least, most, step))
+    if fields.seeds:
+        most = min(limits(infos, graph, *seed).get("max", MOST_SEED) for seed in fields.seeds)
+        found.append(Setting(SEED, Form.WHOLE, None, 0, most))
+    return found
 
 
-def put_seed(infos: dict[str, Any], graph: Graph, fields: Fields, seed: int | None) -> int | None:
-    """Set every seed to the one given, or to one by chance; None when the template has none."""
+def put(graph: Graph, fields: Fields, prompt: str, values: dict[str, Any]) -> int | None:
+    """Write the prompt and the values in; gives the seed, one by chance when none was given."""
+    for number, name in fields.prompt:
+        graph[number]["inputs"][name] = prompt
+    if SIZE in values:
+        for number in fields.size:
+            graph[number]["inputs"] |= zip(SIDES, values[SIZE], strict=True)
     if not fields.seeds:
-        if seed is not None:
-            raise EngineError(text("image.no_seed"), Part.SEED)
         return None
-    chosen = secrets.randbelow(MOST_SEED) if seed is None else seed
+    seed: int = values.get(SEED, secrets.randbelow(SEEDS))
     for number, name in fields.seeds:
-        most = limits(infos, graph, number, name).get("max", chosen)
-        if not 0 <= chosen <= most:
-            raise EngineError(text("image.bad_seed", most=most), Part.SEED)
-        graph[number]["inputs"][name] = chosen
-    return chosen
+        graph[number]["inputs"][name] = seed
+    return seed
 
 
 def leave_out(infos: dict[str, Any], graph: Graph, number: str) -> None:
-    """Take a second picture out, where the template can do without it."""
+    """Take a picture that was not given out, where the template can do without it."""
     for node in graph.values():
         for name, source, _ in [*links(node)]:
             if source != number:
                 continue
             needed = infos[node["class_type"]]["input"].get("required", {})
             if name in needed:
-                raise EngineError(text("image.more_pictures"))
+                raise EngineError(text("image.more_pictures"), Part.PICTURE)
             del node["inputs"][name]
 
 
-def image(endpoint: Endpoint, model: str, prompt: ImagePrompt, stop: Event) -> Work:
+def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Work:
     """The template of this name, filled in and ready to order. Nothing has reached a card yet."""
     gallery = Gallery(endpoint)
     infos = gallery.infos
@@ -80,17 +87,15 @@ def image(endpoint: Endpoint, model: str, prompt: ImagePrompt, stop: Event) -> W
     fields = find_fields(graph, json.loads(PROMPTS.read_text(encoding="utf-8")).get(model, ()))
     if not fields.prompt or not ends:
         raise EngineError(text("image.no_prompt", model=model))
-    for number, name in fields.prompt:
-        graph[number]["inputs"][name] = prompt.text
-    if prompt.size:
-        put_size(infos, graph, fields.size, prompt.size)
-    for number in fields.pictures[1:]:
+    if len(prompt.files) > len(fields.pictures):
+        raise EngineError(text("image.fewer_pictures", most=len(fields.pictures)), Part.PICTURE)
+    values = taken(settings_of(infos, graph, fields), prompt.settings)
+    for number in fields.pictures[len(prompt.files) :]:
         leave_out(infos, graph, number)
-    seed = put_seed(infos, graph, fields, prompt.seed)
+    seed = put(graph, fields, prompt.text, values)
     graph = before(graph, ends)
     # The last look is at just what will run, whatever comfy-cli said.
     if any(is_paid(infos[node["class_type"]]) for node in graph.values()):
         raise EngineError(text("image.paid", model=model))
-    picture = (fields.pictures[0], prompt.picture) if fields.pictures and prompt.picture else None
-    job = Painting(graph, ends, picture)
-    return Work(seed, job.start, job.made, job.cancel)
+    job = Painting(graph, ends, dict(zip(fields.pictures, prompt.files, strict=False)), seed)
+    return Work(job.start, job.made, job.cancel)
