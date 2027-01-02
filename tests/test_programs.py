@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+import psutil
 import pytest
 from stand_in_engine import LOCAL_KEY
 
@@ -74,3 +75,15 @@ def test_the_end_of_the_app_ends_what_a_thread_waits_for(tmp_path: Path) -> None
     subprocess.run([sys.executable, "-P", "-c", ENDING, LONG, begun], check=True, timeout=50)
     assert time.monotonic() - start < 30
     assert not Path(begun.read_text(encoding="utf-8")).exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="on Linux a terminal that closes sends a signal")
+def test_an_app_that_is_killed_takes_its_programs_with_it(tmp_path: Path) -> None:
+    code = ENDING + "import os\n[process] = programs.running\nprint(process.pid, flush=True)\nos._exit(3)\n"
+    app = [sys.executable, "-P", "-c", code, LONG, str(tmp_path / "begun")]
+    done = subprocess.run(app, check=False, capture_output=True, timeout=50)
+    assert done.returncode == 3
+    end = time.monotonic() + 10
+    while psutil.pid_exists(int(done.stdout)) and time.monotonic() < end:
+        time.sleep(0.05)
+    assert not psutil.pid_exists(int(done.stdout))

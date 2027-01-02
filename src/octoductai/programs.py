@@ -7,13 +7,14 @@ changes none.
 """
 
 import atexit
+import ctypes
 import math
 import os
 import subprocess
 import sys
 import time
-from collections.abc import Mapping, Sequence
-from contextlib import suppress
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from shutil import rmtree
 from tempfile import TemporaryDirectory
@@ -39,6 +40,8 @@ HOMES = ("HOME", "USERPROFILE", "TEMP", "TMP", "TMPDIR")
 
 running: dict[subprocess.Popen[bytes], Path] = {}
 """The programs that run now, each with its home."""
+together: list[object] = []
+"""On Windows, the job object that they are all in."""
 
 
 def surroundings(kept: set[str]) -> dict[str, str]:
@@ -56,6 +59,27 @@ def end(process: subprocess.Popen[bytes]) -> None:
     process.wait()
 
 
+def end_with_the_app(process: subprocess.Popen[bytes]) -> None:
+    """Have Windows end the program when the app ends without a word, as when its terminal is closed.
+
+    The app holds the one handle of a job object, which ends its programs when it is closed. On Linux that
+    terminal sends a signal, which `cli/signals` makes an exit.
+    """
+    if sys.platform == "win32":
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.CreateJobObjectW.restype = kernel.OpenProcess.restype = ctypes.c_void_p
+        if not together:
+            job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+            # `JOBOBJECT_EXTENDED_LIMIT_INFORMATION`, with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` in its flags.
+            limits = bytes(16) + (0x2000).to_bytes(4, "little") + bytes(124)
+            kernel.SetInformationJobObject(job, 9, limits, len(limits))
+            together.append(job)
+        # With the two rights that this takes, `PROCESS_SET_QUOTA` and `PROCESS_TERMINATE`.
+        handle = ctypes.c_void_p(kernel.OpenProcess(0x101, 0, process.pid))
+        kernel.AssignProcessToJobObject(together[0], handle)
+        kernel.CloseHandle(handle)
+
+
 @atexit.register
 def end_all() -> None:
     """Leave none behind: one that a thread waits for does not end with Ctrl+C by itself."""
@@ -64,12 +88,47 @@ def end_all() -> None:
         rmtree(home, ignore_errors=True)
 
 
+@contextmanager
+def started(
+    home: Path, command: Sequence[str | Path], env: Mapping[str, str], out: int | None, errors: int | None
+) -> Iterator[subprocess.Popen[bytes]]:
+    """A program that runs while the block does; if it still does at the end of that, it is ended."""
+    with subprocess.Popen(  # noqa: S603 - a list of arguments, never a shell, and none of them from an engine
+        command,
+        cwd=home,
+        stdin=subprocess.DEVNULL,
+        stdout=out,
+        stderr=errors,
+        env=env,
+        creationflags=NO_WINDOW,
+        # On Linux the terminal would send it Ctrl+C as well, and what it says of that is no help.
+        start_new_session=True,
+    ) as process:
+        running[process] = home
+        try:
+            end_with_the_app(process)
+            yield process
+        finally:
+            if process.poll() is None:
+                end(process)
+            del running[process]
+
+
+@contextmanager
+def beside(command: Sequence[str | Path], env: Mapping[str, str]) -> Iterator[subprocess.Popen[bytes]]:
+    """Have a program run for as long as the block takes, in a home of its own. What it says is lost."""
+    with TemporaryDirectory(prefix="octoductai-", ignore_cleanup_errors=True) as folder:
+        surrounded = {**env, **dict.fromkeys(HOMES, folder)}
+        with started(Path(folder), command, surrounded, subprocess.DEVNULL, subprocess.DEVNULL) as process:
+            yield process
+
+
 def run(  # noqa: PLR0913 - each run sets a few of them, by name
     command: Sequence[str | Path],
     *,
     env: Mapping[str, str],
     files: Mapping[str, bytes] | None = None,
-    shown: bool = False,
+    errors: int | None = subprocess.DEVNULL,
     seconds: float = math.inf,
     stop: Event | None = None,
 ) -> tuple[int, bytes]:
@@ -77,49 +136,21 @@ def run(  # noqa: PLR0913 - each run sets a few of them, by name
 
     Ctrl+C ends it too, and so do its time and the caller's sign to stop.
 
-    It runs in its home, where it finds the `files`. What it says about itself is lost, unless `shown`.
+    It runs in its home, where it finds the `files`. `errors` is where what it says about itself goes, as
+    `subprocess` has it: nowhere, None for the app's own standard error, or `STDOUT`.
     """
     with TemporaryDirectory(prefix="octoductai-", ignore_cleanup_errors=True) as folder:
         home = Path(folder)
         for name, content in (files or {}).items():
             (home / name).write_bytes(content)
         surrounded = {**env, **dict.fromkeys(HOMES, folder)}
-        return run_in(home, command, surrounded, shown=shown, seconds=seconds, stop=stop)
-
-
-def run_in(  # noqa: PLR0913 - as in `run`
-    home: Path,
-    command: Sequence[str | Path],
-    env: Mapping[str, str],
-    *,
-    shown: bool,
-    seconds: float,
-    stop: Event | None,
-) -> tuple[int, bytes]:
-    with subprocess.Popen(  # noqa: S603 - a list of arguments, never a shell, and none of them from an engine
-        command,
-        cwd=home,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=None if shown else subprocess.DEVNULL,
-        env=env,
-        creationflags=NO_WINDOW,
-        # On Linux the terminal would send it Ctrl+C as well, and what it says of that is no help.
-        start_new_session=True,
-    ) as process:
-        running[process] = home
         last = time.monotonic() + seconds
-        try:
+        with started(home, command, surrounded, subprocess.PIPE, errors) as process:
             while True:
                 if stop and stop.is_set():
-                    raise StoppedError  # noqa: TRY301 - ended below
+                    raise StoppedError
                 if time.monotonic() > last:
-                    raise subprocess.TimeoutExpired([*command], seconds)  # noqa: TRY301 - ended below
+                    raise subprocess.TimeoutExpired([*command], seconds)
                 with suppress(subprocess.TimeoutExpired):
                     told, _ = process.communicate(timeout=STEP_SECONDS)
                     return process.returncode, told
-        except BaseException:
-            end(process)
-            raise
-        finally:
-            del running[process]

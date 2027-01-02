@@ -137,7 +137,7 @@ class Environment:
     def fill(self) -> None:
         env = surroundings(KEPT | NETWORK)
         venv: list[str | Path] = [sys.executable, "-I", "-m", "venv", self.folder]
-        made, _ = run(venv, env=env, shown=True, seconds=INSTALL_SECONDS)
+        made, _ = run(venv, env=env, errors=None, seconds=INSTALL_SECONDS)
         if made != 0:
             raise JobError(text("helper.no_environment", name=self.name))
         # Only what the list names, as built files, so that nothing of a package runs during the install. What
@@ -145,7 +145,7 @@ class Environment:
         pip = ["-I", "-m", "pip", "--isolated", "--quiet", "--disable-pip-version-check", "--no-input"]
         chosen = ["--no-cache-dir", "--no-deps", "--require-hashes", "--only-binary", ":all:", "-r"]
         install: list[str | Path] = [self.python, *pip, "install", *chosen, self.pins]
-        done, _ = run(install, env=env, shown=True, seconds=INSTALL_SECONDS)
+        done, _ = run(install, env=env, errors=None, seconds=INSTALL_SECONDS)
         if done != 0:
             raise JobError(text("helper.not_installed", name=self.name))
         self.mark.write_text(self.made_from, encoding="utf-8")
