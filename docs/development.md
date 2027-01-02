@@ -81,7 +81,7 @@ No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on
 
 The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel and installs it as a user gets it, with its dependencies into a new environment, then runs its command there. It is the only test that uses the network, to fetch those packages from pypi.org.
 
-What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `text`, `decision` and `image` on a model that is there.
+What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short job of each kind on a model that is there.
 
 ## Pinned versions
 

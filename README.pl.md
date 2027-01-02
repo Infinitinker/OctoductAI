@@ -17,7 +17,7 @@
 
 [English](README.md) · Polski
 
-Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich, dla Ciebie i dla agentów AI, które dla Ciebie pracują.
+Możesz mieć modele w Ollamie i w Unsloth Desktop, obrazy w ComfyUI i konto w OpenRouter. OctoductAI to jeden wiersz poleceń do nich wszystkich.
 
 To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentów AI.
 
@@ -38,7 +38,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 | Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` | `audio` |
 |---|---|---|---|---|---|---|---|
 | [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie | nie |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie | nie |
+| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | tak | tak | tak | tak | nie | nie |
 | [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak | tak |
 | [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie | nie |
 
@@ -112,7 +112,7 @@ Trzeci przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w ni
 | `--system TEKST` | Daje modelowi wskazówki, które czyta przed promptem. |
 | `--input PLIK` | Dodaje obraz, jeśli model je czyta: PNG, JPEG lub WebP. Przy kilku obrazach powtórz tę opcję. |
 | `--max-tokens N` | Ogranicza długość odpowiedzi w tokenach (kawałkach słów), razem z „myśleniem” modelu. Płatna odpowiedź ma limit 4096, jeśli nie podasz innego. |
-| `--max-cost DOLARY` | Ogranicza koszt zadania: do 0.10 dolara, jeśli nie podasz innej kwoty. |
+| `--max-cost DOLARY` | Ogranicza koszt zadania: do 0,10 dolara, jeśli nie podasz innej kwoty. |
 
 ### Decyzja
 

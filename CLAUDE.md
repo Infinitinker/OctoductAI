@@ -1,6 +1,6 @@
 # OctoductAI
 
-A Python command-line tool that runs a job on any AI service the user has: `chat` on a text model, `decide` on a decision model, `image` on ComfyUI. AI agents reach the same jobs through `mcp`, and other programs through the local API of `serve`.
+A Python command-line tool that runs a job on any AI service the user has. A command names what the user gets: `text`, `decision`, `image`, `audio`. AI agents reach the same jobs through `mcp`, and other programs through the local API of `api`.
 
 The developer docs are `docs/architecture.md` (modules, folders, providers), `docs/development.md` (setup, checks, pins), `docs/terms.md` and `docs/interface-texts.md`. Keep them current when the code changes.
 
@@ -36,11 +36,12 @@ Commit scopes: `cli`, `mcp`, `api`, `jobs`, `gpu`, `costs`, `providers`, `settin
 
 ## Rules of a job
 
+- A command names the kind of result, as a noun, and never a provider or what only one provider has. A new provider of a known kind changes no command.
 - A job runs on this computer unless the command names a provider or an endpoint elsewhere; the tool then says that the work leaves the computer.
 - The tool never downloads a model, and never starts a load that would.
 - One heavy job at a time on this computer: only `gpu` takes the lock and unloads models. An engine that runs someone else's work is left alone.
 - It stops only its own job. ComfyUI's `/interrupt` always carries the `prompt_id`, and `/free` is sent only under the lock, with ComfyUI's queue empty.
-- ComfyUI's paid nodes are always refused. comfy-cli is a separate program, never imported: every call has tracking off and names `--where local`, but for the `--version` that checks whether it starts, and `comfy generate` is never used. It only converts a template and looks for paid nodes, and never gets a prompt.
+- ComfyUI's paid nodes are always refused. comfy-cli is a separate program, never imported: every call has tracking off and names `--where local`, but for the `--version` that checks whether it starts, and `comfy generate` is never used. It only converts a template or a workflow and looks for paid nodes, and never gets a prompt.
 - A paid job shows its price first. One whose price can't be read runs only with `--no-cap`.
 - Never print, log or commit a key, a prompt or an answer, except the answer the command gives. Never open a real `.env`.
 - Tests use stand-in servers. A live job, a paid job and a download each need the owner's word, given in the session or quoted in a brief.

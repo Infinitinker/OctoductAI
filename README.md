@@ -17,7 +17,7 @@
 
 English · [Polski](README.pl.md)
 
-You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all, for you and for the AI agents that work for you.
+You may have models in Ollama and in Unsloth Desktop, pictures in ComfyUI and an account at OpenRouter. OctoductAI is one command line in front of them all.
 
 It is at its beginning: more kinds of models and a way in for AI agents come next.
 
@@ -38,7 +38,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 | Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` | `audio` |
 |---|---|---|---|---|---|---|---|
 | [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no | no |
-| [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no | no |
+| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | yes | yes | yes | yes | no | no |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes | yes |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no | no |
 
