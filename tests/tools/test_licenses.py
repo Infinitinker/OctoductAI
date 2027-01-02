@@ -11,12 +11,14 @@ from licenses import allowed, license_of
     ("expression", "passes"),
     [
         ("MIT", True),
+        ("MIT-0", True),
         ("BSD-3-Clause AND MIT", True),
         ("LicenseRef-Other OR Apache-2.0", True),
         ("MIT AND LicenseRef-Other", False),
         ("GPL-2.0-only", False),
         ("", False),
         ("MIT AND ?", False),
+        ("PSF-2.0 AND ?", False),
     ],
 )
 def test_only_licenses_of_the_list_pass(expression: str, *, passes: bool) -> None:
@@ -30,6 +32,10 @@ def test_only_licenses_of_the_list_pass(expression: str, *, passes: bool) -> Non
         ("Classifier: License :: OSI Approved :: MIT License", "MIT"),
         ("License: something of its own", ""),
         ("License: BSD-3-Clause", "BSD-3-Clause"),
+        ("Classifier: License :: OSI Approved :: Python Software Foundation License", "PSF-2.0"),
+        # Short for more than one license of Python, so without the classifier it says too little.
+        ("License: PSF", ""),
+        ("Classifier: License :: OSI Approved :: Python License (CNRI Python License)", "?"),
         ("Classifier: License :: Other/Proprietary License", "?"),
     ],
 )
