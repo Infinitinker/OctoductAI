@@ -77,7 +77,7 @@ def test_it_is_never_a_default(app: Engine, capsys: pytest.CaptureFixture[str], 
     ("code", "said"),
     [
         (401, "is not signed in to its cloud"),
-        (402, "has no credit left on your account"),
+        (402, "has too little credit left on your account"),
         (403, "may not use its cloud"),
         (429, "has used up what your account may use of its cloud"),
         (502, "cannot run the model now"),

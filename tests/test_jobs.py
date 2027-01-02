@@ -230,7 +230,7 @@ def test_a_free_model_says_nothing_of_money(cloud: Engine, capsys: pytest.Captur
     [
         (400, "did not take the job"),
         (401, "refuses the key. Correct `OPENROUTER_API_KEYS`"),
-        (402, "has no credit left"),
+        (402, "has too little credit left"),
         (404, "cannot run the model now"),
         (429, "is too busy"),
         (500, "could not do the job"),

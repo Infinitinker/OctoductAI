@@ -186,7 +186,7 @@
     "cannot_read": "reads no file of this kind with the model `{model}`: {kind}. Leave it out, or name a model that the list shows with `{needs}`",
     "other_form": "takes a file of this kind only in certain forms: {kind} as {forms}. Save it as one of these, or name a model of another provider",
     "not_taken": "did not take the job. What it was given may be too long for the model, or something that it does not read",
-    "no_credit": "has no credit left on your account. Add some there, or name another model",
+    "no_credit": "has too little credit left on your account for this job. Add some there, or name another model",
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
