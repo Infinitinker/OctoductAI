@@ -1,9 +1,12 @@
 """cli and reports: what the commands print, on which stream and with which code."""
 
+import errno
 import io
 import json
 import sys
+from collections.abc import Buffer
 from importlib.metadata import version
+from pathlib import Path
 
 import pytest
 from settings_file import write_settings
@@ -251,6 +254,41 @@ def test_results_are_utf8_even_through_a_pipe(monkeypatch: pytest.MonkeyPatch, o
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(printed, encoding="cp1250", write_through=True))
     assert main(["models"]) == 0
     assert "ollama:zażółć" in printed.getvalue().decode("utf-8")
+
+
+@pytest.mark.parametrize("arguments", [["status"], ["--version"]])
+def test_a_full_disk_is_said_in_a_line(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    ollama: Engine,
+    arguments: list[str],
+) -> None:
+    class FullOnce(io.FileIO):
+        """Takes nothing until the app has pointed it elsewhere."""
+
+        told = False
+
+        def write(self, given: Buffer) -> int:
+            if self.told:
+                return super().write(given)
+            self.told = True
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    write_settings(OLLAMA_BASE_URLS=ollama.address)
+    with io.TextIOWrapper(io.BufferedWriter(FullOnce(str(tmp_path / "output"), "w"))) as output:
+        monkeypatch.setattr(sys, "stdout", output)
+        try:
+            code = main(arguments)
+        except SystemExit as ended:
+            code = int(str(ended.code))
+    assert code == 1
+    said = capsys.readouterr().err
+    assert said.startswith(
+        "octoductai: the result could not be written out in full: No space left on device."
+    )
+    assert len(said.splitlines()) == 1
+    assert (tmp_path / "output").read_bytes() == b""
 
 
 def test_every_part_of_a_job_has_a_name_on_the_command_line() -> None:

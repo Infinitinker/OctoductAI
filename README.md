@@ -285,7 +285,7 @@ Repeat `--set` for more than one. `NAME=-` reads the value from standard input, 
 
 `--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai text --help` the options of one, and `octoductai --version` tells which version you have.
 
-Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C. When the program that reads the answer of `text` closes it early, as `head` does, the job ends there, with 0. On Linux, a command that a signal ends, as when its terminal closes, stops its job first and ends with 128 and the number of the signal.
+Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, the result could not be written out, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C. When the program that reads the answer of `text` closes it early, as `head` does, the job ends there, with 0. On Linux, a command that a signal ends, as when its terminal closes, stops its job first and ends with 128 and the number of the signal.
 
 ## Questions
 

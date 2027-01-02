@@ -250,7 +250,7 @@ def test_a_paid_chat_whose_reader_leaves_still_tells_its_cost(openrouter: Engine
 def test_an_output_that_was_never_there_is_no_error_and_a_full_one_is(ollama: Engine) -> None:
     ollama.answers["/v1/chat/completions"] = answer_of("small:latest", "Hello")
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
-    for arguments in ("--version", "status", "text Hi"):
+    for arguments in ("--version", "--help", "status", "text Hi"):
         for output, fine in ((">&-", True), (">/dev/full", False)):
             done = subprocess.run(
                 ["/bin/sh", "-c", f'"$0" {arguments} {output}', COMMAND],
@@ -258,8 +258,10 @@ def test_an_output_that_was_never_there_is_no_error_and_a_full_one_is(ollama: En
                 timeout=60,
                 check=False,
             )
-            assert (done.returncode == 0) == fine
-            assert (b"No space left on device" in done.stderr) != fine
+            assert done.returncode == (0 if fine else 1)
+            told = b"octoductai: the result could not be written out in full: No space left on device. Free"
+            assert (told in done.stderr) != fine
+            assert b"Traceback" not in done.stderr
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows sends Ctrl+C to a whole console, the tests' too")

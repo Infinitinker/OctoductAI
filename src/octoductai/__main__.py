@@ -30,10 +30,15 @@ def use_utf8() -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run the command, and give its exit code, whether or not somebody still reads what it prints."""
     use_utf8()
+    set_up()
     try:
         return run(argv)
     finally:
-        finish()
+        try:
+            finish()
+        except JobError as error:
+            log.error(problem(error))
+            raise SystemExit(1) from None
 
 
 def run(argv: list[str] | None) -> int:
@@ -43,7 +48,6 @@ def run(argv: list[str] | None) -> int:
         parser().print_help(sys.stderr)
         return 2
     args = parser().parse_args(given)
-    set_up()
     try:
         with signals_end_the_app():
             return run_command(args)

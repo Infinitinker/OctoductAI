@@ -70,6 +70,7 @@
     "wrong": "{command}: error: {problem}. {hint}",
     "unknown_arguments": "unrecognized arguments: {arguments}",
     "empty_path": "the path is empty",
+    "not_printed": "the result could not be written out in full: {reason}. Free some space where it goes, or send it elsewhere, then run the command again",
     "interrupted": "stopped with Ctrl+C",
     "signaled": "stopped by the signal {signal}",
     "not_tokens": "it has to be a whole number from 1 to {most}",
