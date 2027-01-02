@@ -5,21 +5,22 @@ import time
 from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, replace
-from decimal import Decimal
 
 from octoductai import costs, gpu
 from octoductai.asking.waiting import as_it_comes, ask_one, call_off
-from octoductai.contract.answers import End, Made, Model, Price
+from octoductai.contract.answers import FREE, End, Made, Model, Price
 from octoductai.contract.caller import Caller
-from octoductai.contract.decisions import Question, Verdict
+from octoductai.contract.decisions import Decisions, Question, asked
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
 from octoductai.contract.model_settings import Setting, taken
 from octoductai.contract.prompts import MATERIAL, Prompt, WorkPrompt, by_kind, check_text, form_of
 from octoductai.contract.provider import (
+    ALSO_FROM,
     DECISION,
     FROM,
     MADE_FROM,
+    OR_FROM,
     OWN,
     OWN_PROMPT,
     READS,
@@ -50,14 +51,6 @@ class Place:
     """Every endpoint of the settings: those on this computer share its graphics cards."""
     default: str = ""
     """The setting that names the model, when the caller named none."""
-
-
-@dataclass(frozen=True)
-class Decisions:
-    """What a decision model answered, and what that cost in dollars: None, since no service tells it."""
-
-    verdicts: list[Verdict]
-    cost: Decimal | None = None
 
 
 def place(settings: Settings, named: str | None, number: int | None, kind: str) -> Place:
@@ -235,14 +228,19 @@ def decide(
     with errors_of(where.endpoint):
         where, model = find(where, DECISION, caller)
         endpoint = where.endpoint
-        costs.allow(model.price, about.encode(), limit, caller, bounded=True)
+        sent = json.dumps(asked(about, questions), ensure_ascii=False).encode()
+        costs.allow(model.price, sent, limit, caller, bounded=True)
         with ready(where, model.name, DECISION, caller):
             ask = provider_of(endpoint).decide
-            verdicts = ask_one(
-                endpoint, lambda one: ask(one, model.name, about, questions, caller.stop), caller.stop
-            )
-        costs.report(model.price, None, caller)
-        return Decisions(verdicts)
+            try:
+                told = ask_one(
+                    endpoint, lambda one: ask(one, model.name, about, questions, caller.stop), caller.stop
+                )
+            except CutError as error:
+                costs.report(model.price, error.cost, caller)
+                raise
+        costs.report(model.price, told.cost, caller)
+        return told
 
 
 def check_forms(endpoint: Endpoint, files: Sequence[bytes]) -> None:
@@ -259,16 +257,19 @@ def check_given(model: Model, prompt: WorkPrompt) -> None:
     given = by_kind(prompt.files)
     from_file = MADE_FROM.get(prompt.kind)
     can = {FROM[from_file], WITHOUT_PROMPT} if from_file else {*model.can}
+    instead = [kind for kind, name in OR_FROM.items() if name in can]
+    if prompt.text and any(given[kind] for kind in instead):
+        raise EngineError(text("files.one_of_both", model=model.name), Part.PROMPT, Part.INPUT)
     for kind in MATERIAL:
         files = given[kind]
         if FROM[kind] in can and not files:
             raise EngineError(text("files.input_needed", model=model.name, kind=kind), Part.INPUT)
-        if files and not {FROM[kind], OWN[kind]} & can:
+        if files and not {FROM[kind], OWN[kind], ALSO_FROM[kind], OR_FROM.get(kind)} & can:
             said = text("files.input_unused", model=model.name, kind=kind, needs=FROM[kind])
             raise EngineError(said, Part.INPUT, Part.MODELS)
     if prompt.text and WITHOUT_PROMPT in can:
         raise EngineError(text("files.prompt_unused", model=model.name), Part.PROMPT)
-    if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & can:
+    if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & can and not any(given[one] for one in instead):
         raise EngineError(text("files.prompt_needed", model=model.name), Part.PROMPT)
 
 
@@ -279,10 +280,15 @@ def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -
         endpoint = where.endpoint
         check_given(model, prompt)
         check_forms(endpoint, prompt.files)
-        sent = json.dumps(prompt.texts, ensure_ascii=False).encode()
-        costs.allow(model.price, sent, limit, caller, bounded=not prompt.files)
         begin = provider_of(endpoint).make
         work = ask_one(endpoint, lambda one: begin(one, model.name, prompt, caller.stop), caller.stop)
+        price = model.price
+        if work.most is None:
+            sent = json.dumps(prompt.texts, ensure_ascii=False).encode()
+            costs.allow(price, sent, limit, caller, bounded=not prompt.files)
+        else:
+            costs.allow_whole(work.most, limit, caller)
+            price = price if work.most else FREE
         with ready(where, model.name, prompt.kind, caller):
             # One that was stopped or broke off may cost too, unlike one that the service did not take.
             billed, cost = True, None
@@ -291,10 +297,11 @@ def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -
                 cost = made.cost
             except EngineError as error:
                 billed = isinstance(error, CutError)
+                cost = error.cost if isinstance(error, CutError) else None
                 raise
             finally:
                 if billed:
-                    costs.report(model.price, cost, caller)
+                    costs.report(price, cost, caller)
             return made
 
 
@@ -309,6 +316,10 @@ def finish(endpoint: Endpoint, work: Work, caller: Caller) -> Made:
                 told = now
                 caller.tell(text("job.runs", minutes=round((now - begun) / 60)))
     except BaseException as error:
+        if work.left:
+            if said := work.left():
+                caller.tell(said)
+            raise
         if not isinstance(error, EngineError):
             caller.tell(text("job.stopping", provider=endpoint.provider))
         call_off(endpoint, work.cancel, CANCEL_SECONDS, caller)

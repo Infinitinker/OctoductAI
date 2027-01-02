@@ -1,14 +1,18 @@
-"""sound: a WAV as an engine sends it while it makes it, with no length in it yet."""
+"""sound: a WAV as an engine sends it while it makes it, and how long a recording takes."""
 
 import struct
+from decimal import Decimal
 
 import pytest
 
-from octoductai.asking.sound import with_its_length
+from octoductai.asking.sound import as_wav, seconds_of, with_its_length
 
 FORM = b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, 24000, 48000, 2, 16)
 # A part of an odd length, and the byte that makes it even.
 NOTE = b"LIST" + struct.pack("<I", 3) + b"abc\0"
+# After the name and the header of the first part: ten bytes, then the rate, 8 other bits and the length.
+FLAC = b"fLaC\0\0\0\x22" + bytes(10) + (44100 << 44 | 88200).to_bytes(8, "big") + bytes(16)
+UNTOLD = b"fLaC\0\0\0\x22" + bytes(10) + (44100 << 44).to_bytes(8, "big") + bytes(16)
 
 
 def wav(before: bytes, sound: bytes, length: int, whole: int) -> bytes:
@@ -34,3 +38,17 @@ def test_a_whole_one_stays_as_it_is() -> None:
 def test_what_has_no_sound_in_it_is_refused(sent: bytes) -> None:
     with pytest.raises(ValueError):  # noqa: PT011 - the one error of an answer in another form
         with_its_length(sent)
+
+
+@pytest.mark.parametrize(
+    ("recording", "seconds"),
+    [
+        (FLAC, Decimal(2)),
+        (UNTOLD, None),
+        (as_wav(bytes(48000), {}), Decimal(1)),
+        (as_wav(bytes(48000), {"content-type": "audio/pcm;rate=8000;channels=2"}), Decimal("1.5")),
+        (b"ID3\x03" + bytes(60), None),
+    ],
+)
+def test_a_recording_that_tells_its_length(recording: bytes, seconds: Decimal | None) -> None:
+    assert seconds_of(recording) == seconds

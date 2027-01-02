@@ -5,14 +5,13 @@ import re
 import secrets
 from collections.abc import Collection, Generator, Sequence
 from dataclasses import replace
-from math import isfinite
 from threading import Event
-from typing import Any
 
 from octoductai.asking import client, sound
 from octoductai.asking.embeddings import embeddings
-from octoductai.contract.answers import End, Made, Model, State
-from octoductai.contract.decisions import Question, Verdict, as_sent
+from octoductai.asking.ranking import ranking
+from octoductai.contract.answers import End, Model, State
+from octoductai.contract.decisions import Decisions, Question, asked
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.model_settings import SEED, Form, Setting, taken
@@ -37,7 +36,6 @@ from octoductai.providers.llamacpp.serving import Order, look, program_of, room_
 from octoductai.texts import text
 
 VERSION = re.compile(r"version: (\S+)")
-RANKING_PATH = "/v1/rerank"
 # What a transcript takes: the language that is spoken, and what to do in place of only writing it down.
 OF_TRANSCRIPT = (Setting("language", Form.TEXT), Setting("prompt", Form.TEXT))
 # The forms that it reads by itself. For a picture in WebP it needs the programs that read videos.
@@ -104,33 +102,16 @@ def answer(
 
 def decide(
     endpoint: Endpoint, name: str, about: str, questions: Sequence[Question], stop: Event
-) -> list[Verdict]:
-    given = len(json.dumps([about, *map(as_sent, questions)], ensure_ascii=False).encode())
+) -> Decisions:
+    given = len(json.dumps(asked(about, questions), ensure_ascii=False).encode())
     with served(endpoint, Order(name, model_of(endpoint, name), DECISION, given), stop) as here:
         return client.decide(here, name, about, questions, stop, same=only_one)
-
-
-def scores_of(told: dict[str, Any], count: int) -> list[float]:
-    """The score of each text, in the order they were given."""
-    found = {int(one["index"]): float(one["relevance_score"]) for one in told["results"]}
-    if found.keys() != set(range(count)) or not all(map(isfinite, found.values())):
-        raise ValueError
-    return [found[place] for place in range(count)]
-
-
-def ranking(prompt: WorkPrompt) -> Work:
-    def rank(endpoint: Endpoint, stop: Event) -> Made:
-        body = {"query": prompt.text, "documents": [*prompt.more]}
-        scores = scores_of(client.post(endpoint, RANKING_PATH, stop, body), len(prompt.more))
-        return Made(numbers=[[score] for score in scores])
-
-    return client.one_request(rank)
 
 
 def work_of(name: str, prompt: WorkPrompt, values: Options) -> Work:
     """The job as the program takes it once it runs."""
     if prompt.kind == RANKING:
-        return ranking(prompt)
+        return ranking(prompt, {})
     if prompt.kind == EMBEDDING:
         return embeddings(name, prompt, {}, same=only_one)
     if prompt.kind == TRANSCRIPT:

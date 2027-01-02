@@ -8,14 +8,16 @@ said about an error.
 
 import os
 import socket
-from collections.abc import Callable, Generator, Iterator, Sequence
-from contextlib import contextmanager, suppress
+from base64 import b64decode
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager, suppress
+from decimal import Decimal
 from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, cast
 
 from octoductai.asking.http import AGENT, http_problem, not_running, unknown_answer
 from octoductai.contract.answers import End, Made, dollars
-from octoductai.contract.decisions import Question, Verdict, as_sent, verdict
+from octoductai.contract.decisions import Decisions, Question, asked, verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError
 from octoductai.contract.model_settings import SEED, Form, Setting
@@ -40,6 +42,8 @@ SETTINGS = (
     Setting("presence_penalty", Form.NUMBER, least=-2, most=2),
     Setting(SEED, Form.WHOLE, least=0, most=2**31 - 1),
 )
+# What stands in the place of an answer that the model declines to give.
+REFUSAL = "refusal"
 # What a request needs to be read. The package adds what it runs on, and headers from variables.
 HEADERS = {"accept", "accept-encoding", "connection", "content-length", "content-type", "host"}
 
@@ -136,7 +140,7 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
     return EngineError(said, code=error.status_code if isinstance(error, APIStatusError) else None)
 
 
-def answer(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
+def pieces(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
     endpoint: Endpoint,
     model: str,
     messages: Messages,
@@ -144,8 +148,8 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     stop: Event,
     *,
     same: SameModel = same_model,
-) -> Generator[str | End]:
-    """The answer in pieces, as they arrive, and then how it ended.
+) -> Generator[str | bytes | End]:
+    """The answer in pieces, as they arrive, those of a sound as bytes, and then how it ended.
 
     One of another model than asked for, which Unsloth Desktop would give, is refused before its first piece.
     """
@@ -172,6 +176,10 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
                         raise EngineError(text("engine.not_loaded", model=model))
                     if choice.delta and choice.delta.content:
                         yield choice.delta.content
+                    if choice.delta and (heard := choice.delta.audio):
+                        # Each piece is encoded by itself.
+                        yield b64decode(heard.data or "")
+                        yield heard.transcript or ""
                     end = choice.finish_reason or end
     except APIError as error:
         raise CutError(text("job.cut")) if begun else problem(endpoint, error) from None
@@ -180,6 +188,27 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     if end not in {"stop", "length"}:
         raise CutError(text("job.cut"))
     yield End(limited=end == "length", cost=cost)
+
+
+def answer(  # noqa: PLR0913 - as in `pieces`
+    endpoint: Endpoint,
+    model: str,
+    messages: Messages,
+    options: Options,
+    stop: Event,
+    *,
+    same: SameModel = same_model,
+) -> Generator[str | End]:
+    """The answer in words alone."""
+    with closing(pieces(endpoint, model, messages, options, stop, same=same)) as found:
+        yield from (piece for piece in found if not isinstance(piece, bytes))
+
+
+def cost_in(told: dict[str, Any]) -> Decimal | None:
+    """What the job cost, if its answer tells that."""
+    with suppress(ArithmeticError, LookupError, TypeError, ValueError):
+        return dollars(told["usage"]["cost"])
+    return None
 
 
 def post(  # noqa: PLR0913 - what goes out, and what comes back
@@ -191,7 +220,7 @@ def post(  # noqa: PLR0913 - what goes out, and what comes back
     *,
     gives: type = object,
 ) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
-    """What one request gives, however long it takes: JSON, or with `bytes` a file.
+    """What one request gives, however long it takes: JSON, or a class of the package.
 
     With a file to send it is a form, and the body its fields.
     """
@@ -212,6 +241,16 @@ def post(  # noqa: PLR0913 - what goes out, and what comes back
         raise unknown_answer(endpoint) from None
 
 
+def post_for_file(
+    endpoint: Endpoint, path: str, stop: Event, body: object
+) -> tuple[bytes, Mapping[str, str]]:
+    """The file that one request gives, and what its headers say of it."""
+    from openai import HttpxBinaryResponseContent  # noqa: PLC0415 - as in `connect`
+
+    told = post(endpoint, path, stop, body, gives=HttpxBinaryResponseContent)
+    return told.content, told.response.headers
+
+
 def one_request(ask: Callable[[Endpoint, Event], Made]) -> Work:
     """A job that is done when its one request is answered, and ends when that is hung up."""
     made: list[Made] = []
@@ -229,14 +268,14 @@ def decide(  # noqa: PLR0913 - as in `answer`
     stop: Event,
     *,
     same: SameModel = same_model,
-) -> list[Verdict]:
-    """The model's answers, in the order of the questions."""
-    body = {
-        "model": model,
-        "state": about,
-        "questions": {question.name: as_sent(question) for question in questions},
-    }
+    others: Options | None = None,
+) -> Decisions:
+    """The model's answers, in the order of the questions; `others` goes with the request beside them."""
+    body = {"model": model, **asked(about, questions), **(others or {})}
     told = post(endpoint, "/v1/systemone", stop, body)
     if endpoint.here and not same(model, told["model"]):
         raise EngineError(text("engine.not_loaded", model=model))
-    return [verdict(question, told["answers"][question.name]) for question in questions]
+    answers = [told["answers"][question.name] for question in questions]
+    if any(one.get("type") == REFUSAL for one in answers):
+        raise CutError(text("job.refused"), cost=cost_in(told))
+    return Decisions([*map(verdict, questions, answers)], cost_in(told))

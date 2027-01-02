@@ -11,7 +11,7 @@ from octoductai.asking import client, sound
 from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import FREE, Cards, End, Model, State
-from octoductai.contract.decisions import Question, Verdict
+from octoductai.contract.decisions import Decisions, Question
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
 from octoductai.contract.model_settings import Form, Setting, taken
@@ -142,7 +142,7 @@ def answer(
 
 def decide(
     endpoint: Endpoint, model: str, about: str, questions: Sequence[Question], stop: Event
-) -> list[Verdict]:
+) -> Decisions:
     with passing_on(endpoint):
         return client.decide(endpoint, model, about, questions, stop, same=same_model)
 

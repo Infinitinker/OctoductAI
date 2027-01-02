@@ -73,6 +73,6 @@ def test_every_module_finds_the_packages_it_needs(programs: Path, tmp_path: Path
     )
     installed = Path(run(programs, tmp_path, "python", "-c", code))
     assert installed.is_relative_to(programs.parent)
-    for name in ("comfy-cli.txt", "prompts.json"):
-        file = Path("providers", "comfyui", name)
+    for name in ("comfyui/comfy-cli.txt", "comfyui/prompts.json", "openrouter/models.json"):
+        file = Path("providers", name)
         assert (installed / file).read_bytes() == (SOURCE / file).read_bytes()

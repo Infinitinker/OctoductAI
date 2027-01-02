@@ -27,15 +27,15 @@ It is at its beginning: a way in for AI agents comes next.
 - **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, sounds, videos or PDFs, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, make embeddings, or rank texts. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with a picture, a recording, a video or a PDF if the model reads such files, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
-- **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
-- **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
-- **Reads aloud.** `speech` has Unsloth Desktop, Ollama or llama.cpp read a text in one of the voices that the model has of its own.
-- **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
-- **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
+- **Makes images.** `image` has ComfyUI or OpenRouter make a picture from your words, or change one you give it. A new image model of either works here at once.
+- **Makes music and sounds.** `audio` has ComfyUI or OpenRouter make a song, a piece of music or a sound from your words.
+- **Reads aloud.** `speech` has Unsloth Desktop, Ollama, llama.cpp or OpenRouter read a text in one of the voices that the model has of its own.
+- **Makes videos.** `video` has ComfyUI or OpenRouter make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
+- **Makes 3D objects.** `3d` has ComfyUI or OpenRouter make a 3D object from a picture or your words, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
-- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop, Ollama or llama.cpp.
+- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop, Ollama, llama.cpp or OpenRouter.
 - **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
-- **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model that you have on the disk.
+- **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model on your disk or at OpenRouter.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else, or a model that runs there, is used only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
@@ -47,7 +47,7 @@ It is at its beginning: a way in for AI agents comes next.
 | [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp), on your computer | `llamacpp` | `text`, `decision`, `speech`, `transcript`, `embedding`, `ranking` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text`, `embedding` |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`, `ranking` |
 
 ## Getting started
 
@@ -159,6 +159,8 @@ A score is a place on the scale of your levels, of which there can be 2 to 10; t
 }
 ```
 
+A decision takes `--max-cost`, as `text` does.
+
 ### Image
 
 ```text
@@ -167,7 +169,14 @@ octoductai image "a tiny folded origami paper boat" --size 1280x720 --seed 7 --o
 octoductai image "make the boat red" --model comfyui:image_qwen_image_edit_2511 --input boat.png
 ```
 
-The models are the templates of ComfyUI’s own gallery that make an image, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. `models` says beside each what it needs: `from-a-picture` means `--input`, and `without-a-prompt` that it takes no words, such as one that only enlarges a picture:
+`models` says beside each model what it works from, here and for the other commands that take `--input`:
+
+- `from-a-picture`, `from-a-video` or `from-a-sound`: it needs such a file.
+- `also-from-a-picture`, and the same for a video or a sound: it takes one beside the prompt, and works without it too.
+- `or-from-a-picture`: it takes a picture in place of the prompt.
+- `without-a-prompt`: it takes no words, such as one that only enlarges a picture.
+
+**In ComfyUI** the models are the templates of its own gallery that make an image, once their model files are on your disk. To get another one, open its template in ComfyUI and let ComfyUI download what it lacks. One without a prompt runs like this:
 
 ```text
 octoductai image --model comfyui:utility_seedvr2_3b_int8_upscale_image --input boat.png
@@ -175,7 +184,9 @@ octoductai image --model comfyui:utility_seedvr2_3b_int8_upscale_image --input b
 
 The workflows that you saved in ComfyUI are models too, such as `"comfyui:workflows/my boat"`. One runs as you saved it, with its own prompt and pictures, unless you give others. Only what its image comes from runs. When it also has a model describe the image, that text is printed after the path.
 
-The command prints the path of the new PNG file. A file that is there is never written over. Before it begins, it checks that an image can be written to the folder.
+**At OpenRouter** most models take a picture to change beside the prompt: see [Models at OpenRouter](#models-at-openrouter).
+
+The command prints the path of the new PNG file. A file that is there is never written over. A model that gives another form gets the ending of that form, such as `.jpg`, and the command says so; this holds for every command that makes files. Before it begins, it checks that an image can be written to the folder.
 
 | Option | What it does |
 |---|---|
@@ -193,9 +204,9 @@ octoductai audio "gentle rain on a tin roof" --model comfyui:audio_stable_audio_
 octoductai audio "slow folk, warm female vocal, acoustic guitar" --model comfyui:audio_yue2_text2music --set lyrics=- < song.txt
 ```
 
-The models are found as for an [image](#image). The prompt says how it should sound. The words of a song are a setting of its model, here read from a file; without them you get those of the template’s example. So is the length. Each model has its own names for these, and `models` lists them: see [Settings of a model](#settings-of-a-model).
+In ComfyUI the models are found as for an [image](#image), and those at OpenRouter make songs or sounds: see [Models at OpenRouter](#models-at-openrouter). The prompt says how it should sound. The words of a song are a setting of its model, here read from a file; without them you get those of the template’s example. So is the length. Each model has its own names for these, and `models` lists them: see [Settings of a model](#settings-of-a-model).
 
-The command prints the path of the new FLAC file. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does.
+The command prints the path of the new FLAC file. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A song at OpenRouter comes as MP3, with its words printed after the path.
 
 ### Speech
 
@@ -214,6 +225,8 @@ The command prints the path of the new WAV file. It takes `--output`, `--set` an
 
 **In llama.cpp** the models are those for speech of which both files are on the disk, such as [Kokoro](https://huggingface.co/ggml-org/Kokoro-82M-GGUF), or [Reverb TTS](https://huggingface.co/ggml-org/Reverb-TTS-GGUF), which has a Polish voice too: see [Models in llama.cpp](#models-in-llamacpp). `voice` lists the voices that the model has. Where there is `lang`, give it the language of the text. `seed` makes the same speech again, and is told after each.
 
+**At OpenRouter** the voices are listed for each model, and some follow `instructions` too: see [Models at OpenRouter](#models-at-openrouter).
+
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
 
 ### Video
@@ -225,9 +238,9 @@ octoductai video "paint the boat red" --model comfyui:video_bernini_r_video_edit
 octoductai video --model comfyui:utility_relayvsr_video_x2_upscale --input boat.mp4
 ```
 
-The models are found as for an [image](#image), and `models` says what each works from: `from-a-picture`, `from-a-video` or `from-a-sound`. Give each with `--input`, in any order; of two pictures, the video begins with the first one. Say plainly what is to be seen: the models take words literally.
+The models are found as for an [image](#image), and `models` says in the same words what each works from. Give each file with `--input`, in any order; of two pictures, the video begins with the first one. Those at OpenRouter are in [Models at OpenRouter](#models-at-openrouter). Say plainly what is to be seen: the models take words literally.
 
-A video takes minutes, and a long or a large one many. While it is made, the command says every two minutes that the job still runs. Ctrl+C stops it, once ComfyUI is through with the step that it is at: that can take a minute. The length is a setting of the model, and so is the quicker way that some models have, here `enable_turbo_mode`: see [Settings of a model](#settings-of-a-model). A model that edits a video has a size of its own, so give it the one of your video.
+A video takes minutes, and a long or a large one many. While it is made, the command says every two minutes that the job still runs. In ComfyUI Ctrl+C stops it, once the step that it is at is done: that can take a minute. OpenRouter cannot stop a video that it has begun. The length is a setting of the model, and so is the quicker way that some models have, here `enable_turbo_mode`: see [Settings of a model](#settings-of-a-model). A model that edits a video has a size of its own, so give it the one of your video.
 
 The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3, M4A or Ogg sound. ComfyUI takes none over 100 MB unless it is started with a higher `--max-upload-size`.
 
@@ -256,6 +269,8 @@ The command prints the text. It takes `--set` and `--max-cost`, as `image` does.
 
 **In llama.cpp** every text model that reads sounds does it too: see [Models in llama.cpp](#models-in-llamacpp). The recording is a WAV, MP3 or FLAC. `language` takes the name or the code of a language. `prompt` is what the model is told to do with the recording, in place of “Transcribe audio to text”.
 
+**At OpenRouter** the recording is a FLAC, WAV, MP3, M4A or Ogg file, and `language` its code, such as `pl`. Some models write down who speaks too. Only a FLAC or a WAV tells how long it is, and so what the job can cost: see [Models at OpenRouter](#models-at-openrouter).
+
 ### Embedding
 
 ```text
@@ -279,9 +294,9 @@ The model reads the question with each text and gives the text a score. Unlike a
 
 The command prints a line for each text, the best first: its score, its place in what you gave, and how it begins. With `--json` the whole texts are there too, in `ranking`, and the scores are not rounded. What a score means depends on the model: with Qwen3-Reranker it goes from 0 to 1. Compare only scores of the same model and the same question. `-` in place of the question or of a text reads it from standard input.
 
-The model is a GGUF file for ranking, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp): see [Models in llama.cpp](#models-in-llamacpp). Some conversions lack the part that gives the score, and those are not listed.
+At OpenRouter too there are models for this: see [Models at OpenRouter](#models-at-openrouter). In llama.cpp the model is a GGUF file for ranking, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp): see [Models in llama.cpp](#models-in-llamacpp). Some conversions lack the part that gives the score, and those are not listed.
 
-The question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
+There the question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
 
 ### Models in llama.cpp
 
@@ -300,6 +315,34 @@ llama.cpp runs models from GGUF files on your disk, without an app that has to b
 OctoductAI finds `llama-server`, the program of llama.cpp, by its name. It starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew: a large one takes a minute. The very first job takes some 15 seconds longer, while the driver of the graphics cards prepares itself. A text model that is too large for the cards runs in part on the processor, and then slowly.
 
 If OctoductAI says that `llama-server` finds no graphics card, your llama.cpp is built for the processor alone: install one that is built for the cards. If it says that `llama-server` is too old, update it: a decision needs build b11253 or later, speech b12238, and a transcript b8784.
+
+### Models at OpenRouter
+
+OpenRouter has models of many companies, for every command here, in the cloud. You need an account and a key, and most models cost money. See what there is, and then try one:
+
+```text
+octoductai models --provider openrouter
+octoductai image "make the kettle blue" --input kettle.png --model openrouter:black-forest-labs/flux-3-image-klein --set resolution=768
+octoductai speech "The boat sails home." --model openrouter:heygen/heygen-voice-1-turbo:free
+octoductai video "steam rises from the kettle" --input kettle.png --model openrouter:tbc/mischief-1
+```
+
+A name that ends in `:free` costs nothing. Before any other job OctoductAI says what it can cost at most. Over $0.10 it needs a higher `--max-cost`, and where the most cannot be known, `--no-cap`. It is counted rather too high than too low:
+
+| Command | How the cost is counted | When only `--no-cap` runs it |
+|---|---|---|
+| `decision` | By the length of the text and the questions. | |
+| `ranking` | By the length of the texts, each with the question. | When the model is paid by the search, such as those of Amazon and some of Cohere. |
+| `speech` | By the length of the text. Models of Google are also paid by the length of the speech, so the longest one counts, up to some $0.33. | When nobody tells how long the speech may get. |
+| `audio` | A song has one price. A sound is paid by the second, and the longest one counts: $0.30 or $0.90. | |
+| `image` | By the image, often by its size and quality too: a smaller `resolution` makes it cheaper, and without one the dearest counts. | When what the model writes or the number of pixels is paid, as at Google, OpenAI and Microsoft. |
+| `video` | By the second, and a shorter one as 5 seconds, since some companies take at least that. | When it works from a video, and for the models of Seedance. |
+| `3d` | One price: $1.40 from words, $1.30 from a picture. | With `face_count` or `enable_pbr`, which cost more. |
+| `transcript` | By the minute, also one that has only begun. | When the recording is no WAV or FLAC, or the model is paid by what it writes. |
+
+- **A video and a 3D object cannot be stopped.** OpenRouter goes on with one that it has begun, and it costs the same when nobody waits for it. Ctrl+C ends only the waiting. OctoductAI then tells you the address at which the result will be, which your key opens.
+- **After the job** OctoductAI says what it did cost. OpenRouter does not tell that of a speech in time; [your account](https://openrouter.ai/activity) shows it.
+- **Not listed** are models that take a video or a sound only by a public address, and those that draw only in lines, as SVG.
 
 ### Settings of a model
 
@@ -370,7 +413,7 @@ The list holds the templates of ComfyUI’s gallery and your own workflows that 
 Nothing in its input and output folders. The files you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it. If you stop a job while ComfyUI loads a large model, or press Ctrl+C twice, the job may end too late for that, and its prompt then stays in the list until ComfyUI ends.
 
 **What does a paid job cost?**
-The app shows the highest cost before the job and the real one after it. What ComfyUI makes costs nothing: it is made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+The app shows the highest cost before the job and the real one after it: how it is counted at OpenRouter is in [Models at OpenRouter](#models-at-openrouter). What ComfyUI makes costs nothing: it is made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.
@@ -379,7 +422,7 @@ Unsloth Desktop looks through the disk for its first list, which can take 10 sec
 For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
 
 **Is anything sent about me?**
-No. OctoductAI talks only to the addresses in your settings, and to pypi.org when you let `setup` install comfy-cli, whose own reports on its use are off. A provider elsewhere gets nothing until you name it with `--provider` or `--model`, and the cloud of Ollama nothing until you name one of its models. Then it gets the question or the job, with your prompt and files, and the key you have for that address.
+No. OctoductAI talks only to the addresses in your settings, to pypi.org when you let `setup` install comfy-cli, whose own reports on its use are off, and, for a 3D object of OpenRouter, to the storage at Google that OpenRouter names, which does not get your key. A provider elsewhere gets nothing until you name it with `--provider` or `--model`, and the cloud of Ollama nothing until you name one of its models. Then it gets the question or the job, with your prompt and files, and the key you have for that address.
 
 **How do I update or remove it?**
 `uv tool upgrade octoductai` installs the newest version, and `uv tool uninstall octoductai` removes the app. Your settings and comfy-cli stay both times. To remove them too, delete these folders:

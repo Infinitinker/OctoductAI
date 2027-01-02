@@ -10,7 +10,7 @@ from stand_in_engine import CLOUD_KEY
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import FREE, Model, Price, State
 from octoductai.contract.endpoint import Endpoint
-from octoductai.providers.openrouter import limits, price
+from octoductai.providers.openrouter.prices import limits, price
 
 
 @pytest.mark.usefixtures("openrouter")

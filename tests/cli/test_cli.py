@@ -100,8 +100,9 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
         "openrouter:maker/vectors      embedding",
     ]
     assert said.err == "octoductai: asking cloud.example: the question leaves this computer\n"
-    paths = ("/v1/models", "/v1/embeddings/models")
-    assert openrouter.asked == [(f"{CLOUD}{path}", f"Bearer {CLOUD_KEY}") for path in paths]
+    paths = [path for path, _ in openrouter.asked]
+    assert {f"{CLOUD}/v1/models", f"{CLOUD}/v1/embeddings/models", f"{CLOUD}/v1/videos/models"} <= {*paths}
+    assert {key for _, key in openrouter.asked} == {f"Bearer {CLOUD_KEY}"}
 
 
 def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(

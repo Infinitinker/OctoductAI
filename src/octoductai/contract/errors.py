@@ -4,6 +4,7 @@ A message says what is wrong and what to do in words that hold for every way in.
 for the part of the job to change, such as an option of the command line, and adds it from `parts`.
 """
 
+from decimal import Decimal
 from enum import Enum, auto
 
 from octoductai.contract.endpoint import Endpoint
@@ -55,6 +56,11 @@ class NotRunningError(EngineError):
 
 class CutError(EngineError):
     """The answer broke off or has nothing in it, so it may have cost money all the same."""
+
+    def __init__(self, message: str, *parts: Part, cost: Decimal | None = None) -> None:
+        super().__init__(message, *parts)
+        self.cost = cost
+        """In dollars, if that was told."""
 
 
 class JobError(ToldError):

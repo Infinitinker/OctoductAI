@@ -22,6 +22,14 @@ AGENT = "client"
 LONGEST_SECONDS = 120
 
 
+class MovedError(EngineError):
+    """The answer is at another address, which the engine names."""
+
+    def __init__(self, endpoint: Endpoint, code: int, address: str) -> None:
+        super().__init__(http_problem(endpoint, code), code=code)
+        self.address = address
+
+
 class NoRedirects(urllib.request.HTTPRedirectHandler):
     """Another address is another endpoint: a redirect would take the key there."""
 
@@ -69,6 +77,8 @@ def fetch(
             content: bytes = answer.read()
     except urllib.error.HTTPError as error:
         error.close()
+        if address := error.headers.get("Location"):
+            raise MovedError(endpoint, error.code, address) from None
         raise EngineError(http_problem(endpoint, error.code), code=error.code) from None
     except TimeoutError:
         if seconds is None:

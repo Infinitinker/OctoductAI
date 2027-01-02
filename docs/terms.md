@@ -45,6 +45,7 @@ The concepts of this project alone. A shared term means something else here only
 |---|---|---|
 | provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `llamacpp`, `comfyui`, `openrouter`. | backend, vendor |
 | endpoint | One address of a provider, with its key, or the program of an engine that the app starts itself. Its number is its place in the settings, from 1. | server, host, instance |
+| host | At OpenRouter, one of the companies that run the same model, each at a price of its own. | provider (as OpenRouter calls it) |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
 | kind | What a job gives: a text, a decision, an image, audio, speech, a video, a 3D object, a transcript, an embedding or a ranking. Each has a command of its name: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`, `ranking`. | service, task, capability |
 | service | What a company or an app offers as a whole, as in “AI service”. Only in the texts for users; otherwise it is a provider. | |

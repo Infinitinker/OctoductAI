@@ -118,6 +118,9 @@ OPENROUTER: dict[str, object] = {
     "/api/v1/embeddings/models": {
         "data": [{"id": "maker/vectors", "pricing": {"prompt": "0.00001", "completion": "0"}}]
     },
+    "/api/v1/rerank/models": {"data": []},
+    "/api/v1/images/models": {"data": []},
+    "/api/v1/videos/models": {"data": []},
 }
 
 

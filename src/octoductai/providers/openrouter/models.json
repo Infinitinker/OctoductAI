@@ -1,0 +1,8 @@
+{
+  "longest-sound-seconds": {
+    "bytedance-seed/seed-audio-1-0": 120,
+    "bytedance-seed/seed-audio-1-5": 360
+  },
+  "takes-video-data": ["google/gemini-omni-1.1-flash", "google/gemini-omni-1.2-flash"],
+  "takes-sound-data": ["heygen/heygen-avatar-6", "heygen/heygen-avatar-6-turbo", "heygen/heygen-video-1"]
+}

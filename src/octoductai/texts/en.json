@@ -189,6 +189,7 @@
     "not_taken": "did not take the job. What it was given may be too long for the model, or something that it does not read",
     "no_credit": "has too little credit left on your account for this job. Add some there, or name another model",
     "no_host": "cannot run the model now: it is gone, down, or dearer than its list says. Try again later, or name another one",
+    "refused": "declined to answer, so there is no decision. Put the question in other words, or name another model",
     "busy": "is too busy to take the job now. Try again in a while, or name another model",
     "failed": "could not do the job. Try again, or name another model",
     "stopping": "stopping the job. {provider} may have to finish the step that it is at",
@@ -196,6 +197,7 @@
     "cut": "broke off in the middle of the answer. Try again",
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model",
+    "no_sound": "gave an answer without any sound. Word the prompt in another way, or name another model",
     "nothing_said": "nothing that is said was found in the recording"
   },
   "ollama": {
@@ -203,6 +205,13 @@
     "cloud_refused": "may not use its cloud, where this model runs. Turn the cloud on in the app, if it is off there, or look at your account at ollama.com",
     "long_speech": "reads no text aloud that is longer than {most} characters. Give it in parts",
     "cloud_limit": "has used up what your account may use of its cloud now, or the cloud is too busy. Your account at ollama.com shows which. Try again later, or name a model on this computer"
+  },
+  "openrouter": {
+    "goes_on": "OpenRouter cannot stop a job that it has begun. It goes on, and costs what it would have cost. What it makes will be at {address}, which your key opens, and your account shows the cost: https://openrouter.ai/activity",
+    "may_go_on": "OpenRouter did not say whether it took the job. If it did, the job goes on and costs what it would have cost. Your account shows that: https://openrouter.ai/activity",
+    "ended": "ended the job without a result, and takes nothing for it. Change what the model was given, or name another model",
+    "no_word": "no longer tells how far the job is",
+    "other_host": "keeps what the job made at an address that its documentation does not name, so it was not fetched: {host}"
   },
   "llamacpp": {
     "missing": "needs `llama-server`, the program of llama.cpp, which was not found. Install llama.cpp, or name its program in `{setting}`",
@@ -231,6 +240,9 @@
   "files": {
     "input_needed": "works from a file of this kind with the model `{model}`: {kind}. Give it one",
     "input_unused": "takes no file of this kind for the model `{model}`: {kind}. Leave it out, or name a model that the list shows with `{needs}`",
+    "one_of_both": "works from a prompt or from a file with the model `{model}`, and not from both. Leave one out",
+    "too_many": "takes fewer files of this kind for the model `{model}`: {kind}. The most it takes: {most}",
+    "other_form": "this model gives no `{usual}`, so the file ends with `{suffix}`, as its form does",
     "prompt_needed": "needs a prompt for the model `{model}`. Give it one",
     "prompt_unused": "takes no prompt for the model `{model}`. Leave the prompt out",
     "no_room": "no file can be written to the folder `{path}`: {reason}. Choose another one with `--output`, or make room there",

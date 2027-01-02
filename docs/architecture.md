@@ -16,7 +16,7 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
-| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, `embeddings` for what every engine does alike with those, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text, and for a job that is one request, through the `openai` package, `embeddings`, `ranking` and `sound` for what the engines do alike with those, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `environments` | The helpers: each installed in a Python environment of its own. |
 | `programs` | A separate program, run with none of the user’s keys and in an empty folder, and ended with the app. That folder is its home as well, but for `llama-server`, which has the user’s home and a key made for the job ([below](#a-ranking-in-llamacpp)). |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `model_settings` what a model lets the user set, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
@@ -27,7 +27,7 @@ The command line is the only way in today. An MCP server and the local API come 
 How the folders are organized:
 
 - **A folder answers one question,** such as which providers there are. What is a single small module has no folder.
-- **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui` and `unsloth` did.
+- **A provider is a single module** while it is small, and becomes a folder of the same name when it needs several files, as `comfyui`, `unsloth` and `openrouter` did.
 - **A module’s name does not repeat its folder’s.** What belongs to the folder as a whole is in its `__init__.py`.
 - **`tests/` mirrors the folders:** `tests/providers/test_ollama.py` tests `providers/ollama.py`, and `tests/tools/` the scripts of `tools/`. `test_jobs.py` tests `asking/client.py` too, through the commands, and `cli/test_image.py` most of `filling.py` and `running.py` in `providers/comfyui/`. The end-to-end tests are in `tests/e2e/`.
 - **`tools/`** holds the license check, the drawing of the icon and the pins.
@@ -52,7 +52,7 @@ Its module in `providers/` ends with one `Provider`, which names it and says wha
 - its two settings in `.env.example`, which are others for an engine that the app starts itself (`started`);
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped, which is an error when the job may go on. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. 
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped, which is an error when the job may go on. `most` is the highest cost of a job that the price of its model alone does not tell, and `left` what the user has to know of a job that nothing can stop. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. 
 
 A new kind itself is:
 
@@ -164,6 +164,16 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **A transcript** is made from one sound and no prompt with every model, which the kind itself says (`MADE_FROM`), so no model has to.
 - **Ollama** tells the voices of a model in `/api/show`, also while it is not loaded. It writes a transcript with any model that answers with text and reads sounds.
 
+### Jobs at OpenRouter
+
+`providers/openrouter` has the routes of each kind: `listed` reads what the lists say of a model, `prices` what it takes, `sound`, `images`, `videos` and `shapes` order the jobs, and `background` waits for those that OpenRouter does without a connection. What a model takes and lets the user set comes from its entry in the list. What no list tells is data, in `models.json`: the longest sound that a model makes, and which models take a video or a sound that is sent, where the others want a public address.
+
+- **A video and a 3D object** are ordered, and then asked about every 5 seconds. No route stops or lists them. So whatever ends the wait, `left` tells the address of the result, or, when the order had no answer, that the job may go on. A question without an answer does not end the wait, since the job is paid: only two minutes of them do.
+- **A 3D object** comes as a redirect. It is followed only to `storage.googleapis.com`, in a folder whose name begins with `openrouter-generated-media-`, or to the address of the service itself, and without the key. The routes are an alpha: when their list is not there, the other kinds still are.
+- **A song** comes from a chat, in pieces that are each encoded by themselves. A model for songs is one with a price for the request alone, since one that is paid by the token speaks and makes no songs.
+- **Speech** comes as bare samples from a model that gives no WAV, and is made into one by what the answer says of its rate.
+- **A decision** that the model declines costs money too, which is told.
+
 ### Embeddings
 
 - **One request** holds all the texts of a job. The result has one list of numbers for each, all of the same length, or it is no answer.
@@ -231,8 +241,25 @@ OpenRouter lists what its models cost, and the app takes the highest price of ea
 
 - A job that could cost more than `--max-cost`, $0.10 unless given, is refused.
 - The request tells OpenRouter the highest prices, so a dearer host is never used, and a free model never runs on one that takes money.
+- The routes for images, videos, speech and transcripts take no highest price. There the request names the hosts that it may go to, which are those whose prices were read, and the bound is that of the dearest of them.
 - A price nobody knows beforehand runs only with `--no-cap`: that of a router, of a model in Ollama’s cloud by either way, of a file that a paid model reads, and one of a kind the app does not know, such as for pictures that a model makes.
 - The cost told after the job is the one in the answer. An answer that broke off may have cost something too, and the app says so.
+
+How each kind is counted at OpenRouter:
+
+| Kind | The bound | Not known |
+|---|---|---|
+| decision | the bytes of the text and the questions | |
+| ranking | the bytes of the question with each text, and 200 tokens around each pair | by the search, which each host may count in its own way |
+| embedding | the bytes of the texts | |
+| speech | the bytes of the text and the instructions, and the most tokens that the host writes | a price for what is made, with no longest one told |
+| audio | the price of a song, or the longest sound that the model makes | |
+| image | the dearest price that what was chosen leaves open, and each picture given | by the token or the megapixel |
+| video | the dearest price by the second that what was chosen leaves open, for 5 seconds at least, and each picture given; for one that speaks a recording, as long as that | by the token, and from a video |
+| 3d | the price of a request, with or without a picture | with a setting, each of which costs more |
+| transcript | whole minutes, each begun one in full | by what is written, and a recording in a form whose beginning does not tell its length |
+
+The 5 seconds of a video are there because OpenRouter’s documentation warns that a host may bill a short one as longer, and no list says which. A host that lists its price by the hour instead of the second, as Azure does for transcripts, gets a bound that is far too high, never one too low.
 
 What the bound does not hold: a model that searches the web by itself takes a price for each search.
 
@@ -245,13 +272,15 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest; what else the loaded one reads is in `/api/inference/status`. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
 | `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. See [llama.cpp](#llamacpp) for what each can do. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
-| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text, and in `input_modalities` what each reads. `/v1/embeddings/models` |
+| `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text, and in `input_modalities` what each reads; the same with `output_modalities` for decisions, audio, speech and transcripts. `/v1/embeddings/models`, `/v1/rerank/models`, `/v1/images/models`, `/v1/videos/models` and `/alpha/3d/models`. Those that end in `:batch`, and those that draw only SVG, are left out. |
 
 What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
 - Ollama’s documentation names WAV alone for a sound, and no video or PDF. It has the capability `speech` since version 0.40.9, so an older one lists no such model.
 - OpenRouter gives a PDF to a model that does not read one as a text, by a reader that costs money unless the request names the free one. So the request always names who reads it.
+- OpenRouter tells what a speech did cost only at `/v1/generation`, some 15 seconds after it, so the app does not wait for that.
+- OpenRouter refuses a job whose highest cost is more than what is left on the account, with 402.
 - Unsloth Desktop leaves a PDF out of the message to a model here without a word, so none is sent.
 - Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.
 - Unsloth Desktop answers a request for a text that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.

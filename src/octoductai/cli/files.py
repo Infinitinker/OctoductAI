@@ -8,10 +8,13 @@ from pathlib import Path
 from tempfile import TemporaryFile
 
 from octoductai.contract.errors import JobError, WrongInputError
+from octoductai.contract.prompts import MATERIAL, form_of
 from octoductai.texts import text
 
 # More than an image, a long piece of music or half a minute of a large video takes.
 ROOM_BYTES = 128 * 1024**2
+# The endings that are not the names of their forms.
+ENDINGS = {"jpeg": ".jpg"}
 
 
 def file_path(given: Path | None, suffix: str) -> Path:
@@ -63,5 +66,11 @@ def write_new(path: Path, content: bytes) -> Path:
     raise AssertionError
 
 
+def in_its_form(path: Path, content: bytes) -> Path:
+    """The path with the ending of the form that the file has: not every model gives the usual one."""
+    form = next(filter(None, (form_of(content, kind) for kind in MATERIAL)), None)
+    return path.with_suffix(ENDINGS.get(form, f".{form}")) if form else path
+
+
 def write_files(path: Path, contents: Sequence[bytes]) -> list[Path]:
-    return [write_new(path, content) for content in contents]
+    return [write_new(in_its_form(path, content), content) for content in contents]

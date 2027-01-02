@@ -1,13 +1,12 @@
 """The embeddings of a model: for each text the numbers that stand for its meaning, all from one request."""
 
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import suppress
 from math import isfinite
 from threading import Event
 from typing import Any
 
 from octoductai.asking import client
-from octoductai.contract.answers import Made, dollars
+from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.contract.model_settings import taken
@@ -44,9 +43,6 @@ def embeddings(  # noqa: PLR0913 - how the provider gives them
         whole = len(numbers) == len(prompt.texts) and len({len(one) for one in numbers}) == 1
         if not whole or not all(one and all(map(isfinite, one)) for one in numbers):
             raise ValueError
-        cost = None
-        with suppress(ArithmeticError, LookupError, TypeError, ValueError):
-            cost = dollars(told["usage"]["cost"])
-        return Made(numbers=numbers, cost=cost)
+        return Made(numbers=numbers, cost=client.cost_in(told))
 
     return client.one_request(measure)

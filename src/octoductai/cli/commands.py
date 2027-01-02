@@ -164,6 +164,9 @@ def show_files(settings: Settings, args: argparse.Namespace) -> int:
     made = jobs.make(where, prompt, limit_of(args), Caller(log.info))
     try:
         files = write_files(path, made.files)
+        for file in files:
+            if file.suffix != path.suffix.lower():
+                log.info(text("files.other_form", usual=path.suffix.lower(), suffix=file.suffix))
         show(
             reports.files_json(where, files, made) if args.json else readable(reports.file_lines(files, made))
         )

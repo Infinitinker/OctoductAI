@@ -7,12 +7,12 @@ from pathlib import Path
 from textwrap import shorten
 
 from octoductai.contract.answers import End, Made, Model, State
-from octoductai.contract.decisions import Verdict
+from octoductai.contract.decisions import Decisions, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part, ToldError
 from octoductai.contract.model_settings import Form, Setting
 from octoductai.contract.model_settings import described as takes
-from octoductai.jobs import Decisions, Place
+from octoductai.jobs import Place
 from octoductai.texts import text
 
 # How much of a text is shown where it is only named.

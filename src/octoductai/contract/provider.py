@@ -6,12 +6,13 @@ contract and never the name of a provider, so a new one changes nothing else.
 
 from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from operator import eq
 from threading import Event
 from typing import NoReturn
 
 from octoductai.contract.answers import Cards, End, Made, Model, Price, State
-from octoductai.contract.decisions import Question, Verdict
+from octoductai.contract.decisions import Decisions, Question
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.model_settings import Setting
 from octoductai.contract.prompts import FORMS, PDF, PICTURE, SOUND, VIDEO, WorkPrompt
@@ -43,6 +44,10 @@ FROM = {PICTURE: "from-a-picture", VIDEO: "from-a-video", SOUND: "from-a-sound"}
 WITHOUT_PROMPT = "without-a-prompt"
 # A kind that every model makes from one file of this kind alone, so that none has to say it.
 MADE_FROM = {TRANSCRIPT: SOUND}
+# It may be given one beside the prompt, and makes its result without one too.
+ALSO_FROM = {PICTURE: "also-from-a-picture", VIDEO: "also-from-a-video", SOUND: "also-from-a-sound"}
+# It is given one of this kind or a prompt, and never both.
+OR_FROM = {PICTURE: "or-from-a-picture"}
 # It has one of its own, so that none has to be given.
 OWN = {PICTURE: "own-picture", VIDEO: "own-video", SOUND: "own-sound"}
 OWN_PROMPT = "own-prompt"
@@ -90,6 +95,11 @@ class Work:
 
     It raises when the job may go on.
     """
+    most: Decimal | None = None
+    """The most that it may cost in dollars, where the model's price alone does not tell that."""
+    left: Callable[[], str] | None = None
+    """For one that nothing can stop: what the caller has to know of it when nobody waits for it any more,
+    such as how to fetch what it makes. Empty when it is over, or never began."""
 
 
 @dataclass(frozen=True)
@@ -131,7 +141,7 @@ class Provider:
 
     This and the two below get the caller's sign to stop, and end their work in the engine on it.
     """
-    decide: Callable[[Endpoint, str, str, Sequence[Question], Event], list[Verdict]] = not_offered
+    decide: Callable[[Endpoint, str, str, Sequence[Question], Event], Decisions] = not_offered
     """The answers to the questions about a text, from this model and no other."""
     make: Callable[[Endpoint, str, WorkPrompt, Event], Work] = not_offered
     """The job that makes a result of any other kind, checked as far as it can be before it begins."""

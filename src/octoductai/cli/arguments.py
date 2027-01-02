@@ -202,6 +202,7 @@ def add_decision(command: argparse.ArgumentParser) -> None:
     )
     command.add_argument("--option", action="append", default=[], help=text("help.option"))
     command.add_argument("--level", action="append", default=[], help=text("help.level"))
+    add_cost(command)
     add_job(command)
 
 

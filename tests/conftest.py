@@ -12,12 +12,23 @@ import own_memory  # noqa: F401 - loading it is all it takes
 import pytest
 from settings_file import write_settings
 from stand_in_comfyui import ComfyUI, install_comfy_cli
-from stand_in_engine import COMFYUI, NOTHING_RUNS, OLLAMA, OPENROUTER, UNSLOTH, Engine, allow, running_engine
+from stand_in_engine import (
+    CLOUD_KEY,
+    COMFYUI,
+    NOTHING_RUNS,
+    OLLAMA,
+    OPENROUTER,
+    UNSLOTH,
+    Engine,
+    allow,
+    running_engine,
+)
 from stand_in_llama import LlamaServer
 
-from octoductai import folders
+from octoductai import folders, jobs
 from octoductai.logs import log
 from octoductai.providers.llamacpp import serving
+from octoductai.providers.openrouter import background
 
 
 @pytest.fixture(autouse=True)
@@ -133,3 +144,13 @@ def interrupt() -> Iterator[Callable[[Callable[[], bool]], None]]:
     for thread in threads:
         thread.join()
     signal.signal(signal.SIGINT, before)
+
+
+@pytest.fixture
+def cloud(openrouter: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Engine:
+    """OpenRouter with a clock that runs faster, and the files of each job in a folder of their own."""
+    write_settings(OPENROUTER_BASE_URLS="http://cloud.example/api", OPENROUTER_API_KEYS=CLOUD_KEY)
+    monkeypatch.setattr(background, "POLL_SECONDS", 0)
+    monkeypatch.setattr(jobs, "LOOK_SECONDS", 0.01)
+    monkeypatch.chdir(tmp_path)
+    return openrouter

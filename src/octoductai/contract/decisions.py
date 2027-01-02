@@ -3,6 +3,7 @@
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from octoductai.contract.errors import WrongInputError
@@ -51,6 +52,15 @@ class Verdict:
     probabilities: dict[str, float]
 
 
+@dataclass(frozen=True)
+class Decisions:
+    """What a decision model answered, in the order of the questions."""
+
+    verdicts: Sequence[Verdict]
+    cost: Decimal | None = None
+    """In dollars, if that was told."""
+
+
 # From this probability on, the answer is yes.
 YES = 0.5
 
@@ -61,6 +71,11 @@ def as_sent(question: Question) -> dict[str, object]:
     if question.levels is not None:
         return {"type": "score", "instructions": question.wording, "criteria": list(question.levels)}
     return {"type": "noul", "instructions": question.wording}
+
+
+def asked(about: str, questions: Sequence[Question]) -> dict[str, object]:
+    """The text and the questions about it, as every engine takes them."""
+    return {"state": about, "questions": {question.name: as_sent(question) for question in questions}}
 
 
 def number(value: object) -> float:

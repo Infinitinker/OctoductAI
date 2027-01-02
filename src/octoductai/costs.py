@@ -36,6 +36,24 @@ def money(dollars: Decimal) -> str:
     return f"${dollars.quantize(places, ROUND_UP).normalize():f}"
 
 
+def check(highest: Decimal, limit: Limit, *, longer: bool = False) -> None:
+    """Refuse a job over the limit; `longer` is whether a shorter answer would cost less."""
+    if limit.dollars is None or highest <= limit.dollars:
+        return
+    at_most, allowed = money(highest), money(limit.dollars)
+    if longer:
+        said = text("costs.too_much", highest=at_most, limit=allowed)
+        raise JobError(said, Part.DOLLARS, Part.TOKENS)
+    raise JobError(text("costs.too_much_read", highest=at_most, limit=allowed), Part.DOLLARS)
+
+
+def allow_whole(highest: Decimal, limit: Limit, caller: Caller) -> None:
+    """Say what a job with a price of its own may cost, or refuse it. A free one has nothing to say."""
+    if highest:
+        caller.tell(text("costs.before_whole", highest=money(highest)))
+        check(highest, limit)
+
+
 def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, bounded: bool) -> int | None:
     """Say what the job may cost, or refuse it; gives the answer's limit in tokens, None for no limit.
 
@@ -64,12 +82,7 @@ def allow(price: Price | None, prompt: bytes, limit: Limit, caller: Caller, *, b
     else:
         said = text("costs.before_whole", highest=money(highest))
     caller.tell(said)
-    if limit.dollars is not None and highest > limit.dollars:
-        at_most, allowed = money(highest), money(limit.dollars)
-        if price.completion:
-            said = text("costs.too_much", highest=at_most, limit=allowed)
-            raise JobError(said, Part.DOLLARS, Part.TOKENS)
-        raise JobError(text("costs.too_much_read", highest=at_most, limit=allowed), Part.DOLLARS)
+    check(highest, limit, longer=bool(price.completion))
     return tokens
 
 
