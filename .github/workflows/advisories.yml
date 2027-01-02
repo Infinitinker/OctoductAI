@@ -36,8 +36,11 @@ jobs:
       #
       # An advisory with no fix yet is let through with --ignore-vuln <ID>, under a comment that says why and
       # when to look again; never in another way.
+      #
+      # GHSA-rr9w-vmjp-9cg9: a picture made for it can crash a division in Pillow's ImageMath. Pillow only draws
+      # the icon here, which opens no picture and divides none. Look again when a Pillow after 13.0.0 is out.
       - name: Check the pins
-        run: pip-audit --no-deps --disable-pip -r tools/constraints.txt
+        run: pip-audit --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r tools/constraints.txt
       - name: Check the pins of comfy-cli
         if: success() || failure()
         run: pip-audit --no-deps --disable-pip -r src/octoductai/providers/comfyui/comfy-cli.txt

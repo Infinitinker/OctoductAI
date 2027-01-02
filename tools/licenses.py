@@ -8,7 +8,7 @@ repository root: python tools/licenses.py
 from importlib.metadata import Distribution, distributions
 
 ALLOWED = frozenset(
-    {"0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "PSF-2.0"}
+    {"0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MIT-CMU", "MPL-2.0", "PSF-2.0"}
 )
 """The allow list, as SPDX identifiers."""
 

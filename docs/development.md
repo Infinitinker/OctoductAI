@@ -102,6 +102,7 @@ A new package needs a license that `tools/licenses.py` allows, and a reason that
 - `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.
+- `pillow` draws the icon. It is only in the `dev` extra, and nothing in `src` imports it.
 
 `Advisories` checks both lists every Monday and when they change. When it fails, take a version with the fix.
 

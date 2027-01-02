@@ -28,6 +28,8 @@ dev = [
     "hatchling==1.33.0",
     "import-linter>=2",
     "mypy>=2",
+    # Draws the icon (tools/draw_icon.py).
+    "pillow>=13",
     "pytest>=9",
     "ruff>=0.17",
 ]
