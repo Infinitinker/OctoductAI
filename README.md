@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One command for every AI service you use.</b><br>
-  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions, images, audio and video.
+  Runs the AI model you choose, on your own computer or in the cloud, for text, decisions, images, audio, video and 3D.
 </p>
 
 <p align="center">
@@ -24,24 +24,25 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds or videos. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
 - **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
+- **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for the models of ComfyUI, is downloaded by `setup` if you agree.
 
-| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` |
-|---|---|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no | no | no |
-| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | yes | yes | yes | yes | no | no | no |
-| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes | yes | yes |
-| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no | no | no |
+| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` | `3d` |
+|---|---|---|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no | no | no | no |
+| [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | yes | yes | yes | yes | no | no | no | no |
+| [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | yes | yes | no | no | yes | yes | yes | yes |
+| [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | yes | yes | yes | no | no | no | no | no |
 
 ## Getting started
 
@@ -78,6 +79,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
 | `octoductai audio PROMPT` | Makes music or another sound from the prompt. |
 | `octoductai video PROMPT` | Makes a video from the prompt or a picture, or changes one. |
+| `octoductai 3d --input FILE` | Makes a 3D object from the picture, or from a prompt with a model that takes one. |
 
 `status` and `models` take these options:
 
@@ -193,6 +195,16 @@ A video takes minutes, and a long or a large one many. The length is a setting o
 
 The command prints the path of the new MP4 file. It takes `--input`, `--size`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. A file to work from may be a PNG, JPEG or WebP picture, an MP4, MOV, MKV or WebM video, or a FLAC, WAV, MP3 or Ogg sound.
 
+### 3D object
+
+```text
+octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input teapot.png --output teapot.glb
+```
+
+The models are found as for an [image](#image). Most work from one picture of the object, best a whole one on a plain background, and take no prompt; for one that takes words, write the prompt before the options.
+
+The command prints the path of the new GLB file, a form that Blender and game engines open. It takes `--input`, `--seed`, `--output`, `--set` and `--max-cost`, as `image` does.
+
 ### Settings of a model
 
 A model has more that can be set for a job, such as how many steps an image takes. `models` with the name of a model lists it, with what each takes and what it is now:
@@ -245,13 +257,13 @@ The model is loading. It stays loaded after the job, so the next one starts soon
 Run `octoductai setup` and answer yes. The same helps after an update of OctoductAI that brings a newer comfy-cli, and when comfy-cli no longer starts.
 
 **A model I have in ComfyUI is not on the list.**
-The list holds the templates of ComfyUI’s gallery and your own workflows that make an image, a sound or a video. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
+The list holds the templates of ComfyUI’s gallery and your own workflows that make an image, a sound, a video or a 3D object. One is left out when it lacks a file, needs a node you do not have, or has a paid node anywhere in it. A workflow is listed once you save it in ComfyUI.
 
 **What stays in ComfyUI after a job?**
 Nothing in its input and output folders. The files you gave with `--input` and the finished one stay in ComfyUI’s temporary folder until ComfyUI ends or starts again. The prompt is taken out of ComfyUI’s list of past jobs and out of both copies of the file, where ComfyUI writes it. If you stop a job while ComfyUI loads a large model, the job may end too late for that, and its prompt then stays in the list until ComfyUI ends.
 
 **What does a paid job cost?**
-The app shows the highest cost before the job and the real one after it. Images, sounds and videos cost nothing: they are made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
+The app shows the highest cost before the job and the real one after it. What ComfyUI makes costs nothing: it is made on your computer, and ComfyUI’s paid nodes are never run. The limit does not count web searches that a model does by itself: such a model takes a price for each.
 
 **The first `models` takes long.**
 Unsloth Desktop looks through the disk for its first list, which can take 10 seconds or more. After 30 seconds `models` shows what it has from the others; try again a little later.

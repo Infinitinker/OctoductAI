@@ -81,16 +81,21 @@ def before(graph: Graph, ends: list[str]) -> Graph:
     return {number: node for number, node in graph.items() if number in needed}
 
 
+def type_of(graph: Graph, infos: dict[str, Any], link: Link) -> str:
+    """What comes along a link, by what ComfyUI says of the node it comes from; empty when it says nothing."""
+    number, output = link
+    outputs = infos.get(graph[number]["class_type"], {}).get("output", ()) if number in graph else ()
+    return str(outputs[output]) if output < len(outputs) else ""
+
+
 def text_ends(graph: Graph, infos: dict[str, Any]) -> list[str]:
     """The nodes that show a text which a model wrote, and on which nothing else waits."""
     used = {source for node in graph.values() for _, source, _ in links(node)}
     ends = []
     for number, node in graph.items():
         source = node["inputs"].get(TEXTS.get(node["class_type"], ""))
-        if number not in used and is_link(source) and source[0] in graph:
-            outputs = infos.get(graph[source[0]]["class_type"], {}).get("output", ())
-            if source[1] < len(outputs) and outputs[source[1]] == "STRING":
-                ends.append(number)
+        if number not in used and is_link(source) and type_of(graph, infos, source) == "STRING":
+            ends.append(number)
     return ends
 
 
@@ -125,6 +130,9 @@ def cut_down(graph: Graph, infos: dict[str, Any], kind: str) -> Branch:
     for number in (*files, *texts):
         source = direct[number]["inputs"][input_of(direct[number])]
         if number in files:
+            if makes := result.makes_file.get(type_of(direct, infos, source)):
+                direct[f"{number}-file"] = {"class_type": makes[0], "inputs": {makes[1]: source}}
+                source = [f"{number}-file", 0]
             direct[number] = {"class_type": result.shows, "inputs": {result.takes: source, **result.others}}
         else:
             direct[number] = {"class_type": SHOWS_TEXT, "inputs": {TEXTS[SHOWS_TEXT]: source}}

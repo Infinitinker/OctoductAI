@@ -185,6 +185,7 @@ class ComfyUI:
             "PreviewImage": {"images": [file]},
             "PreviewAudio": {"audio": [file | {"filename": "made.flac"}]},
             "VideoTrim": {"images": [file | {"filename": "made.mp4"}], "animated": [True]},
+            "Preview3DAdvanced": {"3d": [file | {"filename": "made.glb"}], "camera_info": [None]},
             "PreviewAny": {"text": self.said},
         }
         types = {number: one["class_type"] for number, one in graph.items()}

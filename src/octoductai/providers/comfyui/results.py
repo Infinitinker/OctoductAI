@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from octoductai.contract.prompts import VIDEO
-from octoductai.contract.provider import AUDIO, IMAGE
+from octoductai.contract.provider import AUDIO, IMAGE, SHAPE
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,8 @@ class Result:
     """The name of the files in what ComfyUI tells of a job."""
     others: Mapping[str, object] = field(default_factory=dict)
     """What else the node that shows it has to be given."""
+    makes_file: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    """What has to be made into a file first, by its type: the node that does it, and its input."""
     only_shows: bool = True
     """Whether that node does nothing else, so that a template which ends in it makes this kind too."""
     with_words: bool = True
@@ -57,11 +59,20 @@ RESULTS = {
         only_shows=False,
         with_words=False,
     ),
+    SHAPE: Result(
+        {"SaveGLB": "mesh", "Save3DAdvanced": "model_3d"},
+        "Preview3DAdvanced",
+        "model_3d",
+        "3d",
+        {"viewport_state": "", "width": 1024, "height": 1024},
+        {"MESH": ("MeshToFile3D", "mesh")},
+        with_words=False,
+    ),
 }
 # What saves a file of a kind that has no command yet.
 SAVES_OTHERS = {
-    *("SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveSVGNode", "SaveGLB"),
-    *("Save3DAdvanced", "SaveGaussianSplat", "SavePointCloud"),
+    *("SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveSVGNode"),
+    *("SaveGaussianSplat", "SavePointCloud"),
 }
 SHOWS_TEXT = "PreviewAny"
 # The nodes that give a text, with the input that takes it.

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Jedno polecenie do każdej usługi AI, której używasz.</b><br>
-  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji, obrazów, dźwięku i filmów.
+  Uruchamia wybrany przez Ciebie model AI, na Twoim komputerze lub w chmurze: do tekstu, decyzji, obrazów, dźwięku, filmów i obiektów 3D.
 </p>
 
 <p align="center">
@@ -24,24 +24,25 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki lub filmy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Tworzy muzykę i dźwięki.** `audio` zleca ComfyUI piosenkę, utwór lub dźwięk według Twojego opisu.
 - **Tworzy filmy.** `video` zleca ComfyUI film według Twojego opisu lub na podstawie obrazu albo zmianę filmu: edycję, powiększenie lub wygładzenie ruchu.
+- **Tworzy obiekty 3D.** `3d` zleca ComfyUI obiekt 3D na podstawie obrazu, w pliku, który otworzy Blender i inne programy 3D.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do modeli ComfyUI, pobiera `setup`, jeśli się zgodzisz.
 
-| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` |
-|---|---|---|---|---|---|---|---|---|
-| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie | nie | nie |
-| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | tak | tak | tak | tak | nie | nie | nie |
-| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak | tak | tak |
-| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie | nie | nie |
+| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` | `audio` | `video` | `3d` |
+|---|---|---|---|---|---|---|---|---|---|
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie | nie | nie | nie |
+| [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | tak | tak | tak | tak | nie | nie | nie | nie |
+| [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | tak | tak | nie | nie | tak | tak | tak | tak |
+| [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | tak | tak | tak | nie | nie | nie | nie | nie |
 
 ## Pierwsze kroki
 
@@ -78,6 +79,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
 | `octoductai audio PROMPT` | Tworzy muzykę lub inny dźwięk według promptu. |
 | `octoductai video PROMPT` | Tworzy film według promptu lub na podstawie obrazu albo zmienia podany. |
+| `octoductai 3d --input PLIK` | Tworzy obiekt 3D na podstawie obrazu albo według promptu, jeśli model go przyjmuje. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -193,6 +195,16 @@ Film powstaje kilka minut, a długi lub duży znacznie dłużej. Długość jest
 
 Polecenie podaje ścieżkę nowego pliku MP4. Przyjmuje `--input`, `--size`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. Plikiem wejściowym może być obraz PNG, JPEG lub WebP, film MP4, MOV, MKV lub WebM albo dźwięk FLAC, WAV, MP3 lub Ogg.
 
+### Obiekt 3D
+
+```text
+octoductai 3d --model comfyui:3d_pixal3d_trellis2_image_to_model --input czajnik.png --output czajnik.glb
+```
+
+Modele wybiera się tak jak przy [obrazie](#obraz). Większość korzysta z jednego obrazu, na którym najlepiej widać cały obiekt na jednolitym tle, i nie przyjmuje promptu; jeśli model przyjmuje słowa, wpisz prompt przed opcjami.
+
+Polecenie podaje ścieżkę nowego pliku GLB, który otworzą Blender i silniki gier. Przyjmuje `--input`, `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`.
+
 ### Ustawienia modelu
 
 W modelu można na jedno zadanie zmienić więcej, na przykład liczbę kroków, w których powstaje obraz. `models` z nazwą modelu pokazuje, co da się ustawić, jakie wartości są przyjmowane i jaka jest teraz:
@@ -247,13 +259,13 @@ Model się wczytuje. Po zadaniu zostaje w pamięci, więc następne zaczyna się
 Uruchom `octoductai setup` i się zgódź. To samo pomaga po aktualizacji OctoductAI, która przynosi nowsze comfy-cli, i wtedy, gdy comfy-cli przestaje się uruchamiać.
 
 **Na liście brakuje modelu, który mam w ComfyUI.**
-Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz, dźwięk lub film. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
+Lista zawiera szablony z galerii ComfyUI i Twoje własne schematy, które tworzą obraz, dźwięk, film lub obiekt 3D. Nie ma na niej tych, którym brakuje pliku, które wymagają węzła, którego nie masz, albo mają gdziekolwiek płatny węzeł. Schemat pojawia się na liście, gdy zapiszesz go w ComfyUI.
 
 **Co zostaje w ComfyUI po zadaniu?**
 Nic w jego folderach wejściowym i wyjściowym. Pliki podane w `--input` i gotowy plik leżą w folderze tymczasowym ComfyUI, dopóki ComfyUI się nie zamknie lub nie uruchomi ponownie. Treść promptu znika z listy dawnych zadań ComfyUI i z obu kopii pliku, w którym ComfyUI ją zapisuje. Jeśli przerwiesz zadanie, gdy ComfyUI wczytuje duży model, może się ono skończyć za późno na to czyszczenie, a wtedy prompt zostaje na liście, dopóki ComfyUI się nie zamknie.
 
 **Ile kosztuje płatne zadanie?**
-Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. Obrazy, dźwięki i filmy nic nie kosztują: powstają na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
+Program pokazuje najwyższy koszt przed zadaniem, a prawdziwy po nim. To, co tworzy ComfyUI, nic nie kosztuje: powstaje na Twoim komputerze, a płatnych węzłów ComfyUI program nigdy nie uruchamia. Limit nie obejmuje wyszukiwania w sieci, które model robi sam: taki model pobiera opłatę za każde wyszukiwanie.
 
 **Pierwsze `models` trwa długo.**
 Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać 10 sekund lub dłużej. Po 30 sekundach `models` pokazuje to, co ma od pozostałych; spróbuj ponownie nieco później.

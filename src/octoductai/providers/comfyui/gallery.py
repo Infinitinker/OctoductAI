@@ -122,7 +122,7 @@ class Gallery:
             kind
             for kind, part in parts.items()
             if part.files
-            and all(files[number] <= self.files for number in part.graph)
+            and all(files.get(number, set()) <= self.files for number in part.graph)
             and not self.saves(part.graph)
             and (name in self.own or self.can_be_given(kind, part.graph))
         ]
