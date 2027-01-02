@@ -19,7 +19,7 @@ def test_openrouter() -> None:
     assert ask_each(asked, status, None, 10) == [State()]
     assert ask_each(asked, models, None, 10) == [
         [
-            Model("maker/reader:free", ("text", "images"), FREE),
+            Model("maker/reader:free", ("text", "reads-pictures"), FREE),
             Model(
                 "maker/writer",
                 ("text",),

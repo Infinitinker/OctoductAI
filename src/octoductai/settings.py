@@ -16,13 +16,13 @@ from dotenv import dotenv_values
 
 from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
 from octoductai.contract.errors import ToldError
-from octoductai.contract.provider import DECISIONS, IMAGES, TEXT
+from octoductai.contract.provider import DECISION, IMAGE, TEXT
 from octoductai.folders import env_file, others_can_read
 from octoductai.providers import PROVIDERS
 from octoductai.texts import text
 
-# The setting that holds the default model of each service.
-DEFAULTS = {TEXT: "DEFAULT_TEXT_MODEL", DECISIONS: "DEFAULT_DECISION_MODEL", IMAGES: "DEFAULT_IMAGE_MODEL"}
+# The setting that holds the default model of each kind.
+DEFAULTS = {TEXT: "DEFAULT_TEXT_MODEL", DECISION: "DEFAULT_DECISION_MODEL", IMAGE: "DEFAULT_IMAGE_MODEL"}
 EXAMPLE = Path(__file__).with_name(".env.example")
 
 
@@ -34,7 +34,7 @@ class SettingsError(ToldError):
 class Settings:
     endpoints: tuple[Endpoint, ...]
     models: dict[str, str]
-    """The default model of each service, as `<provider>:<model>`; "" when the user chose none."""
+    """The default model of each kind, as `<provider>:<model>`; "" when the user chose none."""
 
     def of(self, provider: str) -> tuple[Endpoint, ...]:
         """The provider's endpoints."""
@@ -132,4 +132,4 @@ def load_settings(chosen: Path | None = None) -> Settings:
         if chosen:
             raise SettingsError(text("settings.missing", path=chosen)) from None
     endpoints = tuple(endpoint for name in PROVIDERS for endpoint in endpoints_of(name, env))
-    return Settings(endpoints, {service: env[name].strip() for service, name in DEFAULTS.items()})
+    return Settings(endpoints, {kind: env[name].strip() for kind, name in DEFAULTS.items()})

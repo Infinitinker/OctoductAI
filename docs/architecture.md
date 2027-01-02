@@ -9,14 +9,14 @@ OctoductAI is one small package, `octoductai`, in `src/octoductai/`. It asks the
 | Module | Job |
 |---|---|
 | `__main__` | The entry: runs the command that was typed, says what went wrong and gives the exit code. |
-| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `chat`, `decide` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, `printing` how a result is written, and `signals` how a signal ends the app. |
+| `cli/` | The command line. `commands` is what `setup`, `status`, `models`, `text`, `decision` and `image` do, `arguments` what each takes, `inputs` the texts, pictures and questions it names, read in, `files` where an image is written, `reports` what is printed, as lines or as JSON, `printing` how a result is written, and `signals` how a signal ends the app. |
 | `jobs` | The jobs, the same for every way in: find the model, see to the cost and the cards, and run it. |
 | `engines` | Which engines there are to ask, what each is doing and which models it can run, with the rule of when one elsewhere is asked: what `status` and `models` show. |
 | `gpu` | The lock of the graphics cards and the room on them: the only module that takes the lock, and that orders a model to be loaded or unloaded. |
 | `costs` | What a paid job may cost, and did cost. |
 | `settings` | The `.env` file and the endpoints in it. |
 | `providers/` | The providers, one module or one folder each: the only place that knows its routes and the form of its answers. The folder’s own module is the list of them. |
-| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a chat or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
+| `asking/` | How an engine is asked, the same for every provider: `http` for a question or an order, `client` for a text or a decision through the `openai` package, and `waiting` for many endpoints at once, one, or an answer as it arrives. |
 | `programs` | The helpers: each installed in a Python environment of its own, and run with no key, no prompt and an empty home. |
 | `contract/` | What the core and the providers know of each other: `provider` is what a provider declares about itself, `endpoint` where it answers, `prompts` what a model is asked for, `answers` and `decisions` what its answers are made into, `caller` who has a job done, and `errors` what can go wrong. |
 | `logs`, `folders`, `texts/` | The lines on standard error. Where the settings file, the helpers and the lock are, by system and by instance, and whether others can read the settings: what differs by system, with the start of a helper in `programs`, the signals in `cli/signals` and a closed output in `cli/printing`. The texts of the interface, from the catalog of one language. |
@@ -45,7 +45,7 @@ How the folders are organized:
 
 ### A new provider
 
-Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a chat, a decision or an image, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
+Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, a text, a decision or an image, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
 - its two settings in `.env.example`;
@@ -57,9 +57,9 @@ Nothing else changes: the core asks the contract, and never compares the name of
 
 - Without arguments the app shows its help on standard error and ends with 2, since nobody asked for the help and nothing was done. `--help` and `--version` are results: standard output and 0.
 - A wrong or incomplete command says what is wrong and which `--help` explains it, the program’s or the command’s own, and ends with 2. So does a setting that cannot be used.
-- Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error, and the exit code stays the command’s own; any other failed write, such as to a full disk, is an error. A chat whose reader leaves ends at the next piece, with 0: the rest would only hold the graphics cards or cost money. Its job is stopped as by any caller, so the engine is done with it before the cards are free, and its cost is told.
+- Standard output holds only the result. Everything else goes to standard error. A reader that closes the output early, such as `head`, is no error, and the exit code stays the command’s own; any other failed write, such as to a full disk, is an error. A text whose reader leaves ends at the next piece, with 0: the rest would only hold the graphics cards or cost money. Its job is stopped as by any caller, so the engine is done with it before the cards are free, and its cost is told.
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
-- A job that was not done ends with 1, and so does a chat whose answer its limit of tokens cut off: the part that came is printed.
+- A job that was not done ends with 1, and so does a text whose answer its limit of tokens cut off: the part that came is printed.
 - On Linux, SIGTERM and SIGHUP are made an exit, so the app stops its job in the engine and cleans up as after Ctrl+C, then ends with 128 and the number of the signal. One that it was started to ignore stays ignored, and so does a second one, as from a terminal that closes, which would break the cleaning up off.
 - The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
 - `image` prints the path of the picture, or of each, on a line of its own. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the picture takes the next free name. Before the job, a trial file in the folder shows that an image can be written there. One that could not be written whole is taken away, and the seed is told all the same, so that the image can be made again.
@@ -80,7 +80,7 @@ The folder of the instance holds `.env`, and on Windows the helpers, each in a f
 
 Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
-`DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` and `DEFAULT_IMAGE_MODEL` name the model of a `chat`, a `decide` or an `image` whose command names none. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
+`DEFAULT_TEXT_MODEL`, `DEFAULT_DECISION_MODEL` and `DEFAULT_IMAGE_MODEL` name the model of a `text`, a `decision` or an `image` whose command names none. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
 
 A value that cannot be used gives an error that names the setting, never the value. A key is held to printable ASCII without spaces, since a request could not carry another and its error would quote it. On Linux a settings file that others can read or change is refused, and a new one is open to its owner alone from the moment it exists.
 
@@ -99,7 +99,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** of a chat or a decision goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
@@ -110,7 +110,7 @@ A job knows no terminal: whoever has it done gives it a `Caller`, one for each j
 
 - **What is given:** a prompt, a question and a limit are checked as they are made, so none that is empty or of another form reaches an engine, whichever way it comes in. Reading files and standard input, and writing a picture, is the command line’s own.
 - **Notices:** `tell` takes each line that is not the result, such as what the job may cost, what it waits for, unloads and loads, and that it leaves the computer. The command line puts them on standard error.
-- **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a chat or a decision the connection is closed, which an engine takes as the end of the job. The lock of the cards is freed once the engine is no longer at work, or the next job in line would be refused. An unloading that has begun is waited for, since it would go on without the lock. Closing the connection takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
+- **Stopping:** once `stop` is set, from any thread, the job ends with `StoppedError`. Everything a job waits for looks at it: the lock of the cards, a load, a helper, an image in the queue, an answer. The work in the engine stops as it does after Ctrl+C: a load and an image are canceled by their numbers, and for a text or a decision the connection is closed, which an engine takes as the end of the job. The lock of the cards is freed once the engine is no longer at work, or the next job in line would be refused. An unloading that has begun is waited for, since it would go on without the lock. Closing the connection takes a thread of its own, since the one that reads the answer hears of nothing else meanwhile.
 - **Errors:** a message of the core says what is wrong and what to do in words that hold for every way in, and carries the parts of the job that its advice is about (`Part`). The command line adds its own names for them: “Correct the size (`--size`)”. So a text below `cli/` never names an option.
 - **Cost:** the result of every job has the cost that the service told, None when it told none.
 
@@ -174,7 +174,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 
 | Provider | `status` | `models` |
 |---|---|---|
-| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text) or `decision`, and `vision` as images read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
+| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text) or `decision`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, and `/api/inference/images/status` and `video/status` | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. The loaded decision model. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of an image, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
@@ -184,7 +184,7 @@ What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
 - Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.
-- Unsloth Desktop answers a chat request that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
+- Unsloth Desktop answers a request for a text that names a model it does not have with the model that is loaded. A job therefore checks that its model is the loaded one.
 - Unsloth Desktop’s list of decision models holds all that it could download, without saying which are on the disk; `/api/settings/systemone/resolve` says it for one.
 - Unsloth Desktop answers a load that takes longer than 15 s with 200 before it is done, so an error may come inside that answer. The list of loaded models says how the load ended.
 - ComfyUI takes the number of a job from the one who orders it, as `prompt_id` beside the graph. It has to be a UUID.

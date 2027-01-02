@@ -62,7 +62,7 @@ def test_from_setup_to_the_list_of_models(ollama: Engine) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     done = run("models")
     assert (done.returncode, done.stderr) == (0, "")
-    assert done.stdout == "ollama:small:latest  text, images\nollama:judge:latest  decisions\n"
+    assert done.stdout == "ollama:small:latest  text, reads-pictures\nollama:judge:latest  decision\n"
 
 
 def test_a_picture_from_a_prompt_through_a_pipe(painter: ComfyUI, comfy_cli: Path, tmp_path: Path) -> None:
@@ -159,7 +159,7 @@ def closed(*arguments: str, both: bool = False) -> tuple[int, str]:
         return process.wait(30), said
 
 
-@pytest.mark.parametrize("arguments", [["--help"], ["chat", "--help"], ["--version"], ["status"], ["models"]])
+@pytest.mark.parametrize("arguments", [["--help"], ["text", "--help"], ["--version"], ["status"], ["models"]])
 def test_a_reader_that_closes_the_output_at_once_is_no_error(ollama: Engine, arguments: list[str]) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     assert closed(*arguments) == (0, "")
@@ -171,8 +171,8 @@ def test_a_closed_output_leaves_the_exit_code_as_it_is(ollama: Engine) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     for arguments, code in (
         (["models", "--json"], 1),
-        (["chat", "Hi", "--model", "ollama:small"], 1),
-        (["chat", "--no-such-option"], 2),
+        (["text", "Hi", "--model", "ollama:small"], 1),
+        (["text", "--no-such-option"], 2),
         ([], 2),
     ):
         told, said = closed(*arguments)
@@ -196,9 +196,9 @@ def test_a_reader_that_closes_the_output_early_is_no_error(ollama: Engine) -> No
 
 
 def leave_early(*arguments: str) -> tuple[int, str]:
-    """Read the beginning of a chat's answer and close it; the command's code and what it said."""
+    """Read the beginning of an answer and close it; the command's code and what it said."""
     with subprocess.Popen(
-        [COMMAND, "chat", "Hi", *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        [COMMAND, "text", "Hi", *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE
     ) as process:
         assert process.stdout
         assert process.stderr
@@ -214,17 +214,17 @@ LONG = ["Hello " * 200] * 200
 
 def test_a_chat_ends_when_its_reader_leaves_and_waits_until_the_engine_is_done(unsloth: Engine) -> None:
     write_settings(UNSLOTH_BASE_URLS=unsloth.address, UNSLOTH_API_KEYS=LOCAL_KEY)
-    chat = "/v1/chat/completions"
+    path_of_text = "/v1/chat/completions"
     # The app needs a moment to see that the one who asked has hung up.
     late = [1, 1, 1]
 
     def at_work(_: object) -> object:
         if unsloth.left.is_set():
             return {"count": late.pop() if late else 0}
-        return {"count": int(any(path == chat for path, _ in unsloth.sent))}
+        return {"count": int(any(path == path_of_text for path, _ in unsloth.sent))}
 
     unsloth.answers |= {
-        chat: answer_of("maker/whole-GGUF", *LONG, end=None, held=True),
+        path_of_text: answer_of("maker/whole-GGUF", *LONG, end=None, held=True),
         "/api/inference/active-generations": at_work,
     }
     assert leave_early("--model", "unsloth:maker/whole-GGUF") == (0, "")
@@ -245,7 +245,7 @@ def test_a_paid_chat_whose_reader_leaves_still_tells_its_cost(openrouter: Engine
 def test_an_output_that_was_never_there_is_no_error_and_a_full_one_is(ollama: Engine) -> None:
     ollama.answers["/v1/chat/completions"] = answer_of("small:latest", "Hello")
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
-    for arguments in ("--version", "status", "chat Hi"):
+    for arguments in ("--version", "status", "text Hi"):
         for output, fine in ((">&-", True), (">/dev/full", False)):
             done = subprocess.run(
                 ["/bin/sh", "-c", f'"$0" {arguments} {output}', COMMAND],
@@ -279,12 +279,12 @@ def test_a_second_job_waits_for_the_first(ollama: Engine) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
     path = "/v1/chat/completions"
     ollama.answers[path] = answer_of("small:latest", "first", end=None, held=True)
-    with subprocess.Popen([COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
+    with subprocess.Popen([COMMAND, "text", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
         while not ollama.sent:
             time.sleep(0.05)
         ollama.answers[path] = answer_of("small:latest", "second")
         with subprocess.Popen(
-            [COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+            [COMMAND, "text", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE
         ) as second:
             assert second.stderr
             said = second.stderr.readline().decode("utf-8")
@@ -304,7 +304,7 @@ def test_ctrl_c_ends_a_job(ollama: Engine, request: pytest.FixtureRequest) -> No
     request.addfinalizer(lambda: signal.signal(signal.SIGINT, before))
     ollama.answers["/v1/chat/completions"] = answer_of("small:latest", "Hel", end=None, held=True)
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_TEXT_MODEL="ollama:small")
-    with subprocess.Popen([COMMAND, "chat", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+    with subprocess.Popen([COMMAND, "text", "Hi"], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
         assert process.stdout
         assert process.stdout.read(3) == b"Hel"
         process.send_signal(signal.SIGINT)
@@ -385,7 +385,7 @@ def test_a_signal_stops_a_load(unsloth: Engine, ending: signal.Signals) -> None:
         "/v1/load": load,
         "/v1/unload": unload,
     }
-    with subprocess.Popen([COMMAND, "chat", "Hi"], stderr=subprocess.PIPE) as process:
+    with subprocess.Popen([COMMAND, "text", "Hi"], stderr=subprocess.PIPE) as process:
         assert begun.wait(30)
         process.send_signal(ending)
         process.communicate(timeout=30)

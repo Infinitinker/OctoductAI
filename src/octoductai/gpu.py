@@ -101,12 +101,12 @@ def check_memory(needed: int) -> None:
 def load(
     endpoint: Endpoint,
     model: str,
-    service: str,
+    kind: str,
     order: Callable[[Endpoint, str, str], Load],
     stop: Event,
 ) -> None:
     """Load the model as its engine says to. Whatever ends the wait, Ctrl+C too, stops the load."""
-    ordered = ask_one(endpoint, lambda engine: order(engine, model, service), stop)
+    ordered = ask_one(endpoint, lambda engine: order(engine, model, kind), stop)
     check_memory(ordered.memory)
     try:
         ask_one(endpoint, ordered.start, stop)
@@ -125,9 +125,7 @@ def settle(endpoint: Endpoint) -> None:
             time.sleep(STEP_SECONDS)
 
 
-def prepare(
-    endpoint: Endpoint, model: str, engines: Sequence[Endpoint], service: str, caller: Caller
-) -> None:
+def prepare(endpoint: Endpoint, model: str, engines: Sequence[Endpoint], kind: str, caller: Caller) -> None:
     """Make the cards ready for the job, under the lock: only its engine uses them, with its model or none.
 
     The job's own model stays where it is loaded, and so do all of an engine that swaps its models by itself.
@@ -156,4 +154,4 @@ def prepare(
         return
     caller.tell(text("gpu.loading", model=model))
     if order:
-        load(endpoint, model, service, order, caller.stop)
+        load(endpoint, model, kind, order, caller.stop)

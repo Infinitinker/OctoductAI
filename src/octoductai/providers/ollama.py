@@ -7,7 +7,7 @@ from octoductai.asking import client
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import FREE, Cards, Model, State
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.provider import DECISIONS, READS_PICTURES, TEXT, OnCards, Provider
+from octoductai.contract.provider import DECISION, READS_PICTURES, TEXT, OnCards, Provider
 
 CLOUD = "ollama.com"
 
@@ -25,8 +25,8 @@ def status(endpoint: Endpoint) -> State:
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
     """What the model can do here; none for one that only makes embeddings."""
     said = model["capabilities"]
-    services = [name for name, word in ((TEXT, "completion"), (DECISIONS, "decision")) if word in said]
-    return (*services, READS_PICTURES) if services and "vision" in said else tuple(services)
+    kinds = [name for name, word in ((TEXT, "completion"), (DECISION, "decision")) if word in said]
+    return (*kinds, READS_PICTURES) if kinds and "vision" in said else tuple(kinds)
 
 
 def models(endpoint: Endpoint) -> list[Model]:
@@ -58,10 +58,10 @@ def same_model(asked: str, told: str) -> bool:
     return asked.removesuffix(":latest") == told.removesuffix(":latest")
 
 
-def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
+def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     """Ollama lists every model with its tag."""
     names = {name, f"{name}:latest"}
-    return next((one for one in models(endpoint) if one.name in names and service in one.can), None)
+    return next((one for one in models(endpoint) if one.name in names and kind in one.can), None)
 
 
 PROVIDER = Provider(
@@ -69,7 +69,7 @@ PROVIDER = Provider(
     status,
     models,
     find,
-    chat=partial(client.chat, same=same_model),
+    answer=partial(client.answer, same=same_model),
     decide=partial(client.decide, same=same_model),
     cards=OnCards(cards, unload),
     same_model=same_model,

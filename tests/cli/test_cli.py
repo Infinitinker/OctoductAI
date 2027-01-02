@@ -80,11 +80,13 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
     write_settings(OLLAMA_BASE_URLS=ollama.address, OPENROUTER_BASE_URLS=CLOUD, OPENROUTER_API_KEYS=CLOUD_KEY)
     assert main(["models"]) == 0
     said = capsys.readouterr()
-    assert said.out == "ollama:small:latest  text, images\nollama:judge:latest  decisions\n"
+    assert said.out == "ollama:small:latest  text, reads-pictures\nollama:judge:latest  decision\n"
     assert (said.err, openrouter.asked) == ("", [])
     assert main(["models", "--provider", "openrouter"]) == 0
     said = capsys.readouterr()
-    assert said.out == "openrouter:maker/reader:free  text, images\nopenrouter:maker/writer       text\n"
+    assert (
+        said.out == "openrouter:maker/reader:free  text, reads-pictures\nopenrouter:maker/writer       text\n"
+    )
     assert said.err == "octoductai: asking cloud.example: the question leaves this computer\n"
     assert openrouter.asked == [(f"{CLOUD}/v1/models", f"Bearer {CLOUD_KEY}")]
 
@@ -95,13 +97,13 @@ def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(
     write_settings(OLLAMA_BASE_URLS=f"{unsloth.address};{ollama.address}")
     assert main(["models"]) == 0
     said = capsys.readouterr()
-    assert said.out.splitlines()[1] == "ollama:judge:latest  decisions  endpoint 2"
+    assert said.out.splitlines()[1] == "ollama:judge:latest  decision  endpoint 2"
     assert said.err.startswith(f"octoductai: ollama 1 ({unsloth.address}): answered with HTTP error 404.")
     asked = len(unsloth.asked)
     assert main(["models", "--provider", "ollama", "--endpoint", "2", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)[1] == {
         "name": "ollama:judge:latest",
-        "can": ["decisions"],
+        "can": ["decision"],
         "provider": "ollama",
         "endpoint": 2,
     }
@@ -203,11 +205,11 @@ def test_the_version_is_the_one_of_the_project(capsys: pytest.CaptureFixture[str
         (["image", "Hi", "--seed", "-1"], "from 0 to", "octoductai image"),
         (["image", "Hi", "--seed", "9" * 41], "from 0 to", "octoductai image"),
         (["models", "--endpoint", "one"], "one", "octoductai models"),
-        (["chat", "Hi", "--max-tokens", "0"], "from 1 to", "octoductai chat"),
-        (["chat", "Hi", "--max-tokens", "9" * 41], "from 1 to", "octoductai chat"),
-        (["chat", "Hi", "--max-cost", "-1"], "amount in dollars", "octoductai chat"),
-        (["chat", "Hi", "--max-cost", "1e41"], "amount in dollars", "octoductai chat"),
-        (["decide", "Hi"], "--yes-no", "octoductai decide"),
+        (["text", "Hi", "--max-tokens", "0"], "from 1 to", "octoductai text"),
+        (["text", "Hi", "--max-tokens", "9" * 41], "from 1 to", "octoductai text"),
+        (["text", "Hi", "--max-cost", "-1"], "amount in dollars", "octoductai text"),
+        (["text", "Hi", "--max-cost", "1e41"], "amount in dollars", "octoductai text"),
+        (["decision", "Hi"], "--yes-no", "octoductai decision"),
     ],
 )
 def test_a_wrong_command_says_what_is_wrong_and_names_the_help(

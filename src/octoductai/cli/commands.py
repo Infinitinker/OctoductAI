@@ -1,7 +1,7 @@
 """The commands: what each does with its arguments, and the questions of `setup`.
 
 `setup` makes the settings file and installs what a provider needs. `status` tells what each engine is doing,
-and `models` which models can run now. `chat`, `decide` and `image` run a job.
+and `models` which models can run now. `text`, `decision` and `image` run a job.
 """
 
 import argparse
@@ -24,7 +24,7 @@ from octoductai.cli.inputs import (
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
 from octoductai.contract.errors import EngineError, JobError, StoppedError
-from octoductai.contract.provider import DECISIONS, IMAGES, TEXT, Helper
+from octoductai.contract.provider import DECISION, IMAGE, TEXT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
@@ -94,7 +94,7 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
     return 0 if answered else 1
 
 
-def show_chat(settings: Settings, args: argparse.Namespace) -> int:
+def show_answer(settings: Settings, args: argparse.Namespace) -> int:
     """Print the answer as it arrives, or whole as JSON; the code is 1 when the limit cut it off.
 
     Once nobody reads it any more, the job is stopped: the rest would only hold the cards, or cost money.
@@ -114,21 +114,21 @@ def show_chat(settings: Settings, args: argparse.Namespace) -> int:
             nobody_reads.set()
 
     try:
-        end = jobs.chat(where, prompt, limit_of(args), show_piece, Caller(log.info, nobody_reads))
+        end = jobs.answer(where, prompt, limit_of(args), show_piece, Caller(log.info, nobody_reads))
     except StoppedError:
         return 0
     finally:
         if pieces and not args.json and not pieces[-1].endswith("\n"):
             show("")
     if args.json:
-        show(reports.chat_json(where, "".join(pieces), end))
+        show(reports.answer_json(where, "".join(pieces), end))
     if end.limited:
         log.warning(text("job.limited"))
     return 1 if end.limited else 0
 
 
 def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
-    where = jobs.place(settings, args.model, args.endpoint, DECISIONS)
+    where = jobs.place(settings, args.model, args.endpoint, DECISION)
     questions = questions_of(args)
     told = jobs.decide(where, text_of(args.about), questions, limit_of(args), Caller(log.info))
     show(reports.verdict_json(where, told.verdicts) if args.json else reports.verdict_lines(told.verdicts))
@@ -137,7 +137,7 @@ def show_decisions(settings: Settings, args: argparse.Namespace) -> int:
 
 def show_image(settings: Settings, args: argparse.Namespace) -> int:
     """Print the path of the image, or of each, when the model makes several."""
-    where = jobs.place(settings, args.model, None, IMAGES)
+    where = jobs.place(settings, args.model, None, IMAGE)
     path, prompt = image_path(args.output), image_prompt_of(args)
     check_room(path)
     made = jobs.image(where, prompt, Caller(log.info))
@@ -157,8 +157,8 @@ def run_command(args: argparse.Namespace) -> int:
     commands = {
         "status": show_status,
         "models": show_models,
-        "chat": show_chat,
-        "decide": show_decisions,
+        "text": show_answer,
+        "decision": show_decisions,
         "image": show_image,
     }
     return commands[args.command](load_settings(args.env), args)

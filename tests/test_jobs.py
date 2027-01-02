@@ -1,4 +1,4 @@
-"""jobs and client, through `chat` and `decide`: what is sent, what is printed, what is refused."""
+"""jobs and client, through `text` and `decision`: what is sent, what is printed, what is refused."""
 
 import io
 import json
@@ -42,7 +42,7 @@ def chats(engine: Engine) -> list[dict[str, object]]:
 def test_chat_prints_the_answer_and_nothing_else(
     chatting: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["chat", "Hi", "--model", "ollama:small"]) == 0
+    assert main(["text", "Hi", "--model", "ollama:small"]) == 0
     said = capsys.readouterr()
     assert (said.out, said.err) == ("Hello świat\n", "")
     assert chats(chatting) == [
@@ -55,9 +55,9 @@ def test_everything_a_chat_can_have(
 ) -> None:
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO("\ufeffCo widać?".encode())))
     (tmp_path / "a.png").write_bytes(b"\x89PNG rest")
-    options = ["--system", "Be brief.", "--image", str(tmp_path / "a.png"), "--max-tokens", "5", "--json"]
+    options = ["--system", "Be brief.", "--input", str(tmp_path / "a.png"), "--max-tokens", "5", "--json"]
     chatting.answers[CHAT] = answer_of("small:latest", "Hel", "lo", end="length")
-    assert main(["chat", "-", "--model", "ollama:small:latest", *options]) == 1
+    assert main(["text", "-", "--model", "ollama:small:latest", *options]) == 1
     said = capsys.readouterr()
     assert json.loads(said.out) == {
         "model": "ollama:small:latest",
@@ -84,15 +84,15 @@ def test_everything_a_chat_can_have(
 def test_the_default_model_is_the_one_of_the_settings(
     chatting: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["chat", "Hi"]) == 2
+    assert main(["text", "Hi"]) == 2
     assert "set `DEFAULT_TEXT_MODEL`" in capsys.readouterr().err
     write_settings(OLLAMA_BASE_URLS=chatting.address, DEFAULT_TEXT_MODEL="ollama:small:latest")
-    assert main(["chat", "Hi"]) == 0
+    assert main(["text", "Hi"]) == 0
     assert capsys.readouterr().out == "Hello świat\n"
-    assert main(["decide", "Hi", "--yes-no", "Is it?"]) == 2
+    assert main(["decision", "Hi", "--yes-no", "Is it?"]) == 2
     assert "set `DEFAULT_DECISION_MODEL`" in capsys.readouterr().err
     write_settings(OLLAMA_BASE_URLS=chatting.address, DEFAULT_TEXT_MODEL="small")
-    assert main(["chat", "Hi"]) == 2
+    assert main(["text", "Hi"]) == 2
     assert "`DEFAULT_TEXT_MODEL` takes `<provider>:<model>`" in capsys.readouterr().err
 
 
@@ -101,7 +101,7 @@ def test_a_default_elsewhere_is_used_only_when_the_command_names_it(
 ) -> None:
     write_settings(OPENROUTER_BASE_URLS=CLOUD, DEFAULT_TEXT_MODEL="openrouter:maker/writer")
     for more in ([], ["--endpoint", "1"]):
-        assert main(["chat", "Hi", *more]) == 2
+        assert main(["text", "Hi", *more]) == 2
         assert "is not on this computer" in capsys.readouterr().err
     assert cloud.asked == []
 
@@ -109,33 +109,33 @@ def test_a_default_elsewhere_is_used_only_when_the_command_names_it(
 @pytest.mark.parametrize(
     ("model", "said"),
     [
-        ("ollama:missing", "has no model `missing` for text that can run now"),
-        ("ollama:judge", "has no model `judge` for text"),
+        ("ollama:missing", "has no model `missing` for `text` that can run now"),
+        ("ollama:judge", "has no model `judge` for `text`"),
         ("ollama:large:cloud", "has no model `large:cloud`"),
     ],
 )
 def test_a_model_that_cannot_run_here_is_never_asked_for(
     chatting: Engine, capsys: pytest.CaptureFixture[str], model: str, said: str
 ) -> None:
-    assert main(["chat", "Hi", "--model", model]) == 1
+    assert main(["text", "Hi", "--model", model]) == 1
     assert said in capsys.readouterr().err
     assert chats(chatting) == []
 
 
-def test_a_model_that_reads_no_images_gets_none(
+def test_a_model_that_reads_no_pictures_gets_none(
     cloud: Engine, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8\xff rest")
-    options = ["--image", str(tmp_path / "a.jpg"), "--no-cap"]
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer", *options]) == 1
-    assert "does not read images" in capsys.readouterr().err
+    options = ["--input", str(tmp_path / "a.jpg"), "--no-cap"]
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer", *options]) == 1
+    assert "does not read pictures" in capsys.readouterr().err
     assert chats(cloud) == []
 
 
 def test_a_paid_job_tells_its_price_before_and_its_cost_after(
     cloud: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer", "--max-tokens", "100"]) == 0
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer", "--max-tokens", "100"]) == 0
     said = capsys.readouterr()
     assert said.out == "Hello\n"
     leaves, before, after = said.err.splitlines()
@@ -155,7 +155,7 @@ def test_a_paid_job_tells_its_price_before_and_its_cost_after(
 def test_a_paid_job_over_the_limit_or_of_no_known_price_is_not_sent(
     cloud: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    command = ["chat", "Hi", "--model", "openrouter:maker/writer"]
+    command = ["text", "Hi", "--model", "openrouter:maker/writer"]
     assert main([*command, "--max-cost", "0.001"]) == 1
     assert "over the limit of $0.001" in capsys.readouterr().err
     listed = cloud.answers["/api/v1/models"]
@@ -172,7 +172,7 @@ def test_a_paid_job_over_the_limit_or_of_no_known_price_is_not_sent(
 
 
 def test_a_free_model_says_nothing_of_money(cloud: Engine, capsys: pytest.CaptureFixture[str]) -> None:
-    command = ["chat", "Hi", "--model", "openrouter:maker/reader:free"]
+    command = ["text", "Hi", "--model", "openrouter:maker/reader:free"]
     for cost, lines in ((0, 1), (None, 1), (0.01, 2)):
         cloud.answers[CLOUD_CHAT] = answer_of("maker/reader:free", "Hello", cost=cost)
         assert main(command) == 0
@@ -201,7 +201,7 @@ def test_an_error_before_the_answer_says_what_to_do_and_is_not_tried_again(
 ) -> None:
     cloud.answers[CLOUD_CHAT] = code
     cloud.headers = {"x-should-retry": "true", "x-quoted": CLOUD_KEY}
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer"]) == 1
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer"]) == 1
     printed = capsys.readouterr()
     assert said in printed.err
     assert CLOUD_KEY not in printed.err
@@ -224,7 +224,7 @@ def test_an_answer_cut_in_the_middle_is_an_error(
     cloud: Engine, capsys: pytest.CaptureFixture[str], answer: object
 ) -> None:
     cloud.answers[CLOUD_CHAT] = answer
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer"]) == 1
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer"]) == 1
     said = capsys.readouterr()
     assert said.out == "Hel\n"
     assert "broke off in the middle" in said.err
@@ -235,7 +235,7 @@ def test_an_answer_cut_in_the_middle_is_an_error(
 def test_an_answer_without_text_is_an_error_that_may_cost(
     cloud: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    command = ["chat", "Hi", "--model", "openrouter:maker/writer"]
+    command = ["text", "Hi", "--model", "openrouter:maker/writer"]
     cloud.answers[CLOUD_CHAT] = answer_of("maker/writer", cost=0.0005)
     assert main(command) == 1
     said = capsys.readouterr()
@@ -256,7 +256,7 @@ def test_a_cost_that_cannot_be_read_spoils_no_answer(
     cloud: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cloud.answers[CLOUD_CHAT] = answer_of("maker/writer", "Hello", cost=-1)
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer"]) == 0
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer"]) == 0
     said = capsys.readouterr()
     assert said.out == "Hello\n"
     assert "did not say what the job cost" in said.err
@@ -266,7 +266,7 @@ def test_an_answer_cannot_steer_the_terminal(
     chatting: Engine, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     chatting.answers[CHAT] = answer_of("small:latest", "a\x1b]0;b\x07\tc\nd")
-    command = ["chat", "Hi", "--model", "ollama:small"]
+    command = ["text", "Hi", "--model", "ollama:small"]
     assert main(command) == 0
     assert capsys.readouterr().out == "a\x1b]0;b\x07\tc\nd\n"
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
@@ -276,7 +276,7 @@ def test_an_answer_cannot_steer_the_terminal(
 
 def test_another_tag_of_ollama_is_another_model(chatting: Engine, capsys: pytest.CaptureFixture[str]) -> None:
     chatting.answers["/api/tags"] = {"models": [{"name": "small:e4b", "capabilities": ["completion"]}]}
-    assert main(["chat", "Hi", "--model", "ollama:small:e4b"]) == 1
+    assert main(["text", "Hi", "--model", "ollama:small:e4b"]) == 1
     said = capsys.readouterr()
     assert said.out == ""
     assert "loading `small:e4b`" in said.err
@@ -288,7 +288,7 @@ def test_a_redirect_is_not_followed(
 ) -> None:
     cloud.answers[CLOUD_CHAT] = 307
     cloud.headers = {"Location": f"{ollama.address}{CHAT}"}
-    assert main(["chat", "Hi", "--model", "openrouter:maker/writer"]) == 1
+    assert main(["text", "Hi", "--model", "openrouter:maker/writer"]) == 1
     assert "HTTP error 307" in capsys.readouterr().err
     assert ollama.asked == []
 
@@ -301,7 +301,7 @@ def test_a_request_has_only_what_the_settings_say(
     monkeypatch.setenv("OPENAI_BASE_URL", openrouter.address)
     monkeypatch.setenv("OPENAI_CUSTOM_HEADERS", f"X-Quoted: {CLOUD_KEY}\nAccept: made/up")
     monkeypatch.setenv("OPENAI_LOG", "debug")
-    assert main(["chat", "Hi", "--model", "ollama:small"]) == 0
+    assert main(["text", "Hi", "--model", "ollama:small"]) == 0
     # Not through the proxy either, which the fixture has set.
     assert openrouter.asked == []
     assert chatting.asked[-1] == (CHAT, None)
@@ -322,7 +322,7 @@ def test_a_request_has_only_what_the_settings_say(
 def test_a_key_of_the_settings_is_sent(unsloth: Engine) -> None:
     write_settings(UNSLOTH_BASE_URLS=unsloth.address, UNSLOTH_API_KEYS=LOCAL_KEY)
     unsloth.answers[CHAT] = answer_of("maker/whole-GGUF", "Hello")
-    assert main(["chat", "Hi", "--model", "unsloth:maker/whole-GGUF"]) == 0
+    assert main(["text", "Hi", "--model", "unsloth:maker/whole-GGUF"]) == 0
     assert unsloth.asked[-1] == (CHAT, f"Bearer {LOCAL_KEY}")
 
 
@@ -338,9 +338,9 @@ def test_a_model_can_be_named_with_its_quantization(
     }
     assert main(["status"]) == 0
     assert "loaded: maker/plain-GGUF:Q4" in capsys.readouterr().out
-    assert main(["chat", "Hi", "--model", "unsloth:maker/plain-GGUF:Q4"]) == 0
+    assert main(["text", "Hi", "--model", "unsloth:maker/plain-GGUF:Q4"]) == 0
     assert capsys.readouterr().out == "Hello\n"
-    assert main(["chat", "Hi", "--model", "unsloth:maker/plain-GGUF:Q8"]) == 1
+    assert main(["text", "Hi", "--model", "unsloth:maker/plain-GGUF:Q8"]) == 1
     assert [path for path, _ in unsloth.sent] == [CHAT]
 
 
@@ -349,7 +349,7 @@ def test_another_model_than_asked_for_never_answers(
 ) -> None:
     write_settings(UNSLOTH_BASE_URLS=unsloth.address)
     unsloth.answers[CHAT] = answer_of("maker/plain-GGUF", "Hello")
-    command = ["chat", "Hi", "--model", "unsloth:maker/whole-GGUF"]
+    command = ["text", "Hi", "--model", "unsloth:maker/whole-GGUF"]
     assert main(command) == 1
     said = capsys.readouterr()
     assert said.out == ""
@@ -367,7 +367,7 @@ def test_another_model_than_asked_for_never_answers(
         "data": [{"id": name} for name in next(looks, ["maker/other"])]
     }
     before = len(chats(unsloth))
-    assert main(["chat", "Hi", "--model", "unsloth:maker/plain-GGUF"]) == 1
+    assert main(["text", "Hi", "--model", "unsloth:maker/plain-GGUF"]) == 1
     said = capsys.readouterr()
     assert "has another model loaded than `maker/plain-GGUF`" in said.err
     assert "which can take minutes" in said.err
@@ -379,7 +379,7 @@ def test_ctrl_c_ends_the_answer_and_frees_the_lock(
 ) -> None:
     chatting.answers[CHAT] = answer_of("small:latest", "Hel", end=None, held=True)
     interrupt(lambda: bool(chats(chatting)))
-    assert main(["chat", "Hi", "--model", "ollama:small"]) == 130
+    assert main(["text", "Hi", "--model", "ollama:small"]) == 130
     said = capsys.readouterr()
     assert said.err.endswith("octoductai: stopped with Ctrl+C\n")
     with gpu.lock(CALLER):
@@ -429,7 +429,7 @@ def test_decide_asks_one_question(
 ) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_DECISION_MODEL="ollama:judge")
     ollama.answers[DECIDE] = {"model": "judge", "answers": ANSWERS}
-    assert main(["decide", "It is 25 degrees.", *options]) == 0
+    assert main(["decision", "It is 25 degrees.", *options]) == 0
     assert capsys.readouterr().out == f"{printed}\n"
     assert ollama.sent == [
         (DECIDE, {"model": "judge:latest", "state": "It is 25 degrees.", "questions": asked})
@@ -448,7 +448,7 @@ def test_decide_asks_the_questions_of_a_file(
         "score": {"question": "How warm?", "levels": ["cold", "mild", "hot"]},
     }
     path.write_text(json.dumps(questions), encoding="utf-8")
-    command = ["decide", "It is 25 degrees.", "--model", "ollama:judge", "--questions", str(path)]
+    command = ["decision", "It is 25 degrees.", "--model", "ollama:judge", "--questions", str(path)]
     assert main(command) == 0
     assert capsys.readouterr().out.splitlines()[1] == "choice: go (wait: 25.0%, go: 75.0%)"
     assert main([*command, "--json"]) == 0
@@ -475,7 +475,7 @@ def test_an_answer_of_another_form_is_no_decision(
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     ollama.answers[DECIDE] = told
     options = ["--model", "ollama:judge", "--choice", "What now?", "--option", "wait", "--option", "go"]
-    assert main(["decide", "It is late.", *options]) == 1
+    assert main(["decision", "It is late.", *options]) == 1
     said = capsys.readouterr()
     assert said.out == ""
     assert "cannot be read" in said.err or "another model" in said.err
@@ -484,25 +484,25 @@ def test_an_answer_of_another_form_is_no_decision(
 @pytest.mark.parametrize(
     ("arguments", "wrong"),
     [
-        (["chat", " "], "the text is empty"),
-        (["chat", "Hi", "--model", "small"], "a model is named as `<provider>:<model>`"),
-        (["chat", "-", "--system", "-"], "only one part"),
-        (["chat", "Hi", "--model", "ollama:"], "a model is named as `<provider>:<model>`"),
-        (["chat", "Hi", "--model", "ollama:small", "--endpoint", "2"], "has no endpoint 2"),
-        (["chat", "Hi", "--model", "ollama:small", "--image", "missing.png"], "could not be read"),
+        (["text", " "], "the text is empty"),
+        (["text", "Hi", "--model", "small"], "a model is named as `<provider>:<model>`"),
+        (["text", "-", "--system", "-"], "only one part"),
+        (["text", "Hi", "--model", "ollama:"], "a model is named as `<provider>:<model>`"),
+        (["text", "Hi", "--model", "ollama:small", "--endpoint", "2"], "has no endpoint 2"),
+        (["text", "Hi", "--model", "ollama:small", "--input", "missing.png"], "could not be read"),
         (
-            ["decide", "a", "--choice", "b", "--option", "c=1", "--option", "c=2", "--option", "d"],
+            ["decision", "a", "--choice", "b", "--option", "c=1", "--option", "c=2", "--option", "d"],
             "cannot be",
         ),
-        (["chat", "Hi", "--model", "ollama:small", "--image", "a.txt"], "not a PNG, JPEG or WebP"),
-        (["decide", "a", "--yes-no", " "], "cannot be asked"),
-        (["decide", "a", "--yes-no", "b", "--option", "c"], "`--option` goes with"),
-        (["decide", "a", "--choice", "b", "--option", "c"], "cannot be asked"),
-        (["decide", "a", "--choice", "b", "--option", "c", "--option", "c=d"], "cannot be asked"),
-        (["decide", "a", "--score", "b", "--level", "c", "--level", "c"], "cannot be asked"),
-        (["decide", "a", "--score", "b", *["--level", "c"] * 11], "cannot be asked"),
-        (["decide", "-", "--questions", "-"], "only one part"),
-        (["decide", "a", "--questions", "a.txt"], "cannot be read. They are JSON"),
+        (["text", "Hi", "--model", "ollama:small", "--input", "a.txt"], "not a PNG, JPEG or WebP"),
+        (["decision", "a", "--yes-no", " "], "cannot be asked"),
+        (["decision", "a", "--yes-no", "b", "--option", "c"], "`--option` goes with"),
+        (["decision", "a", "--choice", "b", "--option", "c"], "cannot be asked"),
+        (["decision", "a", "--choice", "b", "--option", "c", "--option", "c=d"], "cannot be asked"),
+        (["decision", "a", "--score", "b", "--level", "c", "--level", "c"], "cannot be asked"),
+        (["decision", "a", "--score", "b", *["--level", "c"] * 11], "cannot be asked"),
+        (["decision", "-", "--questions", "-"], "only one part"),
+        (["decision", "a", "--questions", "a.txt"], "cannot be read. They are JSON"),
     ],
 )
 def test_a_job_asked_for_wrongly_is_not_sent(
@@ -546,6 +546,6 @@ def test_questions_of_another_form_are_refused(
     write_settings(OLLAMA_BASE_URLS=ollama.address, DEFAULT_DECISION_MODEL="ollama:judge")
     path = tmp_path / "questions.json"
     path.write_text(content, encoding="utf-8")
-    assert main(["decide", "a", "--questions", str(path)]) == 2
+    assert main(["decision", "a", "--questions", str(path)]) == 2
     assert capsys.readouterr().out == ""
     assert ollama.asked == []

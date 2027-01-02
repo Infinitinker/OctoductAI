@@ -1,4 +1,4 @@
-"""The jobs of a model, sent with the `openai` package: a chat as it arrives, and decisions.
+"""The jobs of a model, sent with the `openai` package: a text as it arrives, and decisions.
 
 Only a job loads the package, which takes over a second. The package takes much from its surroundings that
 does not count here, so `connect` holds it to the rules of `http`: only the address and the key of the
@@ -120,7 +120,7 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
     return EngineError(said)
 
 
-def chat(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
+def answer(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
     endpoint: Endpoint,
     model: str,
     messages: Messages,
@@ -166,7 +166,7 @@ def chat(  # noqa: PLR0913 - what the contract gives, and how the provider compa
     yield End(limited=end == "length", cost=cost)
 
 
-def decide(  # noqa: PLR0913 - as in `chat`
+def decide(  # noqa: PLR0913 - as in `answer`
     endpoint: Endpoint,
     model: str,
     about: str,

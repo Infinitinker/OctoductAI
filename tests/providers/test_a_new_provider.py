@@ -39,14 +39,14 @@ class MadeUp:
     def unload(self, _: Endpoint) -> None:
         self.held = ()
 
-    def load(self, _: Endpoint, model: str, service: str) -> Load:
+    def load(self, _: Endpoint, model: str, kind: str) -> Load:
         def start(_: Endpoint) -> None:
             assert self.held == ()
-            self.held = (f"{model} for {service}",)
+            self.held = (f"{model} for {kind}",)
 
         return Load(start=start)
 
-    def chat(
+    def answer(
         self, _: Endpoint, model: str, messages: Messages, options: Options, _stop: Event
     ) -> Iterator[str | End]:
         with pytest.raises(Timeout):
@@ -59,7 +59,7 @@ class MadeUp:
 def made_up(monkeypatch: pytest.MonkeyPatch, ollama: Engine) -> MadeUp:
     engine = MadeUp()
     cards = OnCards(engine.look, engine.unload, engine.load)
-    provider = Provider("made-up", engine.status, engine.models, chat=engine.chat, cards=cards)
+    provider = Provider("made-up", engine.status, engine.models, answer=engine.answer, cards=cards)
     monkeypatch.setitem(PROVIDERS, provider.name, provider)
     names = {"MADE-UP_BASE_URLS": "http://127.0.0.1:9", "MADE-UP_API_KEYS": ""}
     write_settings(OLLAMA_BASE_URLS=ollama.address, **names)
@@ -80,7 +80,7 @@ def test_it_answers_with_the_cards_to_itself(
     held = ["small:latest"]
     ollama.answers["/api/ps"] = lambda _: {"models": [{"name": name} for name in held]}
     ollama.answers["/api/generate"] = lambda body: held.remove(body["model"])
-    assert main(["chat", "Hi", "--model", "made-up:tiny"]) == 0
+    assert main(["text", "Hi", "--model", "made-up:tiny"]) == 0
     assert capsys.readouterr().out == "tiny got Hi and {}\n"
     assert held == []
     assert made_up.held == ("tiny for text",)

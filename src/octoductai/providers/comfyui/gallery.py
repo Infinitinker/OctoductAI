@@ -13,7 +13,7 @@ from octoductai.asking.http import ask
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import FROM_PICTURE, IMAGES
+from octoductai.contract.provider import FROM_PICTURE, IMAGE
 from octoductai.providers.comfyui.comfy_cli import check_installed
 from octoductai.providers.comfyui.fields import LOADS_IMAGE, text_encoders
 from octoductai.texts import text
@@ -94,7 +94,7 @@ class Gallery:
         ):
             return None
         loading = any(node["type"] == LOADS_IMAGE and node.get("mode") not in OFF for node in nodes)
-        return Model(name, (IMAGES, FROM_PICTURE) if loading else (IMAGES,))
+        return Model(name, (IMAGE, FROM_PICTURE) if loading else (IMAGE,))
 
 
 def models(endpoint: Endpoint) -> list[Model]:
@@ -102,6 +102,6 @@ def models(endpoint: Endpoint) -> list[Model]:
     return [model for name in gallery.names if (model := gallery.model(name))]
 
 
-def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
+def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     gallery = Gallery(endpoint)
-    return gallery.model(name) if service == IMAGES and name in gallery.names else None
+    return gallery.model(name) if kind == IMAGE and name in gallery.names else None

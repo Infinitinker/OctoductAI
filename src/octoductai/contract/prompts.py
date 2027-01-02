@@ -35,7 +35,7 @@ def check_pictures(*pictures: bytes) -> None:
 
 @dataclass(frozen=True)
 class Prompt:
-    """What a chat sends: the text, instructions for the model, and pictures, each the whole of its file."""
+    """What a text model is given: the text, instructions, and pictures, each the whole of its file."""
 
     text: str
     system: str = ""

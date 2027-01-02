@@ -14,12 +14,12 @@ from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.prompts import ImagePrompt
 
-# The services, by the names that `models` shows.
+# The kinds of result, each by the name of its command.
 TEXT = "text"
-DECISIONS = "decisions"
-IMAGES = "makes-images"
+DECISION = "decision"
+IMAGE = "image"
 # What a model that answers with text can do besides.
-READS_PICTURES = "images"
+READS_PICTURES = "reads-pictures"
 # What a model that makes images needs besides the prompt.
 FROM_PICTURE = "from-a-picture"
 
@@ -38,7 +38,7 @@ def nothing(_: Endpoint) -> None:
 
 
 def not_offered(*_: object) -> NoReturn:
-    """For a service that no model of the provider has, so that no job gets here."""
+    """For a kind that no model of the provider has, so that no job gets here."""
     raise NotImplementedError
 
 
@@ -75,7 +75,7 @@ class OnCards:
     unload: Callable[[Endpoint], None]
     """Unloads every model, but never one at work."""
     load: Callable[[Endpoint, str, str], Load] | None = None
-    """How it loads a model for a service, into cards with no other model; None when it swaps them itself."""
+    """How it loads a model for a kind, into cards with no other model; None when it swaps them itself."""
 
 
 @dataclass(frozen=True)
@@ -102,8 +102,8 @@ class Provider:
     models: Callable[[Endpoint], list[Model]] | None = None
     """The models that can run now, without a download."""
     find: Callable[[Endpoint, str, str], Model | None] | None = None
-    """The model that a name means for a service; without it, the one of just that name in `models`."""
-    chat: Callable[[Endpoint, str, Messages, Options, Event], Iterator[str | End]] = not_offered
+    """The model that a name means for a kind; without it, the one of just that name in `models`."""
+    answer: Callable[[Endpoint, str, Messages, Options, Event], Iterator[str | End]] = not_offered
     """The answer in pieces and then its end; it refuses to pass on the answer of another model.
 
     This and the two below get the caller's sign to stop, and end their work in the engine on it.
@@ -113,7 +113,7 @@ class Provider:
     image: Callable[[Endpoint, str, ImagePrompt, Event], Work] = not_offered
     """The job that makes an image, checked as far as it can be before it begins."""
     limits: Callable[[Price], Options] = lambda _: {}
-    """What keeps a chat to the price that the user was told."""
+    """What keeps an answer to the price that the user was told."""
     cards: OnCards | None = None
     """None when its work is done on no card of this computer."""
     check_loaded: Callable[[Endpoint, str, str], None] | None = None

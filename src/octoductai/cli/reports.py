@@ -114,7 +114,7 @@ def ran_on(where: Place) -> dict[str, object]:
     return {"model": f"{where.endpoint.provider}:{where.model}", "endpoint": where.endpoint.number}
 
 
-def chat_json(where: Place, answer: str, end: End) -> str:
+def answer_json(where: Place, answer: str, end: End) -> str:
     """The whole answer; `cost` is in dollars, and null when the service told none."""
     cost = None if end.cost is None else float(end.cost)
     return in_json({**ran_on(where), "answer": answer, "limited": end.limited, "cost": cost})

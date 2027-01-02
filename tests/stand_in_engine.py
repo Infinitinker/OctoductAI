@@ -118,7 +118,7 @@ def answer_of(
     held: bool = False,
     raw: bytes = b"",
 ) -> Stream:
-    """A chat's answer, as the engines stream it; `raw` comes after the pieces, before the end."""
+    """A text model's answer, as the engines stream it; `raw` comes after the pieces, before the end."""
 
     def event(choices: list[dict[str, object]], **others: object) -> bytes:
         return (

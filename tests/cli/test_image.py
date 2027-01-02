@@ -380,6 +380,4 @@ def test_a_job_that_fails_or_is_taken_away_is_said(
 @pytest.mark.usefixtures("comfy_cli", "painter")
 def test_models_shows_what_can_make_images(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["models"]) == 0
-    assert capsys.readouterr().out == (
-        "comfyui:paint  makes-images\ncomfyui:edit   makes-images, from-a-picture\n"
-    )
+    assert capsys.readouterr().out == ("comfyui:paint  image\ncomfyui:edit   image, from-a-picture\n")

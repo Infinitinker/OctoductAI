@@ -70,4 +70,4 @@ def limits(most: Price) -> dict[str, object]:
     return {"provider": most_told}
 
 
-PROVIDER = Provider("openrouter", status, models, chat=client.chat, limits=limits)
+PROVIDER = Provider("openrouter", status, models, answer=client.answer, limits=limits)

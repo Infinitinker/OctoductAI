@@ -25,8 +25,8 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
 - **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
-- **Prowadzi rozmowę.** `chat` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
-- **Podejmuje decyzję.** `decide` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
+- **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
+- **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
@@ -34,7 +34,7 @@ To dopiero początek: w planach są kolejne rodzaje modeli i dostęp dla agentó
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do obrazów, pobiera `setup`, jeśli się zgodzisz.
 
-| Usługa | Nazwa w poleceniach | `status` | `models` | `chat` | `decide` | `image` |
+| Usługa | Nazwa w poleceniach | `status` | `models` | `text` | `decision` | `image` |
 |---|---|---|---|---|---|---|
 | [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | tak | tak | tak | tak | nie |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | tak | tak | tak | tak | nie |
@@ -60,7 +60,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 5. Sprawdź, czy działa: `octoductai status` pokazuje, które silniki odpowiadają, a `octoductai models`, jakie modele możesz uruchomić.
 6. Zapytaj o coś jeden z nich, podając jego nazwę z tej listy:
    ```text
-   octoductai chat "Dlaczego niebo jest niebieskie?" --model ollama:gemma4:e4b
+   octoductai text "Dlaczego niebo jest niebieskie?" --model ollama:gemma4:e4b
    ```
    Żeby nie podawać `--model` za każdym razem, wpisz tę nazwę w pliku ustawień jako `DEFAULT_TEXT_MODEL`.
 
@@ -71,8 +71,8 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebuje `image`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
 | `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
 | `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
-| `octoductai chat PROMPT` | Daje prompt modelowi tekstowemu i pokazuje jego odpowiedź. |
-| `octoductai decide TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
+| `octoductai text PROMPT` | Daje prompt modelowi tekstowemu i pokazuje jego odpowiedź. |
+| `octoductai decision TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
 | `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
 
 `status` i `models` przyjmują te opcje:
@@ -83,7 +83,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `--endpoint N` | Razem z `--provider`: pyta tylko jego adres numer N. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-`chat` i `decide` przyjmują te:
+`text` i `decision` przyjmują te:
 
 | Opcja | Co robi |
 |---|---|
@@ -92,32 +92,32 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `--no-cap` | Uruchamia zadanie także wtedy, gdy jego kosztu nie da się poznać z góry lub gdy przekracza limit. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-Jeśli zamiast tekstu podasz `-`, `chat`, `decide` i `image` odczytają go ze standardowego wejścia.
+Jeśli zamiast tekstu podasz `-`, `text`, `decision` i `image` odczytają go ze standardowego wejścia.
 
-### Rozmowa
+### Tekst
 
 ```text
-octoductai chat "Podaj trzy imiona dla kota" --system "Odpowiedz w jednym wierszu."
-octoductai chat "Co jest na tym obrazie?" --image zdjecie.jpg
-octoductai chat - --max-tokens 500 < list.txt
-octoductai chat "Cześć" --model openrouter:<model> --max-cost 0.02
+octoductai text "Podaj trzy imiona dla kota" --system "Odpowiedz w jednym wierszu."
+octoductai text "Co jest na tym obrazie?" --input zdjecie.jpg
+octoductai text - --max-tokens 500 < list.txt
+octoductai text "Cześć" --model openrouter:<model> --max-cost 0.02
 ```
 
-Trzeci przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai chat - < list.txt"`.
+Trzeci przykład czyta prompt z pliku. PowerShell nie zna znaku `<`; napisz w nim `cmd /c "octoductai text - < list.txt"`.
 
 | Opcja | Co robi |
 |---|---|
 | `--system TEKST` | Daje modelowi wskazówki, które czyta przed promptem. |
-| `--image PLIK` | Dodaje obraz, jeśli model je czyta: PNG, JPEG lub WebP. Przy kilku obrazach powtórz tę opcję. |
+| `--input PLIK` | Dodaje obraz, jeśli model je czyta: PNG, JPEG lub WebP. Przy kilku obrazach powtórz tę opcję. |
 | `--max-tokens N` | Ogranicza długość odpowiedzi w tokenach (kawałkach słów), razem z „myśleniem” modelu. Płatna odpowiedź ma limit 4096, jeśli nie podasz innego. |
 | `--max-cost DOLARY` | Ogranicza koszt zadania: do 0.10 dolara, jeśli nie podasz innej kwoty. |
 
 ### Decyzja
 
 ```text
-octoductai decide "Paczka przyszła uszkodzona." --yes-no "Czy to reklamacja?"
-octoductai decide "Paczka przyszła uszkodzona." --choice "Kto ma odpowiedzieć?" --option sprzedaż --option "pomoc=towar uszkodzony lub brakujący"
-octoductai decide "Paczka przyszła uszkodzona." --score "Jak pilna jest sprawa?" --level "może czekać" --level "w tym tygodniu" --level "dziś"
+octoductai decision "Paczka przyszła uszkodzona." --yes-no "Czy to reklamacja?"
+octoductai decision "Paczka przyszła uszkodzona." --choice "Kto ma odpowiedzieć?" --option sprzedaż --option "pomoc=towar uszkodzony lub brakujący"
+octoductai decision "Paczka przyszła uszkodzona." --score "Jak pilna jest sprawa?" --level "może czekać" --level "w tym tygodniu" --level "dziś"
 ```
 
 Odpowiedź podaje prawdopodobieństwo każdej opcji:
@@ -157,9 +157,9 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 | `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
 | `--json` | Podaje wynik jako JSON, dla programów. |
 
-`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai chat --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
+`--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai text --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
 
-Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C. Gdy program, który czyta odpowiedź z `chat`, zamknie ją wcześniej, jak robi to `head`, zadanie kończy się w tym miejscu, z kodem 0. Na Linuksie program zamknięty sygnałem, na przykład razem z terminalem, najpierw przerywa swoje zadanie i kończy się kodem 128 plus numer sygnału.
+Wyniki idą na standardowe wyjście, a komunikaty na standardowe wyjście błędów. Kod wyjścia to 0, gdy polecenie zrobiło swoje, 1, gdy zadanie nie zostało wykonane, jego odpowiedź została ucięta albo `models` nie dostało odpowiedzi od żadnego silnika, 2, gdy polecenie lub ustawienie jest błędne, i 130 po Ctrl+C. Gdy program, który czyta odpowiedź z `text`, zamknie ją wcześniej, jak robi to `head`, zadanie kończy się w tym miejscu, z kodem 0. Na Linuksie program zamknięty sygnałem, na przykład razem z terminalem, najpierw przerywa swoje zadanie i kończy się kodem 128 plus numer sygnału.
 
 Komunikaty programu są po angielsku.
 
@@ -182,7 +182,7 @@ Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Lista pomija modele, które tworzą tylko wektory (embeddings) lub dźwięk, modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decide` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Lista pomija modele, które tworzą tylko wektory (embeddings) lub dźwięk, modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.

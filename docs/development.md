@@ -75,13 +75,13 @@ A placeholder is a name, never a position, since another language may need anoth
 
 ## Tests
 
-No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a chat, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
+No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a text, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
 
 `tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job. `tests/guard/` lets a test, and the programs that it starts, ask only the ports of its stand-ins: any other address fails the test.
 
 The end-to-end tests, in `tests/e2e/`, run the whole command in a process of its own. `test_package.py` builds the wheel and installs it as a user gets it, with its dependencies into a new environment, then runs its command there. It is the only test that uses the network, to fetch those packages from pypi.org.
 
-What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `chat`, `decide` and `image` on a model that is there.
+What only a real engine can show is not tested: whether its answers still have the form that the stand-in gives them. After an engine’s update, look at `status` and `models` once with the engine running, which only read, then try one short `text`, `decision` and `image` on a model that is there.
 
 ## Pinned versions
 
@@ -98,7 +98,7 @@ The pins hold for development and CI. `uv tool install` takes the newest version
 
 A new package needs a license that `tools/licenses.py` allows, and a reason that the standard library does not cover. The ones that are there:
 
-- `openai` sends a chat or a decision and reads the answer as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a picture.
+- `openai` asks for a text or a decision and reads the answer as it arrives. It brings `httpx2`, which also writes the form that gives ComfyUI a picture.
 - `filelock` holds the lock of the graphics cards and those of the helpers, on both systems.
 - `psutil` tells how much memory is free.
 - `platformdirs` names the app’s folders, and `python-dotenv` reads the settings file.

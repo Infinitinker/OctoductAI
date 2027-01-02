@@ -46,8 +46,9 @@ The concepts of this project alone. A shared term means something else here only
 | provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
 | endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
-| service | What a model is asked to do: text, a decision or an image. In the README, for users, also the company’s or app’s offer as a whole, as in “AI service”. | task, capability |
-| job | One piece of work that a service does on a model. | task, request, run |
+| kind | What a job gives: a text, a decision or an image. Each has a command of its name: `text`, `decision`, `image`. | service, task, capability |
+| service | What a company or an app offers as a whole, as in “AI service”. Only in the texts for users; otherwise it is a provider. | |
+| job | One piece of work that a model does, which gives a result of one kind. | task, request, run |
 | caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
 | notice | A line that a job tells while it runs and that is not its result, such as what it waits for. | event, message, log line |
 | model | What an engine runs, written `<provider>:<model>`, such as `ollama:gemma4:e4b`. In ComfyUI, a template. | checkpoint, network |

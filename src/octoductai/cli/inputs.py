@@ -56,9 +56,9 @@ def once(*given: object) -> None:
 
 
 def prompt_of(args: argparse.Namespace) -> Prompt:
-    once(args.prompt, args.system, *args.image)
+    once(args.prompt, args.system, *args.input)
     system = text_of(args.system) if args.system else ""
-    return Prompt(text_of(args.prompt), system, [picture(path) for path in args.image])
+    return Prompt(text_of(args.prompt), system, [picture(path) for path in args.input])
 
 
 def image_prompt_of(args: argparse.Namespace) -> ImagePrompt:

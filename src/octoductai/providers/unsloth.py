@@ -15,7 +15,7 @@ from octoductai.asking.http import ask, order
 from octoductai.contract.answers import Cards, Model, State
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISIONS, READS_PICTURES, TEXT, Load, OnCards, Provider, same_model
+from octoductai.contract.provider import DECISION, READS_PICTURES, TEXT, Load, OnCards, Provider, same_model
 from octoductai.texts import text
 
 MEDIA = ("images", "video")
@@ -75,7 +75,7 @@ def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
 def models(endpoint: Endpoint) -> list[Model]:
     """The text models on the disk, and the loaded decision model."""
     found = [model for _, model in text_models(endpoint)]
-    return found + [Model(name, (DECISIONS,)) for name in loaded_decision_model(endpoint)]
+    return found + [Model(name, (DECISION,)) for name in loaded_decision_model(endpoint)]
 
 
 def decision_model(endpoint: Endpoint, name: str) -> Model | None:
@@ -89,15 +89,15 @@ def decision_model(endpoint: Endpoint, name: str) -> Model | None:
     if name not in {model["name"] for model in settings["models"]}:
         return None
     plan = ask(endpoint, f"/api/settings/systemone/resolve?{urlencode({'model': name})}")
-    return Model(name, (DECISIONS,)) if plan["cached"] is True else None
+    return Model(name, (DECISION,)) if plan["cached"] is True else None
 
 
-def find(endpoint: Endpoint, name: str, service: str) -> Model | None:
+def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     """The model of this name. The app is asked for a decision model, which may be on no list.
 
     A text model may be named in full, as `status` shows it. The job then takes no other quantization.
     """
-    if service == DECISIONS:
+    if kind == DECISION:
         return decision_model(endpoint, name)
     found = [model for full, model in text_models(endpoint) if name in {model.name, full}]
     # The one listed by just this name comes before one that only has it in full.
@@ -154,12 +154,12 @@ def memory_needed(endpoint: Endpoint, path: str) -> int:
     return int(size["total_bytes"] - on_cards + max(0, floor - free))
 
 
-def load(endpoint: Endpoint, model: str, service: str) -> Load:
+def load(endpoint: Endpoint, model: str, kind: str) -> Load:
     """The load of a text model from its file, and only into an app that has no other and no work.
 
     The app loads a decision model by itself.
     """
-    if service == DECISIONS:
+    if kind == DECISION:
         return Load()
     path = file_of(endpoint, model)
     # With the number of the load, a cancel stops this one alone: a model that is already loaded stays.
@@ -173,9 +173,9 @@ def load(endpoint: Endpoint, model: str, service: str) -> Load:
     )
 
 
-def check_loaded(endpoint: Endpoint, model: str, service: str) -> None:
-    """Refuse a chat without this model: the app would answer with another."""
-    if service != TEXT:
+def check_loaded(endpoint: Endpoint, model: str, kind: str) -> None:
+    """Refuse an answer without this model: the app would answer with another."""
+    if kind != TEXT:
         return
     if not any(same_model(model, name) for name in loaded_text_models(endpoint).values()):
         raise EngineError(text("engine.not_loaded", model=model))
@@ -186,7 +186,7 @@ PROVIDER = Provider(
     status,
     models,
     find,
-    chat=client.chat,
+    answer=client.answer,
     decide=client.decide,
     cards=OnCards(cards, unload, load),
     check_loaded=check_loaded,

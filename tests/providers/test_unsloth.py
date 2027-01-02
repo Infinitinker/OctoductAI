@@ -7,7 +7,7 @@ from stand_in_engine import LOCAL_KEY, Engine
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import Model, State
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import DECISIONS, TEXT
+from octoductai.contract.provider import DECISION, TEXT
 from octoductai.providers.unsloth import check_loaded, decision_model, file_of, find
 
 
@@ -19,9 +19,9 @@ def test_unsloth(unsloth: Engine) -> None:
     # Not the one that is on the disk in part, the one for sound, the connected one, nor `judge-9b`.
     assert ask_each(asked, models, None, 10) == [
         [
-            Model("maker/whole-GGUF", ("text", "images")),
+            Model("maker/whole-GGUF", ("text", "reads-pictures")),
             Model("maker/plain-GGUF", ("text",)),
-            Model("judge-1b", ("decisions",)),
+            Model("judge-1b", ("decision",)),
         ]
     ]
     assert {authorization for _, authorization in unsloth.asked} == {f"Bearer {LOCAL_KEY}"}
@@ -53,7 +53,7 @@ def test_a_model_with_several_quantizations_keeps_its_plain_name(unsloth: Engine
 
 
 def test_only_a_chat_asks_which_text_model_is_loaded(unsloth: Engine) -> None:
-    check_loaded(endpoint("unsloth", unsloth), "judge-9b", DECISIONS)
+    check_loaded(endpoint("unsloth", unsloth), "judge-9b", DECISION)
     assert unsloth.asked == []
 
 
@@ -62,7 +62,7 @@ def test_decision_models_of_unsloth(unsloth: Engine) -> None:
     own = endpoint("unsloth", unsloth)
     found = decision_model(own, "judge-9b")
     assert found
-    assert found.can == ("decisions",)
+    assert found.can == ("decision",)
     unsloth.answers["/api/settings/systemone/resolve"] = {"cached": False}
     assert decision_model(own, "judge-9b") is None
     assert decision_model(own, "connection:elsewhere") is None

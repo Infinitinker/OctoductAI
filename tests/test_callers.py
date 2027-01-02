@@ -19,7 +19,7 @@ from octoductai.contract.decisions import Question
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import StoppedError, WrongInputError
 from octoductai.contract.prompts import ImagePrompt, Prompt
-from octoductai.contract.provider import DECISIONS, IMAGES, TEXT
+from octoductai.contract.provider import DECISION, IMAGE, TEXT
 from octoductai.costs import Limit
 from octoductai.providers.comfyui.comfy_cli import COMFY_CLI
 from octoductai.settings import load_settings
@@ -66,10 +66,10 @@ def asked(engine: Engine, path: str) -> bool:
     return any(sent == path for sent, _ in engine.sent)
 
 
-def chat(model: str, program: Program) -> tuple[str, End]:
+def answered(model: str, program: Program) -> tuple[str, End]:
     pieces: list[str] = []
     where = jobs.place(load_settings(), model, None, TEXT)
-    end = jobs.chat(where, Prompt("Hi"), Limit(), pieces.append, program.caller)
+    end = jobs.answer(where, Prompt("Hi"), Limit(), pieces.append, program.caller)
     return "".join(pieces), end
 
 
@@ -84,9 +84,9 @@ def test_two_jobs_at_once_have_their_own_notices_costs_and_signs_to_stop(
     openrouter.answers["/api/v1/chat/completions"] = answer_of("maker/writer", "Hello", cost=0.002)
     here, away = Program(), Program()
     with gpu.lock(Program().caller):
-        waits = threads.submit(chat, "ollama:small", here)
+        waits = threads.submit(answered, "ollama:small", here)
         until(lambda: here.hears("waits for its turn"))
-        answer, end = threads.submit(chat, "openrouter:maker/writer", away).result(SOON)
+        answer, end = threads.submit(answered, "openrouter:maker/writer", away).result(SOON)
         assert (answer, end.cost) == ("Hello", Decimal("0.002"))
         assert not waits.done()
         here.caller.stop.set()
@@ -115,7 +115,7 @@ def test_an_unloading_is_over_before_the_cards_are_free(ollama: Engine, threads:
 
     def prepare() -> bool:
         with pytest.raises(StoppedError), gpu.lock(program.caller):
-            gpu.prepare(own, "paint", load_settings().endpoints, IMAGES, program.caller)
+            gpu.prepare(own, "paint", load_settings().endpoints, IMAGE, program.caller)
         return unloaded.is_set()
 
     job = threads.submit(prepare)
@@ -134,7 +134,7 @@ def test_a_chat_is_stopped_before_and_after_its_first_piece(
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     ollama.answers[CHAT] = answer_of("small:latest", *pieces, end=None, held=True)
     program = Program()
-    job = threads.submit(chat, "ollama:small", program)
+    job = threads.submit(answered, "ollama:small", program)
     until(lambda: asked(ollama, CHAT))
     assert not ollama.left.wait(0.5)
     program.caller.stop.set()
@@ -162,9 +162,9 @@ def test_the_next_job_is_not_refused_for_one_that_was_stopped(
         "/api/inference/active-generations": at_work,
     }
     first, second = Program(), Program()
-    stopped = threads.submit(chat, "unsloth:maker/whole-GGUF", first)
+    stopped = threads.submit(answered, "unsloth:maker/whole-GGUF", first)
     until(lambda: asked(unsloth, CHAT))
-    waits = threads.submit(chat, "unsloth:maker/whole-GGUF", second)
+    waits = threads.submit(answered, "unsloth:maker/whole-GGUF", second)
     until(lambda: second.hears("waits for its turn"))
     unsloth.answers[CHAT] = answer_of("maker/whole-GGUF", "Hello")
     first.caller.stop.set()
@@ -175,7 +175,7 @@ def test_the_next_job_is_not_refused_for_one_that_was_stopped(
 def test_a_decision_is_stopped(ollama: Engine, threads: ThreadPoolExecutor) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
     ollama.answers[DECIDE] = Stream((), held=True)
-    where, program = jobs.place(load_settings(), "ollama:judge", None, DECISIONS), Program()
+    where, program = jobs.place(load_settings(), "ollama:judge", None, DECISION), Program()
     questions = [Question("wet", "Is it wet?")]
     job = threads.submit(jobs.decide, where, "It rains", questions, Limit(), program.caller)
     until(lambda: asked(ollama, DECIDE))
@@ -192,7 +192,7 @@ def test_a_decision_about_nothing_is_not_asked(
     ollama: Engine, about: str, names: list[str], problem: str
 ) -> None:
     write_settings(OLLAMA_BASE_URLS=ollama.address)
-    where = jobs.place(load_settings(), "ollama:judge", None, DECISIONS)
+    where = jobs.place(load_settings(), "ollama:judge", None, DECISION)
     questions = [Question(name, "Is it wet?") for name in names]
     with pytest.raises(WrongInputError, match=problem):
         jobs.decide(where, about, questions, Limit(), Program().caller)
@@ -219,7 +219,7 @@ def test_a_load_is_stopped_in_the_engine(unsloth: Engine, threads: ThreadPoolExe
         "/v1/unload": cancel,
     }
     program = Program()
-    job = threads.submit(chat, "unsloth:maker/plain-GGUF", program)
+    job = threads.submit(answered, "unsloth:maker/plain-GGUF", program)
     until(lambda: asked(unsloth, "/v1/load"))
     program.caller.stop.set()
     assert is_stopped(job)
@@ -232,7 +232,7 @@ def test_an_image_is_stopped_in_its_queue_and_the_next_one_is_made(
     painter: ComfyUI, threads: ThreadPoolExecutor
 ) -> None:
     write_settings(COMFYUI_BASE_URLS=painter.engine.address)
-    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGES), Program()
+    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGE), Program()
     painter.held = True
     job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
     until(lambda: bool(painter.running))
@@ -249,7 +249,7 @@ def test_a_helper_is_stopped(painter: ComfyUI, comfy_cli: Path, threads: ThreadP
     begun = comfy_cli.with_name("begun")
     hangs = f"import pathlib, time; pathlib.Path({str(begun)!r}).touch(); time.sleep(60)"
     comfy_cli.with_name("comfy_cli.py").write_text(hangs, encoding="utf-8")
-    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGES), Program()
+    where, program = jobs.place(load_settings(), "comfyui:paint", None, IMAGE), Program()
     job = threads.submit(jobs.image, where, ImagePrompt("a boat"), program.caller)
     until(begun.exists)
     program.caller.stop.set()

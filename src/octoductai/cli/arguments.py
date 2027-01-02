@@ -92,10 +92,17 @@ def add_job(command: argparse.ArgumentParser) -> None:
     command.add_argument("--json", action="store_true", help=text("help.json"))
 
 
-def add_chat(command: argparse.ArgumentParser) -> None:
+def add_text(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", help=text("help.prompt"))
     command.add_argument("--system", default="", help=text("help.system"))
-    command.add_argument("--image", type=given_path, action="append", default=[], help=text("help.image"))
+    command.add_argument(
+        "--input",
+        type=given_path,
+        action="append",
+        default=[],
+        metavar=text("help.file"),
+        help=text("help.input"),
+    )
     command.add_argument("--max-tokens", type=tokens, help=text("help.max_tokens"))
     most = text("help.max_cost", limit=Limit.dollars)
     command.add_argument("--max-cost", type=amount, default=Limit.dollars, help=most)
@@ -105,14 +112,14 @@ def add_chat(command: argparse.ArgumentParser) -> None:
 def add_image(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", help=text("help.image_prompt"))
     command.add_argument("--model", help=text("help.model"))
-    command.add_argument("--input", type=given_path, metavar=text("help.file"), help=text("help.input"))
+    command.add_argument("--input", type=given_path, metavar=text("help.file"), help=text("help.image_input"))
     command.add_argument("--size", type=size, metavar=text("help.size_form"), help=text("help.size"))
     command.add_argument("--seed", type=seed, metavar=text("help.number"), help=text("help.seed"))
     command.add_argument("--output", type=given_path, metavar=text("help.file"), help=text("help.output"))
     command.add_argument("--json", action="store_true", help=text("help.json"))
 
 
-def add_decide(command: argparse.ArgumentParser) -> None:
+def add_decision(command: argparse.ArgumentParser) -> None:
     command.add_argument("about", help=text("help.about"))
     question = command.add_mutually_exclusive_group(required=True)
     asked = text("help.question")
@@ -143,9 +150,10 @@ def parser() -> Parser:
         command.add_argument("--provider", choices=tuple(providers), help=text("help.provider"))
         command.add_argument("--endpoint", type=int, metavar=text("help.number"), help=text("help.endpoint"))
         command.add_argument("--json", action="store_true", help=text("help.json"))
-    add_chat(commands.add_parser("chat", help=text("help.chat"), description=text("help.chat")))
-    add_decide(commands.add_parser("decide", help=text("help.decide"), description=text("help.decide")))
-    add_image(
-        commands.add_parser("image", help=text("help.image_command"), description=text("help.image_command"))
-    )
+    for name, about, add in (
+        ("text", text("help.text_command"), add_text),
+        ("decision", text("help.decision_command"), add_decision),
+        ("image", text("help.image_command"), add_image),
+    ):
+        add(commands.add_parser(name, help=about, description=about))
     return main

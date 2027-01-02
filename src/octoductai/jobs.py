@@ -17,9 +17,9 @@ from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
 from octoductai.contract.prompts import ImagePrompt, Prompt, check_text
 from octoductai.contract.provider import (
-    DECISIONS,
+    DECISION,
     FROM_PICTURE,
-    IMAGES,
+    IMAGE,
     READS_PICTURES,
     TEXT,
     Work,
@@ -61,9 +61,9 @@ class Images:
     cost: Decimal | None = None
 
 
-def place(settings: Settings, named: str | None, number: int | None, service: str) -> Place:
+def place(settings: Settings, named: str | None, number: int | None, kind: str) -> Place:
     """Where the job runs: on the model the user named, else on the default one of this computer."""
-    setting, default = DEFAULTS[service], settings.models[service]
+    setting, default = DEFAULTS[kind], settings.models[kind]
     if not named and not default:
         raise SettingsError(text("settings.no_model", name=setting), Part.MODEL, Part.MODELS)
     provider, _, model = (named or default).partition(":")
@@ -87,36 +87,36 @@ def errors_of(endpoint: Endpoint) -> Iterator[None]:
         raise told_by(endpoint, error) from None
 
 
-def listed(endpoint: Endpoint, name: str, service: str) -> Model | None:
+def listed(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     """The model of just this name in the provider's own list."""
     models = with_models()[endpoint.provider](endpoint)
-    return next((model for model in models if model.name == name and service in model.can), None)
+    return next((model for model in models if model.name == name and kind in model.can), None)
 
 
-def find(where: Place, service: str, caller: Caller) -> Model:
+def find(where: Place, kind: str, caller: Caller) -> Model:
     """The model as its engine names it. One that is not there is refused, since asking might download it."""
     endpoint = where.endpoint
     if not endpoint.local:
         caller.tell(text("job.leaves", host=endpoint.host))
     look_up = provider_of(endpoint).find or listed
-    model = ask_one(endpoint, lambda one: look_up(one, where.model, service), caller.stop, MODELS_SECONDS)
+    model = ask_one(endpoint, lambda one: look_up(one, where.model, kind), caller.stop, MODELS_SECONDS)
     if model:
         return model
-    said = text("job.no_model", model=where.model, service=service, provider=endpoint.provider)
+    said = text("job.no_model", model=where.model, kind=kind, provider=endpoint.provider)
     raise EngineError(said, Part.MODELS, Part.PROVIDER)
 
 
 @contextmanager
-def ready(where: Place, model: str, service: str, caller: Caller) -> Iterator[None]:
+def ready(where: Place, model: str, kind: str, caller: Caller) -> Iterator[None]:
     """The endpoint with the model loaded; on this computer, with the graphics cards to itself."""
     endpoint = where.endpoint
     check = provider_of(endpoint).check_loaded
     with gpu.lock(caller) if endpoint.local else nullcontext():
         try:
             if endpoint.local:
-                gpu.prepare(endpoint, model, where.engines, service, caller)
+                gpu.prepare(endpoint, model, where.engines, kind, caller)
             if check:
-                ask_one(endpoint, lambda one: check(one, model, service), caller.stop, MODELS_SECONDS)
+                ask_one(endpoint, lambda one: check(one, model, kind), caller.stop, MODELS_SECONDS)
             yield
         except StoppedError:
             if endpoint.local:
@@ -124,7 +124,7 @@ def ready(where: Place, model: str, service: str, caller: Caller) -> Iterator[No
             raise
 
 
-def chat(
+def answer(
     where: Place,
     prompt: Prompt,
     limit: costs.Limit,
@@ -145,7 +145,7 @@ def chat(
         if model.price:
             options |= provider.limits(model.price)
         with ready(where, model.name, TEXT, caller):
-            answer = provider.chat(endpoint, model.name, messages, options, caller.stop)
+            answer = provider.answer(endpoint, model.name, messages, options, caller.stop)
             return pass_on(model.price, answer, endpoint, show, caller)
 
 
@@ -189,9 +189,9 @@ def decide(
         raise WrongInputError(text("given.no_questions"))
     endpoint = where.endpoint
     with errors_of(endpoint):
-        model = find(where, DECISIONS, caller)
+        model = find(where, DECISION, caller)
         costs.allow(model.price, about.encode(), limit, caller, bounded=True)
-        with ready(where, model.name, DECISIONS, caller):
+        with ready(where, model.name, DECISION, caller):
             ask = provider_of(endpoint).decide
             verdicts = ask_one(
                 endpoint, lambda one: ask(one, model.name, about, questions, caller.stop), caller.stop
@@ -204,14 +204,14 @@ def image(where: Place, prompt: ImagePrompt, caller: Caller) -> Images:
     """Have the model make an image."""
     endpoint = where.endpoint
     with errors_of(endpoint):
-        model = find(where, IMAGES, caller)
+        model = find(where, IMAGE, caller)
         if FROM_PICTURE in model.can and prompt.picture is None:
             raise EngineError(text("image.picture_needed", model=model.name), Part.PICTURE)
         if prompt.picture is not None and FROM_PICTURE not in model.can:
             raise EngineError(text("image.picture_unused", model=model.name), Part.PICTURE, Part.MODELS)
         make = provider_of(endpoint).image
         work = ask_one(endpoint, lambda one: make(one, model.name, prompt, caller.stop), caller.stop)
-        with ready(where, model.name, IMAGES, caller):
+        with ready(where, model.name, IMAGE, caller):
             return Images(finish(endpoint, work, caller.stop), work.seed)
 
 

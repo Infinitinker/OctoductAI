@@ -24,9 +24,9 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read images, make decisions, make images. A model that would have to be downloaded first is not listed.
-- **Runs a chat.** `chat` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
-- **Runs a decision.** `decide` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images. A model that would have to be downloaded first is not listed.
+- **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
+- **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
@@ -34,7 +34,7 @@ It is at its beginning: more kinds of models and a way in for AI agents come nex
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for images, is downloaded by `setup` if you agree.
 
-| Service | Its name in the commands | `status` | `models` | `chat` | `decide` | `image` |
+| Service | Its name in the commands | `status` | `models` | `text` | `decision` | `image` |
 |---|---|---|---|---|---|---|
 | [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | yes | yes | yes | yes | no |
 | [Unsloth Desktop](https://unsloth.ai) | `unsloth` | yes | yes | yes | yes | no |
@@ -60,7 +60,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 5. Try it: `octoductai status` shows which engines answer, and `octoductai models` which models you can run.
 6. Ask one of them something, with its name from that list:
    ```text
-   octoductai chat "Why is the sky blue?" --model ollama:gemma4:e4b
+   octoductai text "Why is the sky blue?" --model ollama:gemma4:e4b
    ```
    To leave `--model` out, write the name into the settings file, as `DEFAULT_TEXT_MODEL`.
 
@@ -71,8 +71,8 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai setup` | Makes the settings file, and never changes one that is there. Offers to install comfy-cli, which `image` needs, and repairs it when something of it is missing. `--install comfy-cli` installs it without a question, for a script. |
 | `octoductai status` | Shows which engines answer, and what each has loaded or in its queue. |
 | `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
-| `octoductai chat PROMPT` | Has a text model answer the prompt. |
-| `octoductai decide TEXT` | Has a decision model answer questions about the text. |
+| `octoductai text PROMPT` | Has a text model answer the prompt. |
+| `octoductai decision TEXT` | Has a decision model answer questions about the text. |
 | `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
 
 `status` and `models` take these options:
@@ -83,7 +83,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--endpoint N` | With `--provider`: asks only its address number N. |
 | `--json` | Prints the result as JSON, for programs. |
 
-`chat` and `decide` take these:
+`text` and `decision` take these:
 
 | Option | What it does |
 |---|---|
@@ -92,32 +92,32 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `--no-cap` | Runs the job even when its cost cannot be known beforehand or is over the limit. |
 | `--json` | Prints the result as JSON, for programs. |
 
-With `-` in place of the text, `chat`, `decide` and `image` read it from standard input.
+With `-` in place of the text, `text`, `decision` and `image` read it from standard input.
 
-### Chat
+### Text
 
 ```text
-octoductai chat "Give me three names for a cat" --system "Answer in one line."
-octoductai chat "What is in this picture?" --image photo.jpg
-octoductai chat - --max-tokens 500 < letter.txt
-octoductai chat "Hello" --model openrouter:<model> --max-cost 0.02
+octoductai text "Give me three names for a cat" --system "Answer in one line."
+octoductai text "What is in this picture?" --input photo.jpg
+octoductai text - --max-tokens 500 < letter.txt
+octoductai text "Hello" --model openrouter:<model> --max-cost 0.02
 ```
 
-The third example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "octoductai chat - < letter.txt"`.
+The third example reads the prompt from a file. PowerShell has no `<`; there, write `cmd /c "octoductai text - < letter.txt"`.
 
 | Option | What it does |
 |---|---|
 | `--system TEXT` | Gives the model instructions before the prompt. |
-| `--image FILE` | Adds a picture, for a model that reads images: PNG, JPEG or WebP. Repeat it for more. |
+| `--input FILE` | Adds a picture, for a model that reads pictures: PNG, JPEG or WebP. Repeat it for more. |
 | `--max-tokens N` | Sets the longest answer, with the model’s thinking. A paid answer has 4096 unless you say otherwise. |
 | `--max-cost DOLLARS` | Sets the most that the job may cost: $0.10 unless you say otherwise. |
 
-### Decide
+### Decision
 
 ```text
-octoductai decide "The parcel came broken." --yes-no "Is this a complaint?"
-octoductai decide "The parcel came broken." --choice "Who should answer?" --option sales --option "support=broken or missing goods"
-octoductai decide "The parcel came broken." --score "How urgent is it?" --level "can wait" --level "this week" --level "today"
+octoductai decision "The parcel came broken." --yes-no "Is this a complaint?"
+octoductai decision "The parcel came broken." --choice "Who should answer?" --option sales --option "support=broken or missing goods"
+octoductai decision "The parcel came broken." --score "How urgent is it?" --level "can wait" --level "this week" --level "today"
 ```
 
 The answer comes with the probability of each option:
@@ -157,9 +157,9 @@ The command prints the path of the new PNG file. A file that is there is never w
 | `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
 | `--json` | Prints the result as JSON, for programs. |
 
-`--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai chat --help` the options of one, and `octoductai --version` tells which version you have.
+`--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai text --help` the options of one, and `octoductai --version` tells which version you have.
 
-Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C. When the program that reads a chat’s answer closes it early, as `head` does, the job ends there, with 0. On Linux, a command that a signal ends, as when its terminal closes, stops its job first and ends with 128 and the number of the signal.
+Results go to standard output and messages to standard error. The exit code is 0 when the command did its work, 1 when a job was not done, its answer was cut off, or `models` got an answer from no engine, 2 when the command or a setting is wrong, and 130 after Ctrl+C. When the program that reads the answer of `text` closes it early, as `head` does, the job ends there, with 0. On Linux, a command that a signal ends, as when its terminal closes, stops its job first and ends with 128 and the number of the signal.
 
 ## Questions
 
@@ -180,7 +180,7 @@ Leave the addresses of a service empty if you do not use it.
 It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decide` runs one that is whole on the disk all the same, if you name it.
+The list leaves out models that only make embeddings or sound, models that are on the disk only in part, and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.

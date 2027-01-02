@@ -10,7 +10,7 @@ from stand_in_engine import Engine
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import FROM_PICTURE, IMAGES
+from octoductai.contract.provider import FROM_PICTURE, IMAGE
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
 from octoductai.providers.comfyui.painting import without_words
@@ -95,10 +95,10 @@ def test_a_template_is_a_model_when_it_can_run_now(comfyui: Engine) -> None:
         "Cloud": {"input": {}, "output": [], "category": "Comfy Cloud/image"}
     }
     assert models(endpoint("comfyui", comfyui)) == [
-        Model("paint", (IMAGES,)),
-        Model("edit", (IMAGES, FROM_PICTURE)),
-        Model("off", (IMAGES,)),
-        Model("grouped", (IMAGES, FROM_PICTURE)),
+        Model("paint", (IMAGE,)),
+        Model("edit", (IMAGE, FROM_PICTURE)),
+        Model("off", (IMAGE,)),
+        Model("grouped", (IMAGE, FROM_PICTURE)),
     ]
 
 
