@@ -1,12 +1,14 @@
 """OpenRouter: text models of many companies, in the cloud."""
 
 from decimal import Decimal, InvalidOperation
+from threading import Event
 from typing import Any
 
 from octoductai.asking import client
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Model, Price, State, dollars
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.model_settings import Setting
 from octoductai.contract.provider import READS_PICTURES, TEXT, Provider
 
 # What a token of the prompt and of the answer may be billed as.
@@ -60,6 +62,13 @@ def models(endpoint: Endpoint) -> list[Model]:
     ]
 
 
+def settings(endpoint: Endpoint, name: str, _: str, _stop: Event) -> list[Setting]:
+    """What the model takes, as its entry in the list says."""
+    listed = ask(endpoint, "/v1/models")["data"]
+    said = {one for model in listed if model["id"] == name for one in model.get("supported_parameters") or ()}
+    return [setting for setting in client.SETTINGS if setting.name in said]
+
+
 def limits(most: Price) -> dict[str, object]:
     """What keeps a request from a host that is dearer, or that would not hold the answer to its limit.
 
@@ -70,4 +79,4 @@ def limits(most: Price) -> dict[str, object]:
     return {"provider": most_told}
 
 
-PROVIDER = Provider("openrouter", status, models, answer=client.answer, limits=limits)
+PROVIDER = Provider("openrouter", status, models, answer=client.answer, settings=settings, limits=limits)

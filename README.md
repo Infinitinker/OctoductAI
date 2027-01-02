@@ -70,7 +70,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 |---|---|
 | `octoductai setup` | Makes the settings file, and never changes one that is there. Offers to install comfy-cli, which `image` needs, and repairs it when something of it is missing. `--install comfy-cli` installs it without a question, for a script. |
 | `octoductai status` | Shows which engines answer, and what each has loaded or in its queue. |
-| `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. |
+| `octoductai models` | Lists the models that can run now, as `<provider>:<model>`, and what each can do. With the name of a model, lists what can be [set](#settings-of-a-model) for it. |
 | `octoductai text PROMPT` | Has a text model answer the prompt. |
 | `octoductai decision TEXT` | Has a decision model answer questions about the text. |
 | `octoductai image PROMPT` | Makes a picture from the prompt, or changes one. |
@@ -160,7 +160,19 @@ The command prints the path of the new PNG file. A file that is there is never w
 | `--size WIDTHxHEIGHT` | The size in pixels; without it, the model’s own. A model that changes a picture keeps that one’s size and takes none. |
 | `--seed N` | The number that the chance begins from: the same one, with the same prompt and size, gives the same picture. Without it each picture is new, and the command says which seed it had. A model without chance in it takes none. |
 | `--output FILE` | The PNG file to write. Without it, a new one in the current folder, named after the date and time. |
+| `--set NAME=VALUE` | Sets something else of the model for this job. See [Settings of a model](#settings-of-a-model). |
 | `--max-cost DOLLARS` | As for a text; what ComfyUI makes costs nothing. |
+
+### Settings of a model
+
+A model has more that can be set for a job, such as how many steps an image takes. `models` with the name of a model lists it, with what each takes and what it is now:
+
+```text
+octoductai models comfyui:image_z_image_turbo
+octoductai image "a paper boat" --model comfyui:image_z_image_turbo --set steps=12
+```
+
+Repeat `--set` for more than one. `NAME=-` reads the value from standard input, for a long text. A name or a value that the model does not take is refused, and nothing runs. In ComfyUI these are the settings that the page of the template shows, by their names there; the files a model is made of are not among them. `text` takes `--set` too, such as `temperature=0.2`.
 
 `--env FILE`, before the command, uses another settings file. `octoductai --help` lists the commands, `octoductai text --help` the options of one, and `octoductai --version` tells which version you have.
 

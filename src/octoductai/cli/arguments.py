@@ -84,6 +84,21 @@ def seed(given: str) -> str:
     return given
 
 
+def setting(given: str) -> tuple[str, str]:
+    """A setting of the model with its value, as in `steps=8`."""
+    name, sign, value = given.partition("=")
+    if not (name and sign):
+        raise argparse.ArgumentTypeError(text("command.not_setting"))
+    return name.strip(), value
+
+
+def add_settings(command: argparse.ArgumentParser) -> None:
+    form = text("help.setting_form")
+    command.add_argument(
+        "--set", type=setting, action="append", default=[], metavar=form, help=text("help.set")
+    )
+
+
 def add_job(command: argparse.ArgumentParser) -> None:
     """The options of every job."""
     command.add_argument("--model", help=text("help.model"))
@@ -109,6 +124,7 @@ def add_text(command: argparse.ArgumentParser) -> None:
         help=text("help.input"),
     )
     command.add_argument("--max-tokens", type=tokens, help=text("help.max_tokens"))
+    add_settings(command)
     add_cost(command)
     add_job(command)
 
@@ -118,6 +134,7 @@ def add_files(command: argparse.ArgumentParser) -> None:
     file, number = text("help.file"), text("help.number")
     command.add_argument("--seed", type=seed, metavar=number, help=text("help.seed"))
     command.add_argument("--output", type=given_path, metavar=file, help=text("help.output"))
+    add_settings(command)
     add_cost(command)
     add_job(command)
 
@@ -163,6 +180,8 @@ def parser() -> Parser:
         command.add_argument("--provider", choices=tuple(providers), help=text("help.provider"))
         command.add_argument("--endpoint", type=int, metavar=text("help.number"), help=text("help.endpoint"))
         command.add_argument("--json", action="store_true", help=text("help.json"))
+        if name == "models":
+            command.add_argument("model", nargs="?", help=text("help.one_model"))
     for name, about, add in (
         ("text", text("help.text_command"), add_text),
         ("decision", text("help.decision_command"), add_decision),

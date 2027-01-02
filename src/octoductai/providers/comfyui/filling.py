@@ -2,75 +2,110 @@
 
 import json
 import secrets
-from math import lcm
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from itertools import cycle
 from pathlib import Path
 from threading import Event
-from typing import Any
+from typing import Any, cast
 
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part
-from octoductai.contract.model_settings import SEED, SIZE, Form, Setting, taken
+from octoductai.contract.model_settings import SEED, SIZE, Setting, taken
 from octoductai.contract.prompts import FilePrompt
 from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.gallery import Gallery, is_paid
-from octoductai.providers.comfyui.graph import Field, Graph, before, cut_down, links, source_of
+from octoductai.providers.comfyui.graph import Branch, Field, Graph, before, cut_down, links, source_of
+from octoductai.providers.comfyui.page import Page, lay_open
 from octoductai.providers.comfyui.running import Running
+from octoductai.providers.comfyui.values import Value, values_of
 from octoductai.texts import text
 
 # The prompt's field in the templates where the rule in `fields` cannot tell it.
 PROMPTS = Path(__file__).with_name("prompts.json")
 # A seed by chance is below this, which every node that has one takes.
 SEEDS = 2**31
-# What a seed can be for a node that does not say.
-MOST_SEED = 2**64 - 1
-SIDES = ("width", "height")
 
 
-def limits(infos: dict[str, Any], graph: Graph, number: str, name: str) -> dict[str, Any]:
-    """What ComfyUI says of the values that this input takes."""
-    for given in infos[graph[number]["class_type"]]["input"].values():
-        if isinstance(given, dict) and len(spec := given.get(name, ())) > 1:
-            return dict(spec[1])
-    return {}
+@dataclass
+class Filled:
+    """A template that is being filled in."""
+
+    infos: dict[str, Any]
+    page: Page
+    graph: Graph
+    kind: str
+    known: list[str]
+    """The prompt's fields, where the rule in `fields` is no help."""
+    branch: Branch = field(init=False)
+    fields: Fields = field(init=False)
+    values: dict[str, Value] = field(init=False)
+    together: list[tuple[Field, ...]] = field(init=False)
+    """The inputs that have one value on the page."""
+
+    def __post_init__(self) -> None:
+        """Find what can be filled in."""
+        self.together = [one.fields for one in lay_open(self.page).exposed()]
+        self.look()
+
+    def look(self) -> None:
+        """Find what runs now and what can be set: a switch may have been set since."""
+        self.branch = cut_down(self.graph, self.infos, self.kind)
+        self.fields = find_fields(self.branch.graph, self.known)
+        found = values_of(self.infos, self.page, self.graph, self.branch, self.fields)
+        self.values = {value.setting.name: value for value in found}
+
+    def settings(self) -> list[Setting]:
+        return [value.setting for value in self.values.values()]
+
+    def write(self, fields: Iterable[Field], value: object) -> None:
+        """Put the value where it stands, and wherever else the page has the same one.
+
+        That may be a node which hands it to several, so that each gets it.
+        """
+        for one in fields:
+            source = source_of(self.graph, one)
+            same = next((fields for fields in self.together if source in fields), (source,))
+            for number, name in same:
+                if number in self.graph:
+                    self.graph[number]["inputs"][name] = value
+
+    def put(self, prompt: str, given: Mapping[str, str]) -> int | None:
+        """Write the prompt and the settings in; gives the seed, one by chance when none was given."""
+        for name, value in taken(self.settings(), given).items():
+            if name not in {SIZE, SEED}:
+                self.write(self.values[name].fields, value)
+        self.look()
+        values = taken(self.settings(), given)
+        if prompt:
+            self.write(self.fields.prompt, prompt)
+        if SIZE in values:
+            # The fields are the width and the height of each node in turn.
+            size = cast("tuple[int, int]", values[SIZE])
+            for one, length in zip(self.values[SIZE].fields, cycle(size), strict=False):
+                self.write([one], length)
+        seed = None
+        if SEED in self.values:
+            seed = cast("int", values.get(SEED, secrets.randbelow(SEEDS)))
+        self.write(self.fields.seeds, seed)
+        self.branch = cut_down(self.graph, self.infos, self.kind)
+        return seed
 
 
-def settings_of(infos: dict[str, Any], graph: Graph, fields: Fields) -> list[Setting]:
-    """What can be set, with what every node that gets the value takes."""
-    found = []
-    if fields.size:
-        sides = [limits(infos, graph, number, name) for number in fields.size for name in SIDES]
-        least, step = max(side.get("min", 1) for side in sides), lcm(*(side.get("step", 1) for side in sides))
-        most = min((side["max"] for side in sides if "max" in side), default=None)
-        found.append(Setting(SIZE, Form.SIZE, None, least, most, step))
-    if fields.seeds:
-        most = min(limits(infos, graph, *seed).get("max", MOST_SEED) for seed in fields.seeds)
-        found.append(Setting(SEED, Form.WHOLE, None, 0, most))
-    return found
+def opened(gallery: Gallery, model: str, kind: str, stop: Event) -> Filled:
+    page = gallery.template(model)
+    graph = convert(gallery.endpoint, model, page, stop)
+    if any(node["class_type"] not in gallery.infos for node in graph.values()):
+        raise EngineError(text("comfyui.not_converted", model=model))
+    known = json.loads(PROMPTS.read_text(encoding="utf-8")).get(model, [])
+    return Filled(gallery.infos, page, graph, kind, known)
 
 
-def put(graph: Graph, fields: Fields, prompt: str, values: dict[str, Any]) -> int | None:
-    """Write the prompt and the values in where they stand; gives the seed, one by chance when none was given.
-
-    A value may stand in a node that hands it to several, and each of them gets it.
-    """
-
-    def write(field: Field, value: object) -> None:
-        number, name = source_of(graph, field)
-        graph[number]["inputs"][name] = value
-
-    for field in fields.prompt if prompt else ():
-        write(field, prompt)
-    for number in fields.size if SIZE in values else ():
-        for name, value in zip(SIDES, values[SIZE], strict=True):
-            write((number, name), value)
-    if not fields.seeds:
-        return None
-    seed: int = values.get(SEED, secrets.randbelow(SEEDS))
-    for field in fields.seeds:
-        write(field, seed)
-    return seed
+def settings(endpoint: Endpoint, model: str, kind: str, stop: Event) -> list[Setting]:
+    """What the template lets the user set."""
+    return opened(Gallery(endpoint), model, kind, stop).settings()
 
 
 def leave_out(infos: dict[str, Any], graph: Graph, number: str) -> None:
@@ -89,18 +124,13 @@ def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Wor
     """The template of this name, filled in and ready to order. Nothing has reached a card yet."""
     gallery = Gallery(endpoint)
     infos = gallery.infos
-    graph = convert(endpoint, model, gallery.template(model), stop)
-    if any(node["class_type"] not in infos for node in graph.values()):
-        raise EngineError(text("comfyui.not_converted", model=model))
-    branch = cut_down(graph, infos, prompt.kind)
-    fields = find_fields(branch.graph, json.loads(PROMPTS.read_text(encoding="utf-8")).get(model, ()))
+    filled = opened(gallery, model, prompt.kind, stop)
+    seed = filled.put(prompt.text, prompt.settings)
+    branch, fields = filled.branch, filled.fields
     if not branch.files or (prompt.text and not fields.prompt):
         raise EngineError(text("comfyui.no_prompt", model=model))
     if len(prompt.files) > len(fields.pictures):
         raise EngineError(text("comfyui.fewer_pictures", most=len(fields.pictures)), Part.PICTURE)
-    values = taken(settings_of(infos, branch.graph, fields), prompt.settings)
-    seed = put(graph, fields, prompt.text, values)
-    branch = cut_down(graph, infos, prompt.kind)
     if model not in gallery.own:
         # The pictures of a template are examples, which are not on the disk.
         for number in fields.pictures[len(prompt.files) :]:
@@ -109,5 +139,8 @@ def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Wor
     # The last look is at just what will run, whatever comfy-cli said.
     if any(is_paid(infos[node["class_type"]]) for node in ready.values()):
         raise EngineError(text("comfyui.paid", model=model))
+    # A switch that was set may bring in files that the template did without.
+    if lacking := gallery.lacking(ready):
+        raise EngineError(text("comfyui.lacking", files=", ".join(lacking)), Part.SETTING)
     job = Running(ready, branch, dict(zip(fields.pictures, prompt.files, strict=False)), seed)
     return Work(job.start, job.made, job.cancel)

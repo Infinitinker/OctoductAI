@@ -18,7 +18,8 @@ from octoductai.contract.answers import End, dollars
 from octoductai.contract.decisions import Question, Verdict, as_sent, verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError
-from octoductai.contract.provider import Messages, Options, same_model
+from octoductai.contract.model_settings import SEED, Form, Setting
+from octoductai.contract.provider import TEXT, Messages, Options, same_model
 from octoductai.texts import text
 
 if TYPE_CHECKING:
@@ -31,6 +32,14 @@ CONNECT_SECONDS = 10
 SILENT_SECONDS = 300
 # Between two looks at the sign to stop.
 STEP_SECONDS = 0.2
+# What the engines and OpenRouter say they take, in the limits of each.
+SETTINGS = (
+    Setting("temperature", Form.NUMBER, least=0, most=2),
+    Setting("top_p", Form.NUMBER, least=0, most=1),
+    Setting("frequency_penalty", Form.NUMBER, least=-2, most=2),
+    Setting("presence_penalty", Form.NUMBER, least=-2, most=2),
+    Setting(SEED, Form.WHOLE, least=0, most=2**31 - 1),
+)
 # What a request needs to be read. The package adds what it runs on, and headers from variables.
 HEADERS = {"accept", "accept-encoding", "connection", "content-length", "content-type", "host"}
 
@@ -66,6 +75,11 @@ def connect(endpoint: Endpoint, lines: list[socket.socket]) -> "OpenAI":
             event_hooks={"request": [only_ours]},
         ),
     )
+
+
+def settings(_endpoint: Endpoint, _model: str, kind: str, _stop: Event) -> list[Setting]:
+    """What every text model of an engine takes; an engine leaves aside what its model cannot use."""
+    return [*SETTINGS] if kind == TEXT else []
 
 
 @contextmanager

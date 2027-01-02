@@ -70,7 +70,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 |---|---|
 | `octoductai setup` | Tworzy plik ustawień i nigdy nie zmienia tego, który już jest. Proponuje instalację comfy-cli, którego potrzebuje `image`, i naprawia je, gdy czegoś w nim brakuje. `--install comfy-cli` instaluje je bez pytania, na potrzeby skryptów. |
 | `octoductai status` | Pokazuje, które silniki odpowiadają i co każdy ma wczytane lub w kolejce. |
-| `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. |
+| `octoductai models` | Wymienia modele, które można uruchomić od razu, jako `<dostawca>:<model>`, i to, co każdy potrafi. Z nazwą modelu wymienia to, co można w nim [ustawić](#ustawienia-modelu). |
 | `octoductai text PROMPT` | Daje prompt modelowi tekstowemu i pokazuje jego odpowiedź. |
 | `octoductai decision TEKST` | Daje modelowi decyzyjnemu pytania o ten tekst. |
 | `octoductai image PROMPT` | Tworzy obraz według promptu albo zmienia podany. |
@@ -160,7 +160,19 @@ Polecenie podaje ścieżkę nowego pliku PNG. Pliku, który już istnieje, nigdy
 | `--size SZEROKOŚĆxWYSOKOŚĆ` | Ustala rozmiar w pikselach; bez tej opcji jest taki, jaki ma model. Model, który zmienia obraz, zachowuje jego rozmiar i nie przyjmuje innego. |
 | `--seed N` | Ustala liczbę, od której zaczyna się losowanie: ta sama liczba przy tym samym prompcie i rozmiarze daje ten sam obraz. Bez tej opcji każdy obraz jest inny, a program podaje, jaką liczbę wylosował. Model, w którym nic nie jest losowe, jej nie przyjmuje. |
 | `--output PLIK` | Wskazuje plik PNG do zapisania. Bez tej opcji powstaje nowy w bieżącym folderze, nazwany według daty i godziny. |
+| `--set NAZWA=WARTOŚĆ` | Zmienia na to zadanie coś innego w modelu. Zobacz [Ustawienia modelu](#ustawienia-modelu). |
 | `--max-cost DOLARY` | Tak jak przy tekście; to, co tworzy ComfyUI, nic nie kosztuje. |
+
+### Ustawienia modelu
+
+W modelu można na jedno zadanie zmienić więcej, na przykład liczbę kroków, w których powstaje obraz. `models` z nazwą modelu pokazuje, co da się ustawić, jakie wartości są przyjmowane i jaka jest teraz:
+
+```text
+octoductai models comfyui:image_z_image_turbo
+octoductai image "łódka z papieru" --model comfyui:image_z_image_turbo --set steps=12
+```
+
+Żeby zmienić kilka rzeczy, powtórz `--set`. `NAZWA=-` czyta wartość ze standardowego wejścia, co przydaje się przy długim tekście. Nazwa lub wartość, której model nie przyjmuje, jest odrzucana i nic się nie uruchamia. W ComfyUI są to ustawienia widoczne na stronie szablonu, pod tymi samymi nazwami; pliki, z których składa się model, do nich nie należą. `text` też przyjmuje `--set`, na przykład `temperature=0.2`.
 
 `--env PLIK` przed poleceniem wskazuje inny plik ustawień. `octoductai --help` wymienia polecenia, `octoductai text --help` opcje jednego z nich, a `octoductai --version` podaje wersję programu.
 

@@ -188,6 +188,7 @@ PROVIDER = Provider(
     find,
     answer=client.answer,
     decide=client.decide,
+    settings=client.settings,
     cards=OnCards(cards, unload, load),
     check_loaded=check_loaded,
 )

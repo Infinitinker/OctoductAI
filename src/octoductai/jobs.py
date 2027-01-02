@@ -15,6 +15,7 @@ from octoductai.contract.caller import Caller
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import CutError, EngineError, Part, StoppedError, WrongInputError, told_by
+from octoductai.contract.model_settings import Setting, taken
 from octoductai.contract.prompts import FilePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISION,
@@ -86,17 +87,43 @@ def listed(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     return next((model for model in models if model.name == name and kind in model.can), None)
 
 
-def find(where: Place, kind: str, caller: Caller) -> Model:
-    """The model as its engine names it. One that is not there is refused, since asking might download it."""
+def find(where: Place, kind: str | None, caller: Caller) -> Model:
+    """The model as its engine names it, for this kind, or for any.
+
+    One that is not there is refused, since asking might download it.
+    """
     endpoint = where.endpoint
     if not endpoint.local:
         caller.tell(text("job.leaves", host=endpoint.host))
     look_up = provider_of(endpoint).find or listed
-    model = ask_one(endpoint, lambda one: look_up(one, where.model, kind), caller.stop, MODELS_SECONDS)
-    if model:
+
+    def first(one: Endpoint) -> Model | None:
+        found = (look_up(one, where.model, wanted) for wanted in ((kind,) if kind else DEFAULTS))
+        return next(filter(None, found), None)
+
+    if model := ask_one(endpoint, first, caller.stop, MODELS_SECONDS):
         return model
-    said = text("job.no_model", model=where.model, kind=kind, provider=endpoint.provider)
+    said = (
+        text("job.no_model", model=where.model, kind=kind, provider=endpoint.provider)
+        if kind
+        else text("job.no_model_at_all", model=where.model)
+    )
     raise EngineError(said, Part.MODELS, Part.PROVIDER)
+
+
+def settings_of(where: Place, caller: Caller) -> list[Setting]:
+    """What the model lets the user set, for any kind that it gives."""
+    endpoint = where.endpoint
+    with errors_of(endpoint):
+        model = find(where, None, caller)
+        ask = provider_of(endpoint).settings
+        kinds = [kind for kind in DEFAULTS if kind in model.can]
+
+        def every(one: Endpoint) -> list[Setting]:
+            return [setting for kind in kinds for setting in ask(one, model.name, kind, caller.stop)]
+
+        # Those that two kinds share are listed once.
+        return [*{setting.name: setting for setting in ask_one(endpoint, every, caller.stop)}.values()]
 
 
 @contextmanager
@@ -130,11 +157,17 @@ def answer(
         model = find(where, TEXT, caller)
         if prompt.images and READS_PICTURES not in model.can:
             raise EngineError(text("job.no_images", model=model.name), Part.MODELS)
+        provider = provider_of(endpoint)
+        options: dict[str, object] = {}
+        if prompt.settings:
+            known = ask_one(
+                endpoint, lambda one: provider.settings(one, model.name, TEXT, caller.stop), caller.stop
+            )
+            options |= taken(known, prompt.settings)
         messages = prompt.messages()
         sent = json.dumps(messages, ensure_ascii=False).encode()
         tokens = costs.allow(model.price, sent, limit, caller, bounded=not prompt.images)
-        options: dict[str, object] = {"max_tokens": tokens} if tokens else {}
-        provider = provider_of(endpoint)
+        options |= {"max_tokens": tokens} if tokens else {}
         if model.price:
             options |= provider.limits(model.price)
         with ready(where, model.name, TEXT, caller):

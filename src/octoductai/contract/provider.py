@@ -12,6 +12,7 @@ from typing import NoReturn
 from octoductai.contract.answers import Cards, End, Made, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.model_settings import Setting
 from octoductai.contract.prompts import FilePrompt
 
 # The kinds of result, each by the name of its command.
@@ -116,6 +117,8 @@ class Provider:
     """The answers to the questions about a text, from this model and no other."""
     make: Callable[[Endpoint, str, FilePrompt, Event], Work] = not_offered
     """The job that makes files, of whatever kind, checked as far as it can be before it begins."""
+    settings: Callable[[Endpoint, str, str, Event], list[Setting]] = lambda *_: []
+    """What a model lets the user set for a kind, each with what it takes."""
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps an answer to the price that the user was told."""
     cards: OnCards | None = None

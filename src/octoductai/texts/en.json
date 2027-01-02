@@ -6,7 +6,10 @@
     "setup": "Make the settings file, unless there is one, and offer the helper programs that some jobs need.",
     "install": "install this helper program without a question, or repair it",
     "status": "Show which engines answer, and what each has loaded or in its queue.",
-    "models": "List the models that can run now, and what each can do.",
+    "models": "List the models that can run now, and what each can do; or, with a model, what can be set for it.",
+    "one_model": "a model, as the list names it: shows what `--set` can set for it",
+    "set": "set something of the model for this job, as `octoductai models MODEL` lists it; repeat it for more; `NAME=-` reads the value from standard input",
+    "setting_form": "NAME=VALUE",
     "provider": "ask this provider alone, also when it is not on this computer",
     "endpoint": "ask only this one of the provider’s addresses, counted from 1 in the settings",
     "json": "print the result as JSON, for programs",
@@ -43,6 +46,9 @@
     "with_hint": "{problem}. {hint}",
     "with_options": "{problem} ({options})",
     "models": "`octoductai models`",
+    "not_setting": "a setting needs a name and a value, such as `steps=8`",
+    "set_twice": "a setting of the model is given twice. Leave one out",
+    "provider_twice": "the name of a model has its provider in it. Leave `--provider` out",
     "prompt": "the prompt",
     "wrong": "{command}: error: {problem}. {hint}",
     "unknown_arguments": "unrecognized arguments: {arguments}",
@@ -138,11 +144,13 @@
   "models": {
     "endpoint": "endpoint {number}",
     "none_asked": "no engine on this computer is in the settings. To ask one elsewhere, add `--provider`",
-    "none": "no model can run now: the engines that answered have none on the disk"
+    "none": "no model can run now: the engines that answered have none on the disk",
+    "no_settings": "this model has nothing to set for a job"
   },
   "job": {
     "leaves": "the work goes to {host}: it leaves this computer",
     "no_model": "has no model `{model}` for `{kind}` that can run now. The list of the models of `{provider}` shows those it has",
+    "no_model_at_all": "has no model `{model}` that can run now. The list of models shows those it has",
     "no_images": "the model `{model}` does not read pictures. The list of models shows which do",
     "not_taken": "did not take the job. The prompt may be too long for the model, or have something that it does not read",
     "no_credit": "has no credit left on your account. Add some there, or name another model",
@@ -159,6 +167,7 @@
     "paid": "has paid nodes in the model `{model}`, and those are never run. Name another model",
     "no_prompt": "does not say for certain where the model `{model}` takes its prompt, so it is not run on a guess. Use it in ComfyUI itself, or name another model",
     "more_pictures": "needs more pictures for this model. Give it one more, or name another model",
+    "lacking": "lacks files that the model needs with these settings: {files}. Change them, or get the files in ComfyUI",
     "fewer_pictures": "takes no more pictures than this for the model: {most}. Leave the others out",
     "gone": "no longer has this job: something took it out of the queue. Try again",
     "not_made": "could not do this job, or was stopped. Its own log says why"
@@ -179,9 +188,13 @@
     "whole": "a whole number",
     "number": "a number",
     "between": "{form}, from {least} to {most}",
+    "at_least": "{form}, at least {least}",
+    "at_most": "{form}, at most {most}",
     "yes_no": "`yes` or `no`",
     "option": "one of {options}",
     "text": "a text",
+    "own": "(now: {value})",
+    "empty": "empty",
     "size": "a width and a height in pixels, such as 1024x768, each a multiple of {step}"
   },
   "gpu": {

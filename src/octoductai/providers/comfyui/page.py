@@ -7,9 +7,9 @@ graph, and the values of the switches.
 
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard
 
 from octoductai.providers.comfyui.graph import SWITCH, VALUES, Field
 
@@ -18,6 +18,8 @@ type Page = dict[str, Any]
 # The nodes that only the page knows: notes, and what joins lines or hands a value on.
 NOTES = {"Note", "MarkdownNote"}
 JOINS = "Reroute"
+CHOICE = "CustomCombo"
+"""Has a list of choices that its user wrote, after the one chosen and its place."""
 HOLDS_VALUE = "PrimitiveNode"
 ONLY_SHOWN = {*NOTES, JOINS, HOLDS_VALUE}
 # The states of a node that is turned off, or passed over.
@@ -37,6 +39,13 @@ class Exposed:
     """The node that it belongs to on the page; with the name of the input, it tells two apart."""
     input: str
     fields: tuple[Field, ...]
+
+
+MODEL_FILE = re.compile(r"\.(safetensors|sft|gguf|ckpt|pth|pt|bin|onnx)$", re.IGNORECASE)
+
+
+def is_model_file(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and MODEL_FILE.search(value) is not None
 
 
 def word(label: str) -> str:
@@ -112,17 +121,22 @@ class Scope:
             if one["name"] == name and one.get("link") is not None:
                 return scope.source(one["link"])
         values = node.get("widgets_values") or []
-        names = [one["name"] for one in self.inputs if any(self.targets(one.get("linkIds") or ()))]
+        names = [one["name"] for one in self.inputs if self.has_value(one)]
         return values[names.index(name)] if name in names and len(values) == len(names) else None
 
-    def targets(self, going: Any) -> Iterator[Field]:  # noqa: ANN401 - the numbers of the links
-        """The inputs with a value of their own that these links go to, in groups further in too."""
+    def has_value(self, one: dict[str, Any]) -> bool:
+        """Whether the page shows a value for this input of the group, which a picture has not."""
+        return any(widget for _, widget in self.targets(one.get("linkIds") or ()))
+
+    def targets(self, going: Any) -> Iterator[tuple[Field, bool]]:  # noqa: ANN401 - the numbers of the links
+        """The inputs that these links go to, in groups further in too, and whether each can have a value."""
         for link in going:
             _, _, number, place = self.links.get(link, (None, 0, None, 0))
             if number in self.groups:
                 yield from self.groups[number].targets(self.groups[number].inputs[place].get("linkIds") or ())
-            elif number in self.nodes and (one := self.nodes[number]["inputs"][place]).get("widget"):
-                yield f"{self.prefix}{number}", one["name"]
+            elif number in self.nodes:
+                one = self.nodes[number]["inputs"][place]
+                yield (f"{self.prefix}{number}", one["name"]), bool(one.get("widget"))
 
     def open(self, *, running: bool = True) -> Iterator[tuple[str, dict[str, Any], dict[str, Any]]]:
         """Every node that runs, in the groups too: its number, what the page has of it, and its inputs."""
@@ -137,6 +151,13 @@ class Scope:
                     inputs[own] = first(node)
                 yield f"{self.prefix}{number}", node, inputs
 
+    def choices(self) -> dict[str, list[str]]:
+        """The choices that only the page knows, by the numbers of their nodes in the graph."""
+        nodes = (
+            (number, node.get("widgets_values")) for number, node, _ in self.open() if node["type"] == CHOICE
+        )
+        return {number: [one for one in values[2:] if one] for number, values in nodes if values}
+
     def exposed(self) -> Iterator[Exposed]:
         """What the page shows outside its groups. A group shows what its author chose of what is in it."""
         for number, node in self.nodes.items():
@@ -144,12 +165,12 @@ class Scope:
             if number in self.groups:
                 inside = self.groups[number]
                 for one in inside.inputs:
-                    fields = tuple(inside.targets(one.get("linkIds") or ()))
-                    if fields and one["name"] not in linked:
+                    fields = tuple(field for field, _ in inside.targets(one.get("linkIds") or ()))
+                    if inside.has_value(one) and one["name"] not in linked:
                         yield Exposed(word(one.get("label") or one["name"]), str(number), one["name"], fields)
             elif node["type"] == HOLDS_VALUE:
                 going = [link for one in node["outputs"] for link in one.get("links") or ()]
-                if fields := tuple(self.targets(going)):
+                if fields := tuple(field for field, _ in self.targets(going)):
                     yield Exposed(word(node.get("title") or fields[0][1]), str(number), "value", fields)
 
 
@@ -158,7 +179,7 @@ def lay_open(page: Page) -> Scope:
     return Scope(page, groups)
 
 
-def named(exposed: list[Exposed]) -> dict[str, Exposed]:
-    """Each by its name, or by its node and input where two have one name."""
-    count = Counter(one.name for one in exposed)
+def named(exposed: list[Exposed], taken: Iterable[str]) -> dict[str, Exposed]:
+    """Each by its name, or by its node and input where the name is taken or two have it."""
+    count = Counter([*taken, *(one.name for one in exposed)])
     return {one.name if count[one.name] == 1 else f"{one.number}.{one.input}": one for one in exposed}

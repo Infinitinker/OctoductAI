@@ -71,6 +71,7 @@ PROVIDER = Provider(
     find,
     answer=partial(client.answer, same=same_model),
     decide=partial(client.decide, same=same_model),
+    settings=client.settings,
     cards=OnCards(cards, unload),
     same_model=same_model,
 )

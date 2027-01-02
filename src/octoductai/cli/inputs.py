@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -56,18 +57,27 @@ def once(*given: object) -> None:
         raise WrongInputError(text("command.stdin_twice"))
 
 
+def settings_of(given: Sequence[tuple[str, str]]) -> dict[str, str]:
+    """The settings of the model by their names, each given once."""
+    settings = {name: text_of(value).rstrip("\r\n") if value == STDIN else value for name, value in given}
+    if len(settings) < len(given):
+        raise WrongInputError(text("command.set_twice"))
+    return settings
+
+
 def prompt_of(args: argparse.Namespace) -> Prompt:
-    once(args.prompt, args.system, *args.input)
+    once(args.prompt, args.system, *args.input, *(value for _, value in args.set))
     system = text_of(args.system) if args.system else ""
-    return Prompt(text_of(args.prompt), system, [picture(path) for path in args.input])
+    pictures = [picture(path) for path in args.input]
+    return Prompt(text_of(args.prompt), system, pictures, settings_of(args.set))
 
 
 def file_prompt_of(args: argparse.Namespace) -> FilePrompt:
-    once(args.prompt, *args.input)
+    once(args.prompt, *args.input, *(value for _, value in args.set))
     # A file ends with a line break, which would make another picture from the same words and seed.
     said = "" if args.prompt is None else text_of(args.prompt).rstrip("\r\n")
-    options = {SIZE: getattr(args, "size", None), SEED: args.seed}
-    settings = {name: value for name, value in options.items() if value is not None}
+    options = ((SIZE, getattr(args, "size", None)), (SEED, args.seed))
+    settings = settings_of([*args.set, *((name, value) for name, value in options if value is not None)])
     return FilePrompt(args.command, said, [picture(path) for path in args.input], settings)
 
 

@@ -40,6 +40,8 @@ class Prompt:
     text: str
     system: str = ""
     images: Sequence[bytes] = ()
+    settings: Mapping[str, str] = field(default_factory=dict)
+    """As in `FilePrompt`."""
 
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""

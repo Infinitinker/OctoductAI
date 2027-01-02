@@ -6,7 +6,7 @@ command, every model file of what would run is on the disk, ComfyUI knows all it
 
 import re
 from collections.abc import Iterable
-from typing import Any, TypeGuard
+from typing import Any
 from urllib.parse import quote, urlencode
 
 from octoductai.asking.http import ask
@@ -17,11 +17,10 @@ from octoductai.contract.provider import FROM_PICTURE, OWN_PICTURE, OWN_PROMPT, 
 from octoductai.providers.comfyui.comfy_cli import check_installed
 from octoductai.providers.comfyui.fields import LOADS_IMAGE, text_encoders
 from octoductai.providers.comfyui.graph import Graph, cut_down
-from octoductai.providers.comfyui.page import Page, lay_open
+from octoductai.providers.comfyui.page import Page, is_model_file, lay_open
 from octoductai.providers.comfyui.results import RESULTS
 from octoductai.texts import text
 
-MODEL_FILE = re.compile(r"\.(safetensors|sft|ckpt|pt|pth|gguf|bin|onnx)$", re.IGNORECASE)
 # The folder of the user's workflows in ComfyUI, and how their files end.
 OWN = "workflows"
 SUFFIX = ".json"
@@ -45,10 +44,6 @@ def files_of(node: dict[str, Any], given: Iterable[object]) -> set[str]:
     chosen = outside if len(outside) >= len(own) else [*own, *outside]
     listed = [model["name"] for model in (node.get("properties") or {}).get("models") or ()]
     return {name.replace("\\", "/") for name in chosen or listed}
-
-
-def is_model_file(value: object) -> TypeGuard[str]:
-    return isinstance(value, str) and MODEL_FILE.search(value) is not None
 
 
 class Gallery:
@@ -119,6 +114,11 @@ class Gallery:
             if part.files and all(files[number] <= self.files for number in part.graph)
         ]
         return Model(name, (*made, *self.needs(name, parts[made[0]].graph))) if made else None
+
+    def lacking(self, graph: Graph) -> list[str]:
+        """The model files of a graph that are not on the disk."""
+        named = {one for node in graph.values() for one in node["inputs"].values() if is_model_file(one)}
+        return sorted(one for one in named if one.replace("\\", "/") not in self.files)
 
     def needs(self, name: str, graph: Graph) -> list[str]:
         """What the user has to give, or may. A workflow of the user's has both of its own."""

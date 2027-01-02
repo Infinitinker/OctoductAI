@@ -23,7 +23,7 @@ from octoductai.cli.inputs import (
 )
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
-from octoductai.contract.errors import EngineError, JobError, StoppedError
+from octoductai.contract.errors import EngineError, JobError, StoppedError, WrongInputError
 from octoductai.contract.provider import DECISION, FILES, TEXT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
@@ -70,8 +70,25 @@ def show_status(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def show_settings(settings: Settings, args: argparse.Namespace) -> int:
+    """Print what can be set for one model."""
+    if args.provider:
+        raise WrongInputError(text("command.provider_twice"))
+    where = jobs.place(settings, args.model, args.endpoint, TEXT)
+    found = jobs.settings_of(where, Caller(log.info))
+    if args.json:
+        show(reports.settings_json(where, found))
+    elif found:
+        show(reports.setting_lines(found))
+    else:
+        log.info(text("models.no_settings"))
+    return 0
+
+
 def show_models(settings: Settings, args: argparse.Namespace) -> int:
     """Print what can run now; the code is 1 when no engine answered."""
+    if args.model is not None:
+        return show_settings(settings, args)
     told = engines.models(settings, args.provider, args.endpoint, Caller(log.info))
     asked = [endpoint for endpoint, _ in told]
     if not asked:

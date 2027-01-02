@@ -4,15 +4,20 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
+from textwrap import shorten
 
 from octoductai.contract.answers import End, Made, Model, State
 from octoductai.contract.decisions import Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError, Part, ToldError
+from octoductai.contract.model_settings import Form, Setting
+from octoductai.contract.model_settings import described as takes
 from octoductai.jobs import Place
 from octoductai.texts import text
 
 # What the command line calls each part of a job.
+# How much of a text is shown where it is only named.
+WIDEST = 60
 OPTIONS = {
     Part.MODEL: "`--model`",
     Part.MODELS: text("command.models"),
@@ -110,6 +115,45 @@ def model_json(found: Sequence[tuple[Endpoint, Model]]) -> str:
             for endpoint, model in found
         ]
     )
+
+
+def own_value(setting: Setting) -> str:
+    """The model's own value as a command takes it, a long text cut off; nothing when it tells none."""
+    if setting.own is None:
+        return ""
+    if isinstance(setting.own, bool):
+        return "yes" if setting.own else "no"
+    plain = "".join(one if one.isprintable() else " " for one in str(setting.own))
+    return shorten(plain, WIDEST, placeholder=" …") or text("setting.empty")
+
+
+def setting_lines(found: Sequence[Setting]) -> str:
+    """A line for each setting: its name, what it takes, and the model's own value."""
+    width = max(len(setting.name) for setting in found)
+    lines = []
+    for setting in found:
+        line = f"{setting.name:<{width}}  {takes(setting)}"
+        if own := own_value(setting):
+            line += "  " + text("setting.own", value=own)
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def settings_json(where: Place, found: Sequence[Setting]) -> str:
+    """The same for programs; null is what the model does not tell."""
+    told = [
+        {
+            "name": setting.name,
+            "form": setting.form.name.lower().replace("_", "-"),
+            "own": setting.own,
+            "least": setting.least,
+            "most": setting.most,
+            "step": setting.step if setting.form is Form.SIZE else None,
+            "options": setting.options or None,
+        }
+        for setting in found
+    ]
+    return in_json({**ran_on(where), "settings": told})
 
 
 def ran_on(where: Place) -> dict[str, object]:

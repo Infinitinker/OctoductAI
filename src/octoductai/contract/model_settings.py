@@ -50,6 +50,16 @@ class Setting:
     options: tuple[str, ...] = ()
 
 
+def within(words: str, least: float | None, most: float | None) -> str:
+    """The form with its limits, those that are known."""
+    first, last = (f"{end:g}" if isinstance(end, float) else end for end in (least, most))
+    if first is None:
+        return words if last is None else text("setting.at_most", form=words, most=last)
+    if last is None:
+        return text("setting.at_least", form=words, least=first)
+    return text("setting.between", form=words, least=first, most=last)
+
+
 def described(setting: Setting) -> str:
     """What the setting takes, in words."""
     match setting.form:
@@ -65,9 +75,7 @@ def described(setting: Setting) -> str:
             return text("setting.text")
         case Form.SIZE:
             words = text("setting.size", step=setting.step)
-    if setting.least is None or setting.most is None:
-        return words
-    return text("setting.between", form=words, least=f"{setting.least:g}", most=f"{setting.most:.20g}")
+    return within(words, setting.least, setting.most)
 
 
 def read(setting: Setting, given: str) -> object:
