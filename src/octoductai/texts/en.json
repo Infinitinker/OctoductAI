@@ -200,6 +200,7 @@
   "ollama": {
     "signed_out": "is not signed in to its cloud, where this model runs. Sign in in the app, or run `ollama signin`, then try again",
     "cloud_refused": "may not use its cloud, where this model runs. Turn the cloud on in the app, if it is off there, or look at your account at ollama.com",
+    "long_speech": "reads no text aloud that is longer than {most} characters. Give it in parts",
     "cloud_limit": "has used up what your account may use of its cloud now, or the cloud is too busy. Your account at ollama.com shows which. Try again later, or name a model on this computer"
   },
   "llamacpp": {

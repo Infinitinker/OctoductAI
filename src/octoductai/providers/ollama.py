@@ -7,19 +7,22 @@ from threading import Event
 from typing import Any
 from urllib.parse import urlsplit
 
-from octoductai.asking import client
+from octoductai.asking import client, sound
 from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask, order
 from octoductai.contract.answers import FREE, Cards, End, Model, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
-from octoductai.contract.errors import EngineError
+from octoductai.contract.errors import EngineError, Part
+from octoductai.contract.model_settings import Form, Setting, taken
 from octoductai.contract.prompts import FORMS, PICTURE, SOUND, WorkPrompt
 from octoductai.contract.provider import (
     DECISION,
     EMBEDDING,
     READS,
+    SPEECH,
     TEXT,
+    TRANSCRIPT,
     Messages,
     OnCards,
     Options,
@@ -29,11 +32,19 @@ from octoductai.contract.provider import (
 from octoductai.texts import text
 
 CLOUD = "ollama.com"
-KINDS = {TEXT: "completion", DECISION: "decision", EMBEDDING: "embedding"}
+KINDS = {TEXT: "completion", DECISION: "decision", EMBEDDING: "embedding", SPEECH: "speech"}
 # What Ollama calls a model that reads these files.
 READ_BY = {PICTURE: "vision", SOUND: "audio"}
 # The form of a sound that its documentation names; of a picture it takes every one.
 SOUNDS = ("wav",)
+# The longest text that it reads aloud, in characters.
+LONGEST = 4096
+# What a transcript takes: the language that is spoken, and words to know, such as names.
+OF_TRANSCRIPT = (
+    Setting("language", Form.TEXT),
+    Setting("prompt", Form.TEXT),
+    Setting("temperature", Form.NUMBER, least=0, most=2),
+)
 
 
 def loaded(endpoint: Endpoint) -> tuple[str, ...]:
@@ -51,7 +62,8 @@ def abilities(model: dict[str, Any]) -> tuple[str, ...]:
     said = model.get("capabilities") or ()
     kinds = [kind for kind, word in KINDS.items() if word in said]
     reads = [READS[file] for file, word in READ_BY.items() if word in said and kinds != [EMBEDDING]]
-    return (*kinds, *reads)
+    # It has the model that answers write down what it hears.
+    return (*kinds, *([TRANSCRIPT] if {TEXT, READS[SOUND]} <= {*kinds, *reads} else []), *reads)
 
 
 def forms(kind: str) -> Collection[str]:
@@ -135,12 +147,31 @@ def decide(
         return client.decide(endpoint, model, about, questions, stop, same=same_model)
 
 
-def make(_: Endpoint, model: str, prompt: WorkPrompt, _stop: Event) -> Work:
-    """By Ollama's own route, which refuses a text that is too long where the other one cuts it."""
-    whole: Options = {"truncate": False}
-    work = embeddings(
-        model, prompt, whole, path="/api/embed", found=lambda told: told["embeddings"], same=same_model
-    )
+def settings(endpoint: Endpoint, model: str, kind: str, stop: Event) -> list[Setting]:
+    """What the model takes. It tells its voices also while it is not loaded."""
+    if kind == TRANSCRIPT:
+        return [*OF_TRANSCRIPT]
+    if kind == SPEECH:
+        voices = ask(endpoint, "/api/show", {"model": model}).get("voices")
+        return [Setting("voice", Form.OPTION, options=tuple(voices))] if voices else []
+    return client.settings(endpoint, model, kind, stop)
+
+
+def work_of(endpoint: Endpoint, model: str, prompt: WorkPrompt, stop: Event) -> Work:
+    """An embedding is asked for by Ollama's own route: it refuses a text that the common one would cut."""
+    if prompt.kind == EMBEDDING:
+        whole: Options = {"truncate": False}
+        return embeddings(
+            model, prompt, whole, path="/api/embed", found=lambda told: told["embeddings"], same=same_model
+        )
+    if prompt.kind == SPEECH and len(prompt.text) > LONGEST:
+        raise EngineError(text("ollama.long_speech", most=LONGEST), Part.PROMPT)
+    values = taken(settings(endpoint, model, prompt.kind, stop), prompt.settings) if prompt.settings else {}
+    return (sound.speech if prompt.kind == SPEECH else sound.transcript)(model, prompt, values)
+
+
+def make(endpoint: Endpoint, model: str, prompt: WorkPrompt, stop: Event) -> Work:
+    work = work_of(endpoint, model, prompt, stop)
 
     def start(endpoint: Endpoint) -> None:
         with passing_on(endpoint):
@@ -157,7 +188,7 @@ PROVIDER = Provider(
     answer=answer,
     decide=decide,
     make=make,
-    settings=client.settings,
+    settings=settings,
     forms=forms,
     cards=OnCards(cards, unload),
     holds=same_model,

@@ -182,8 +182,19 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
     yield End(limited=end == "length", cost=cost)
 
 
-def post(endpoint: Endpoint, path: str, stop: Event, body: object, file: bytes | None = None) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
-    """What one request gives, however long it takes; with a file it is a form, and the body its fields."""
+def post(  # noqa: PLR0913 - what goes out, and what comes back
+    endpoint: Endpoint,
+    path: str,
+    stop: Event,
+    body: object,
+    file: bytes | None = None,
+    *,
+    gives: type = object,
+) -> Any:  # noqa: ANN401 - whatever JSON the engine sends
+    """What one request gives, however long it takes: JSON, or with `bytes` a file.
+
+    With a file to send it is a form, and the body its fields.
+    """
     from openai import APIError  # noqa: PLC0415 - as in `connect`
 
     try:
@@ -193,7 +204,7 @@ def post(endpoint: Endpoint, path: str, stop: Event, body: object, file: bytes |
                 body=body,
                 files=None if file is None else {"file": ("file", file)},
                 options={} if file is None else {"headers": {"Content-Type": "multipart/form-data"}},
-                cast_to=object,
+                cast_to=gives,
             )
     except APIError as error:
         raise problem(endpoint, error) from None

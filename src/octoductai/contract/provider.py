@@ -41,6 +41,8 @@ READS = {PICTURE: "reads-pictures", VIDEO: "reads-videos", SOUND: "reads-sounds"
 # What a model works from besides the prompt, or in its place: a file of this kind.
 FROM = {PICTURE: "from-a-picture", VIDEO: "from-a-video", SOUND: "from-a-sound"}
 WITHOUT_PROMPT = "without-a-prompt"
+# A kind that every model makes from one file of this kind alone, so that none has to say it.
+MADE_FROM = {TRANSCRIPT: SOUND}
 # It has one of its own, so that none has to be given.
 OWN = {PICTURE: "own-picture", VIDEO: "own-video", SOUND: "own-sound"}
 OWN_PROMPT = "own-prompt"

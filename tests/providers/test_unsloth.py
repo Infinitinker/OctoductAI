@@ -25,7 +25,7 @@ def test_unsloth(unsloth: Engine) -> None:
             Model("maker/whole-GGUF", ("text", "reads-pictures")),
             Model("maker/plain-GGUF", ("text",)),
             Model("maker/sounds/reader-GGUF", ("speech",)),
-            Model("maker/sounds/writer-GGUF", ("transcript", "from-a-sound", "without-a-prompt")),
+            Model("maker/sounds/writer-GGUF", ("transcript",)),
             Model("judge-1b", ("decision",)),
             Model("maker/vectors", ("embedding",)),
         ]

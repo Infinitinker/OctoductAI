@@ -11,12 +11,10 @@ from octoductai.contract.prompts import PICTURE, SOUND, VIDEO
 from octoductai.contract.provider import (
     DECISION,
     EMBEDDING,
-    FROM,
     READS,
     SPEECH,
     TEXT,
     TRANSCRIPT,
-    WITHOUT_PROMPT,
 )
 from octoductai.texts import text
 
@@ -89,7 +87,7 @@ def sound_models(endpoint: Endpoint) -> list[Model]:
         if "speak" in does:
             found.append(Model(name, (SPEECH,)))
         elif "transcribe" in does and name in on_disk:
-            found.append(Model(name, (TRANSCRIPT, FROM[SOUND], WITHOUT_PROMPT)))
+            found.append(Model(name, (TRANSCRIPT,)))
     return found
 
 

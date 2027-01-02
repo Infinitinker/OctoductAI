@@ -29,11 +29,11 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
 - **Tworzy muzykę i dźwięki.** `audio` zleca ComfyUI piosenkę, utwór lub dźwięk według Twojego opisu.
-- **Czyta na głos.** `speech` zleca Unsloth Desktop przeczytanie tekstu jednym z głosów, które model sam ma.
+- **Czyta na głos.** `speech` zleca Unsloth Desktop lub Ollamie przeczytanie tekstu jednym z głosów, które model sam ma.
 - **Tworzy filmy.** `video` zleca ComfyUI film według Twojego opisu lub na podstawie obrazu albo zmianę filmu: edycję, powiększenie lub wygładzenie ruchu.
 - **Tworzy obiekty 3D.** `3d` zleca ComfyUI obiekt 3D na podstawie obrazu, w pliku, który otworzy Blender i inne programy 3D.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
-- **Spisuje, co ktoś mówi.** `transcript` zamienia nagranie w tekst, modelem z Unsloth Desktop.
+- **Spisuje, co ktoś mówi.** `transcript` zamienia nagranie w tekst, modelem z Unsloth Desktop lub Ollamy.
 - **Porównuje znaczenia.** `embedding` zleca modelowi zamianę tekstów na liczby, które są sobie bliskie, gdy teksty znaczą coś podobnego: to podstawa wyszukiwania według znaczenia.
 - **Układa ranking tekstów.** `ranking` ustawia teksty w kolejności od najlepiej pasującego do pytania, każdy z oceną, modelem, który masz na dysku.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
@@ -43,7 +43,7 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 
 | Usługa | Nazwa w poleceniach | Co tu robi, oprócz `status` i `models` |
 |---|---|---|
-| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision`, `embedding` |
+| [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp), na Twoim komputerze | `llamacpp` | `ranking` |
 | [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | `image`, `audio`, `video`, `3d` |
@@ -203,11 +203,15 @@ octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-ggu
 octoductai speech - --output opowiadanie.wav < opowiadanie.txt
 ```
 
-Modele to te modele mowy, które pobierzesz w Unsloth Desktop. Model pobrany tylko w części też jest na liście, ale program odmówi, zanim cokolwiek się wczyta lub pobierze. Głos jest ustawieniem modelu, a bez niego dostaniesz zwykły głos tego modelu. Aplikacja podaje głosy modelu tylko wtedy, gdy jest on wczytany, więc najpierw uruchom z nim zadanie, a potem `models` z jego nazwą: zobacz [Ustawienia modelu](#ustawienia-modelu). Kokoro nazywa głos według języka i płci: `af` to głos amerykański żeński, a `bm` brytyjski męski. Polskiego głosu nie ma. Model, który umie mówić głosem według opisu, ma ustawienie `instructions`, na przykład `--set "instructions=an old man with a deep, slow voice"`.
+Głos jest ustawieniem modelu, a bez niego dostaniesz zwykły głos tego modelu. Głosy pokazuje `models` z nazwą modelu: zobacz [Ustawienia modelu](#ustawienia-modelu).
+
+Polecenie podaje ścieżkę nowego pliku WAV. Przyjmuje `--output`, `--set` i `--max-cost`, tak jak `image`, a także `--seed`, jeśli model je ma.
+
+**W Unsloth Desktop** modele to te modele mowy, które tam pobierzesz. Model pobrany tylko w części też jest na liście, ale program odmówi, zanim cokolwiek się wczyta lub pobierze. Aplikacja podaje głosy modelu tylko wtedy, gdy jest on wczytany, więc najpierw uruchom z nim zadanie, a potem `models` z jego nazwą. Kokoro nazywa głos według języka i płci: `af` to głos amerykański żeński, a `bm` brytyjski męski. Polskiego głosu nie ma. Model, który umie mówić głosem według opisu, ma ustawienie `instructions`, na przykład `--set "instructions=an old man with a deep, slow voice"`. W historii aplikacji nic z tego nie zostaje.
+
+**W Ollamie** modele to te, przy których podaje ona `speech`, co robi od wersji 0.40.9. Przyjmuje naraz do 4096 znaków.
 
 Głosu zrobionego z czyjegoś nagrania program nie oferuje, a modelu, który działa tylko w ten sposób, nie ma na liście.
-
-Polecenie podaje ścieżkę nowego pliku WAV. Przyjmuje `--seed`, `--output`, `--set` i `--max-cost`, tak jak `image`. W historii Unsloth Desktop nic z tego nie zostaje.
 
 ### Film
 
@@ -241,9 +245,11 @@ octoductai transcript rozmowa.m4a --model unsloth:audio-cpp/audio.cpp-gguf/Coher
 octoductai transcript rozmowa.m4a > rozmowa.txt
 ```
 
-Modele to te modele transkrypcji, które pobierzesz w Unsloth Desktop. Nagranie to plik FLAC, WAV, MP3, M4A lub Ogg. Ustawienie `language` ma ten model, który sam nie rozpoznaje języka, a `models` z jego nazwą pokazuje języki, które zna. Można je pominąć, ale z nim błędów jest mniej.
+Polecenie wypisuje tekst. Przyjmuje `--set` i `--max-cost`, tak jak `image`. Model najlepiej słyszy słowa, gdy ktoś mówi: w piosence może zgubić wiele z nich, a w ciszy usłyszeć takie, których nikt nie powiedział.
 
-Polecenie wypisuje tekst. Przyjmuje `--set` i `--max-cost`, tak jak `image`. Model najlepiej słyszy słowa, gdy ktoś mówi: w piosence może zgubić wiele z nich, a w ciszy usłyszeć takie, których nikt nie powiedział. Unsloth Desktop nie przyjmuje plików większych niż 25 MB: długi WAV zapisz jako MP3.
+**W Unsloth Desktop** modele to te modele transkrypcji, które tam pobierzesz. Nagranie to plik FLAC, WAV, MP3, M4A lub Ogg, najwyżej 25 MB: długi WAV zapisz jako MP3. Ustawienie `language` ma ten model, który sam nie rozpoznaje języka, a `models` z jego nazwą pokazuje języki, które zna. Można je pominąć, ale z nim błędów jest mniej.
+
+**W Ollamie** transkrypcję robi też każdy model tekstowy, który czyta dźwięki, na przykład Gemma 4. Nagranie to plik WAV, najwyżej 512 MB i dwie godziny. `language` przyjmuje angielską nazwę lub kod dowolnego języka, a `prompt` słowa, które model ma znać, na przykład nazwiska.
 
 ### Embedding
 

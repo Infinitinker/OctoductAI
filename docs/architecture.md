@@ -156,6 +156,14 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **A transcript:** the request loads the model it names by itself, and would fetch one that is missing. So a model for that is listed, and found for a job, only when the app says that it is on the disk. The app does not say that it writes one: it lets it end before it unloads the model.
 - **The language** of a recording is a setting where the app tells no `auto` among the languages of the model. One that the model does not know the app would pass over, so it is refused here.
 
+### Speech and transcripts elsewhere
+
+`asking/sound` has the two routes that the other engines share, `/v1/audio/speech` and `/v1/audio/transcriptions`; the second is Unsloth Desktop’s too. A provider says which models and settings there are.
+
+- **A speech** comes while it is made, so its WAV says at its beginning that it has no end. The real length is put there before the file is kept. One that breaks off is no result.
+- **A transcript** is made from one sound and no prompt with every model, which the kind itself says (`MADE_FROM`), so no model has to.
+- **Ollama** tells the voices of a model in `/api/show`, also while it is not loaded. It writes a transcript with any model that answers with text and reads sounds.
+
 ### Embeddings
 
 - **One request** holds all the texts of a job. The result has one list of numbers for each, all of the same length, or it is no answer.
@@ -218,7 +226,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 
 | Provider | `status` | `models` |
 |---|---|---|
-| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, with `vision` as pictures read and `audio` as sounds. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
+| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision`, `embedding` or `speech`, with `vision` as pictures read and `audio` as sounds. A text model that reads sounds writes transcripts too. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest; what else the loaded one reads is in `/api/inference/status`. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
 | `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. |
@@ -228,7 +236,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 What is known of these answers and not in the engines’ documentation:
 
 - Ollama gives `capabilities` in `/api/tags`, though its documentation names it only for `/api/show`.
-- Ollama’s documentation names WAV alone for a sound, and no video or PDF.
+- Ollama’s documentation names WAV alone for a sound, and no video or PDF. It has the capability `speech` since version 0.40.9, so an older one lists no such model.
 - OpenRouter gives a PDF to a model that does not read one as a text, by a reader that costs money unless the request names the free one. So the request always names who reads it.
 - Unsloth Desktop leaves a PDF out of the message to a model here without a word, so none is sent.
 - Unsloth Desktop looks through the disk for its first `/v1/models`, which took from 4 to more than 10 s, so `models` waits longer than `status`.

@@ -19,6 +19,7 @@ from octoductai.contract.prompts import MATERIAL, Prompt, WorkPrompt, by_kind, c
 from octoductai.contract.provider import (
     DECISION,
     FROM,
+    MADE_FROM,
     OWN,
     OWN_PROMPT,
     READS,
@@ -252,16 +253,18 @@ def check_forms(endpoint: Endpoint, files: Sequence[bytes]) -> None:
 def check_given(model: Model, prompt: WorkPrompt) -> None:
     """Refuse a job that lacks what the model works from, or has what the model would leave aside."""
     given = by_kind(prompt.files)
+    from_file = MADE_FROM.get(prompt.kind)
+    can = {FROM[from_file], WITHOUT_PROMPT} if from_file else {*model.can}
     for kind in MATERIAL:
         files = given[kind]
-        if FROM[kind] in model.can and not files:
+        if FROM[kind] in can and not files:
             raise EngineError(text("files.input_needed", model=model.name, kind=kind), Part.INPUT)
-        if files and not {FROM[kind], OWN[kind]} & {*model.can}:
+        if files and not {FROM[kind], OWN[kind]} & can:
             said = text("files.input_unused", model=model.name, kind=kind, needs=FROM[kind])
             raise EngineError(said, Part.INPUT, Part.MODELS)
-    if prompt.text and WITHOUT_PROMPT in model.can:
+    if prompt.text and WITHOUT_PROMPT in can:
         raise EngineError(text("files.prompt_unused", model=model.name), Part.PROMPT)
-    if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & {*model.can}:
+    if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & can:
         raise EngineError(text("files.prompt_needed", model=model.name), Part.PROMPT)
 
 

@@ -29,11 +29,11 @@ It is at its beginning: a way in for AI agents comes next.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
 - **Makes music and sounds.** `audio` has ComfyUI make a song, a piece of music or a sound from your words.
-- **Reads aloud.** `speech` has Unsloth Desktop read a text in one of the voices that the model has of its own.
+- **Reads aloud.** `speech` has Unsloth Desktop or Ollama read a text in one of the voices that the model has of its own.
 - **Makes videos.** `video` has ComfyUI make a video from your words or from a picture, or change one: edit it, enlarge it or make it smoother.
 - **Makes 3D objects.** `3d` has ComfyUI make a 3D object from a picture, as a file that Blender and other 3D programs open.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
-- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop.
+- **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop or Ollama.
 - **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
 - **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model that you have on the disk.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
@@ -43,7 +43,7 @@ It is at its beginning: a way in for AI agents comes next.
 
 | Service | Its name in the commands | What it does here, beside `status` and `models` |
 |---|---|---|
-| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision`, `embedding` |
+| [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp), on your computer | `llamacpp` | `ranking` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
@@ -203,11 +203,15 @@ octoductai speech "The boat sails home." --model unsloth:audio-cpp/audio.cpp-ggu
 octoductai speech - --output story.wav < story.txt
 ```
 
-The models are those for speech that you have downloaded in Unsloth Desktop. One that is there only in part is listed too, but it is refused before anything is loaded or downloaded. The voice is a setting of the model, and without it you get the model’s usual one. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name: see [Settings of a model](#settings-of-a-model). Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. None of its voices is Polish. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`.
+The voice is a setting of the model, and without it you get the model’s usual one. `models` with the name of the model lists its voices: see [Settings of a model](#settings-of-a-model).
+
+The command prints the path of the new WAV file. It takes `--output`, `--set` and `--max-cost`, as `image` does, and `--seed` where the model has that.
+
+**In Unsloth Desktop** the models are those for speech that you have downloaded there. One that is there only in part is listed too, but it is refused before anything is loaded or downloaded. The app tells the voices of a model only while it is loaded, so first run a job with it, and then `models` with its name. Kokoro names a voice by its language and its sex: `af` is American and female, `bm` British and male. None of its voices is Polish. A model that can follow a description of a voice has the setting `instructions`, such as `--set "instructions=an old man with a deep, slow voice"`. Nothing of it stays in the app’s history.
+
+**In Ollama** the models are those that it lists with `speech`, which it has since version 0.40.9. It takes up to 4,096 characters at once.
 
 A voice made from someone’s recording is not offered, and a model that only works that way is not listed.
-
-The command prints the path of the new WAV file. It takes `--seed`, `--output`, `--set` and `--max-cost`, as `image` does. Nothing of it stays in Unsloth Desktop’s history.
 
 ### Video
 
@@ -241,9 +245,11 @@ octoductai transcript talk.m4a --model unsloth:audio-cpp/audio.cpp-gguf/Cohere-T
 octoductai transcript talk.m4a > talk.txt
 ```
 
-The models are those for transcripts that you have downloaded in Unsloth Desktop. The recording is a FLAC, WAV, MP3, M4A or Ogg file. `language` is there for a model that does not find the language out by itself, and `models` with its name lists those that it knows. It can be left out, but naming it makes mistakes rarer.
+The command prints the text. It takes `--set` and `--max-cost`, as `image` does. A model hears words best when someone speaks: of a song it may miss many, and in silence it may hear words that nobody said.
 
-The command prints the text. It takes `--set` and `--max-cost`, as `image` does. A model hears words best when someone speaks: of a song it may miss many, and in silence it may hear words that nobody said. Unsloth Desktop takes no file over 25 MB: save a long WAV as MP3.
+**In Unsloth Desktop** the models are those for transcripts that you have downloaded there. The recording is a FLAC, WAV, MP3, M4A or Ogg file of up to 25 MB: save a long WAV as MP3. `language` is there for a model that does not find the language out by itself, and `models` with its name lists those that it knows. It can be left out, but naming it makes mistakes rarer.
+
+**In Ollama** every text model that reads sounds writes a transcript too, such as Gemma 4. The recording is a WAV of up to 512 MB and two hours. `language` takes the name or the code of any language, and `prompt` words to know, such as names.
 
 ### Embedding
 

@@ -9,7 +9,7 @@ from base64 import b64decode
 from threading import Event
 from typing import Any
 
-from octoductai.asking import client
+from octoductai.asking import client, sound
 from octoductai.asking.http import ask
 from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
@@ -72,10 +72,10 @@ def speech(model: str, prompt: WorkPrompt) -> Work:
             "audio_options": values,
         }
         told = client.post(endpoint, "/v1/audio/generate", stop, body)
-        sound = b64decode(told["audio"]["data"])
-        if form_of(sound, SOUND) != "wav":
+        made = b64decode(told["audio"]["data"])
+        if form_of(made, SOUND) != "wav":
             raise ValueError
-        return Made([sound], seed=told["seed"])
+        return Made([made], seed=told["seed"])
 
     return client.one_request(read_aloud)
 
@@ -92,13 +92,4 @@ def languages(endpoint: Endpoint, model: str) -> list[Setting]:
 def transcript(endpoint: Endpoint, model: str, prompt: WorkPrompt) -> Work:
     """What is said in the recording."""
     values = taken(languages(endpoint, model), prompt.settings) if prompt.settings else {}
-
-    def write_down(endpoint: Endpoint, stop: Event) -> Made:
-        body = {"model": model, **values}
-        told = [client.post(endpoint, "/v1/audio/transcriptions", stop, body, file) for file in prompt.files]
-        texts = [one["text"] for one in told]
-        if not all(isinstance(one, str) for one in texts):
-            raise TypeError
-        return Made(texts=texts)
-
-    return client.one_request(write_down)
+    return sound.transcript(model, prompt, values)
