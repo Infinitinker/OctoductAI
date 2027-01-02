@@ -223,6 +223,14 @@ def test_a_template_that_works_from_a_sound_is_left_out(painter: ComfyUI) -> Non
     assert found == [Model("paint", (IMAGE,)), Model("workflows/louder", (AUDIO, WITHOUT_PROMPT))]
 
 
+def test_a_paid_node_that_is_switched_off_counts_too(painter: ComfyUI, comfy_cli: object) -> None:
+    assert comfy_cli
+    paid = {"8": node("Partner", prompt="Hi")}
+    painter.save(muted=template(PAINT | paid, n8=2), unknown=template(PAINT | {"8": node("Gone")}, n8=2))
+    found = [model.name for model in models(endpoint("comfyui", painter.engine))[2:]]
+    assert found == ["workflows/unknown"]
+
+
 def test_a_template_that_saves_on_its_way_is_left_out(painter: ComfyUI, comfy_cli: object) -> None:
     assert comfy_cli
     kept = {"8": node("SaveLatent", samples=["5", 0], filename_prefix="kept")}

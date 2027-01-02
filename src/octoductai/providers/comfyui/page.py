@@ -151,6 +151,14 @@ class Scope:
                     inputs[own] = first(node)
                 yield f"{self.prefix}{number}", node, inputs
 
+    def types(self) -> Iterator[str]:
+        """The type of every node, in the groups too, and of those that are switched off."""
+        for number, node in self.nodes.items():
+            if number in self.groups:
+                yield from self.groups[number].types()
+            else:
+                yield node["type"]
+
     def choices(self) -> dict[str, list[str]]:
         """The choices that only the page knows, by the numbers of their nodes in the graph."""
         nodes = (

@@ -166,6 +166,25 @@ def test_a_template_may_take_no_prompt(painter: ComfyUI, capsys: pytest.CaptureF
 
 
 @pytest.mark.usefixtures("comfy_cli")
+def test_a_prompt_may_end_like_the_name_of_a_model(painter: ComfyUI) -> None:
+    assert main(["image", "a logo for example.pt"]) == 0
+    assert ordered(painter)["2"]["text"] == "a logo for example.pt"
+
+
+@pytest.mark.usefixtures("comfy_cli")
+def test_one_length_for_both_sides_takes_no_other_size(
+    painter: ComfyUI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    side = {"4": node("EmptyLatent", width=["8", 0], height=["8", 0]), "8": node("PrimitiveInt", value=1024)}
+    painter.engine.answers["/object_info"] = INFOS | {"PrimitiveInt": info("INT", value="INT")}
+    painter.engine.answers["/templates/paint.json"] = template(PAINT | side)
+    assert main(["image", "Hi", "--size", "512x256"]) == 1
+    assert "one length for both sides" in capsys.readouterr().err
+    assert painter.orders == []
+    assert main(["image", "Hi", "--size", "512x512"]) == 0
+
+
+@pytest.mark.usefixtures("comfy_cli")
 def test_a_value_that_several_nodes_get_is_set_for_all(painter: ComfyUI) -> None:
     graph = PAINT | {
         "5": node("Sampler", seed=["8", 0], positive=["2", 0], negative=["3", 0], latent_image=["4", 0]),

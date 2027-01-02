@@ -17,7 +17,16 @@ from octoductai.contract.provider import Work
 from octoductai.providers.comfyui.comfy_cli import convert
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.gallery import Gallery, is_paid
-from octoductai.providers.comfyui.graph import Branch, Field, Graph, before, cut_down, links, source_of
+from octoductai.providers.comfyui.graph import (
+    Branch,
+    Field,
+    Graph,
+    before,
+    cut_down,
+    links,
+    source_of,
+    value_at,
+)
 from octoductai.providers.comfyui.page import Page, lay_open
 from octoductai.providers.comfyui.running import Running
 from octoductai.providers.comfyui.values import Value, values_of
@@ -86,6 +95,9 @@ class Filled:
             size = cast("tuple[int, int]", values[SIZE])
             for one, length in zip(self.values[SIZE].fields, cycle(size), strict=False):
                 self.write([one], length)
+            written = [value_at(self.graph, source_of(self.graph, one)) for one in self.values[SIZE].fields]
+            if written != [length for length, _ in zip(cycle(size), written, strict=False)]:
+                raise EngineError(text("comfyui.square"), Part.SIZE)
         seed = None
         if SEED in self.values:
             seed = cast("int", values.get(SEED, secrets.randbelow(SEEDS)))

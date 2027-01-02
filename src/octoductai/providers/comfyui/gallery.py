@@ -20,6 +20,7 @@ from octoductai.providers.comfyui.fields import LOADS_IMAGE, LOADS_OTHERS, text_
 from octoductai.providers.comfyui.graph import Graph, cut_down
 from octoductai.providers.comfyui.page import Page, is_model_file, lay_open
 from octoductai.providers.comfyui.results import RESULTS
+from octoductai.providers.comfyui.values import spec_of
 from octoductai.texts import text
 
 # The folder of the user's workflows in ComfyUI, and how their files end.
@@ -108,11 +109,13 @@ class Gallery:
     def found(self, name: str, page: Page) -> Model | None:
         graph: Graph = {}
         files: dict[str, set[str]] = {}
-        for number, node, inputs in lay_open(page).open():
+        opened = lay_open(page)
+        for number, node, inputs in opened.open():
             graph[number] = {"class_type": node["type"], "inputs": inputs}
             files[number] = files_of(node, inputs.values())
         types = {node["class_type"] for node in graph.values()}
-        if not types <= set(self.infos) or any(is_paid(self.infos[one]) for one in types):
+        # A paid node counts even where the page has it switched off.
+        if not types <= set(self.infos) or any(is_paid(self.infos.get(one, {})) for one in opened.types()):
             return None
         parts = {kind: cut_down(graph, self.infos, kind) for kind in RESULTS}
         made = [
@@ -131,8 +134,13 @@ class Gallery:
         return any(is_saving(self.infos[node["class_type"]]) for node in graph.values())
 
     def lacking(self, graph: Graph) -> list[str]:
-        """The model files of a graph that are not on the disk."""
-        named = {one for node in graph.values() for one in node["inputs"].values() if is_model_file(one)}
+        """The model files of a graph that are not on the disk. What is written as a text names none."""
+        named = {
+            value
+            for number, node in graph.items()
+            for name, value in node["inputs"].items()
+            if is_model_file(value) and spec_of(self.infos, graph, (number, name))[0] != "STRING"
+        }
         return sorted(one for one in named if one.replace("\\", "/") not in self.files)
 
     def needs(self, name: str, graph: Graph) -> list[str]:
