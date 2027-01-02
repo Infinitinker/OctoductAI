@@ -24,7 +24,7 @@ OPTIONS = {
     Part.PROVIDER: "`--provider`",
     Part.SIZE: "`--size`",
     Part.SEED: "`--seed`",
-    Part.PICTURE: "`--input`",
+    Part.INPUT: "`--input`",
     Part.PROMPT: text("command.prompt"),
     Part.SETTING: "`--set`",
     Part.DOLLARS: "`--max-cost`",

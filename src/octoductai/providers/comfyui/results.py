@@ -20,6 +20,8 @@ class Result:
     """The node that shows it without keeping it."""
     takes: str
     """The input of all of them that takes it, and the name of the files in what ComfyUI tells."""
+    from_files: bool = True
+    """Whether its command takes files to work from."""
 
 
 RESULTS = {
@@ -30,6 +32,7 @@ RESULTS = {
         frozenset({"SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced"}),
         "PreviewAudio",
         "audio",
+        from_files=False,
     ),
 }
 # What saves a file of a kind that has no command yet.

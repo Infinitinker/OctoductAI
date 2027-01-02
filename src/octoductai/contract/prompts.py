@@ -1,4 +1,4 @@
-"""What a model is asked for, in text and pictures: each prompt is checked as it is made."""
+"""What a model is asked for, in text and files: each prompt is checked as it is made."""
 
 import re
 from base64 import b64encode
@@ -8,8 +8,21 @@ from dataclasses import dataclass, field
 from octoductai.contract.errors import WrongInputError
 from octoductai.texts import text
 
-# How the files of the pictures that models read begin.
-PICTURES = {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEBP"}
+PICTURE = "picture"
+VIDEO = "video"
+SOUND = "sound"
+# The kinds of file that models read, and how each of their forms begins.
+FORMS = {
+    PICTURE: {"png": rb"\x89PNG", "jpeg": rb"\xff\xd8\xff", "webp": rb"RIFF....WEBP"},
+    # MP4 and MOV begin as some pictures and sounds do, which name themselves right after that.
+    VIDEO: {"mp4": rb"....ftyp(?!avi[fs]|he[iv]|mif1|msf1|M4[AB])", "webm": rb"\x1a\x45\xdf\xa3"},
+    SOUND: {
+        "flac": rb"fLaC",
+        "wav": rb"RIFF....WAVE",
+        "mp3": rb"ID3|\xff[\xf2\xf3\xfa\xfb]",
+        "ogg": rb"OggS",
+    },
+}
 
 
 def check_text(given: str) -> None:
@@ -22,15 +35,15 @@ def check_text(given: str) -> None:
         raise WrongInputError(text("given.empty_text"))
 
 
-def picture_kind(content: bytes) -> str | None:
-    """The kind of the picture, by how its file begins; None for one that no model reads."""
-    kinds = (kind for kind, beginning in PICTURES.items() if re.match(beginning, content, re.DOTALL))
-    return next(kinds, None)
+def form_of(content: bytes, kind: str) -> str | None:
+    """The form of a file of this kind, by how it begins; None for one that no model reads."""
+    forms = (form for form, beginning in FORMS[kind].items() if re.match(beginning, content, re.DOTALL))
+    return next(forms, None)
 
 
-def check_pictures(*pictures: bytes) -> None:
-    if not all(map(picture_kind, pictures)):
-        raise WrongInputError(text("given.no_picture"))
+def kind_of(content: bytes) -> str | None:
+    """The kind of a file, None for one that no model reads."""
+    return next((kind for kind in FORMS if form_of(content, kind)), None)
 
 
 @dataclass(frozen=True)
@@ -48,12 +61,14 @@ class Prompt:
         check_text(self.text)
         if self.system:
             check_text(self.system)
-        check_pictures(*self.images)
+        if not all(form_of(image, PICTURE) for image in self.images):
+            raise WrongInputError(text("given.no_picture"))
 
     def messages(self) -> list[dict[str, object]]:
         """The prompt in the form of the chats, with each picture in an address of its own."""
         addresses = [
-            f"data:image/{picture_kind(image)};base64,{b64encode(image).decode()}" for image in self.images
+            f"data:image/{form_of(image, PICTURE)};base64,{b64encode(image).decode()}"
+            for image in self.images
         ]
         pictures = [{"type": "image_url", "image_url": {"url": address}} for address in addresses]
         content = [{"type": "text", "text": self.text}, *pictures] if pictures else self.text
@@ -77,4 +92,9 @@ class FilePrompt:
         """Hold it to what a model can read."""
         if self.text:
             check_text(self.text)
-        check_pictures(*self.files)
+        if not all(map(kind_of, self.files)):
+            raise WrongInputError(text("given.no_known_file"))
+
+    def by_kind(self) -> dict[str, list[bytes]]:
+        """The files of each kind, in the order they were given."""
+        return {kind: [one for one in self.files if kind_of(one) == kind] for kind in FORMS}

@@ -16,6 +16,7 @@ from octoductai.contract.answers import Made
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
 from octoductai.providers.comfyui.clean import without_words
+from octoductai.providers.comfyui.fields import LOADS
 from octoductai.providers.comfyui.graph import Branch, Graph
 from octoductai.texts import text
 
@@ -40,11 +41,11 @@ def upload(endpoint: Endpoint, name: str, content: bytes, fields: dict[str, str]
 class Running:
     """One job in ComfyUI, under a number of its own."""
 
-    def __init__(self, graph: Graph, branch: Branch, pictures: dict[str, bytes], seed: int | None) -> None:
+    def __init__(self, graph: Graph, branch: Branch, files: dict[str, bytes], seed: int | None) -> None:
         self.graph = graph
         self.branch = branch
-        self.pictures = pictures
-        """Each picture, by the node that loads it."""
+        self.files = files
+        """Each file to work from, by the node that loads it."""
         self.seed = seed
         self.number = str(uuid4())
         self.turn = Lock()
@@ -52,11 +53,13 @@ class Running:
         self.answered = Event()
 
     def start(self, endpoint: Endpoint) -> None:
-        for node, content in self.pictures.items():
+        names = dict(LOADS.values())
+        for node, content in self.files.items():
             # Among the files that ComfyUI clears when it starts and ends, under a name that tells nothing.
             name = f"octoductai-{sha256(content).hexdigest()[:32]}"
             kept = upload(endpoint, name, content, {"type": TEMPORARY})
-            self.graph[node]["inputs"]["image"] = f"{kept['name']} [{TEMPORARY}]"
+            loads = self.graph[node]
+            loads["inputs"][names[loads["class_type"]]] = f"{kept['name']} [{TEMPORARY}]"
         with self.turn:
             if self.canceled:
                 return

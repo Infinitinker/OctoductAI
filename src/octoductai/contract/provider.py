@@ -13,7 +13,7 @@ from octoductai.contract.answers import Cards, End, Made, Model, Price, State
 from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.model_settings import Setting
-from octoductai.contract.prompts import FilePrompt
+from octoductai.contract.prompts import PICTURE, SOUND, VIDEO, FilePrompt
 
 # The kinds of result, each by the name of its command.
 TEXT = "text"
@@ -25,12 +25,12 @@ AUDIO = "audio"
 FILES = {IMAGE: ".png", AUDIO: ".flac"}
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
-# What a model that makes files needs besides the prompt, or in its place.
-FROM_PICTURE = "from-a-picture"
+# What a model that makes files needs besides the prompt, or in its place: a file of this kind.
+FROM = {PICTURE: "from-a-picture", VIDEO: "from-a-video", SOUND: "from-a-sound"}
 WITHOUT_PROMPT = "without-a-prompt"
-OWN_PICTURE = "own-picture"
+# It has one of its own, so that none has to be given.
+OWN = {PICTURE: "own-picture", VIDEO: "own-video", SOUND: "own-sound"}
 OWN_PROMPT = "own-prompt"
-"""It has one of its own, so that none has to be given."""
 
 type Messages = Sequence[dict[str, object]]
 # What a request carries besides the model and the messages.

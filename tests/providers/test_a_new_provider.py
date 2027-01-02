@@ -18,9 +18,10 @@ from octoductai.contract.answers import FREE, Cards, End, Made, Model, Price, St
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import JobError
 from octoductai.contract.model_settings import Form, Setting, taken
+from octoductai.contract.prompts import PICTURE as A_PICTURE
 from octoductai.contract.prompts import FilePrompt
 from octoductai.contract.provider import (
-    FROM_PICTURE,
+    FROM,
     IMAGE,
     TEXT,
     WITHOUT_PROMPT,
@@ -57,7 +58,7 @@ class MadeUp:
         return [
             Model("tiny", (TEXT,), FREE),
             Model("brush", (IMAGE,), price),
-            Model("nose", (SCENT, FROM_PICTURE, WITHOUT_PROMPT)),
+            Model("nose", (SCENT, FROM[A_PICTURE], WITHOUT_PROMPT)),
         ]
 
     def look(self, _: Endpoint) -> Cards:
@@ -163,7 +164,7 @@ def test_it_makes_a_kind_of_its_own(made_up: MadeUp, ollama: Engine) -> None:
     assert made.files == [b"scent by nose of 1, {'strength': 'high'}"]
     assert made_up.held == ("nose for scent",)
     for wrong, problem in (
-        (FilePrompt(SCENT), "works from a picture"),
+        (FilePrompt(SCENT), "works from a file of this kind with the model `nose`: picture"),
         (FilePrompt(SCENT, "roses", [PICTURE]), "takes no prompt"),
         (FilePrompt(IMAGE, files=[PICTURE]), "has no model `nose` for `image`"),
         (FilePrompt(SCENT, files=[PICTURE], settings={"size": "1x1"}), "It takes: `seed`, `strength`"),

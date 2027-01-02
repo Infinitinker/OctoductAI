@@ -66,6 +66,7 @@
     "no_folder": "the folder `{path}` of `--output` does not exist. Make it first",
     "unreadable": "the file `{path}` could not be read: {reason}",
     "no_picture": "the file `{path}` is not a PNG, JPEG or WebP picture",
+    "no_known_file": "the file `{path}` is none that a model works from: a picture in PNG, JPEG or WebP, a video in MP4, MOV, MKV or WebM, or a sound in FLAC, WAV, MP3 or Ogg",
     "stray_options": "`--option` goes with `--choice`, and `--level` with `--score`",
     "stdin_twice": "only one part of the command can come from standard input",
     "bad_questions": "the questions in `{path}` cannot be read. They are JSON: each has a name, and under it `question`, with `options` or `levels` where it needs them"
@@ -78,6 +79,7 @@
     "not_utf8": "the text is not in UTF-8",
     "empty_text": "the text is empty",
     "no_picture": "a picture is no PNG, JPEG or WebP file",
+    "no_known_file": "a file is no picture, video or sound that a model works from",
     "bad_question": "the question `{name}` cannot be asked. It needs a text, and at most one of these: two or more different options, or from 2 to {most} different levels",
     "no_questions": "there is no question to ask, or two of them have the same name",
     "bad_limit": "a limit cannot be used: the longest answer has from 1 token up, and the highest cost is from 0 dollars up"
@@ -170,16 +172,16 @@
     "square": "takes one length for both sides with this model. Give the same width and height, or name another model",
     "saves": "would save more than the result with these settings of the model `{model}`. Change them, or name another model",
     "no_prompt": "does not say for certain where the model `{model}` takes its prompt, so it is not run on a guess. Use it in ComfyUI itself, or name another model",
-    "more_pictures": "needs more pictures for this model. Give it one more, or name another model",
+    "more_inputs": "needs one more file of this kind for the model: {kind}. Give it, or name another model",
     "lacking": "lacks files that the model needs with these settings: {files}. Change them, or get the files in ComfyUI",
-    "fewer_pictures": "takes no more pictures than this for the model: {most}. Leave the others out",
+    "fewer_inputs": "takes no more files of the kind `{kind}` than this for the model: {most}. Leave the others out",
     "other_form": "made a file that OctoductAI does not know, so the prompt could not be taken out of it. Name another model",
     "gone": "no longer has this job: something took it out of the queue. Try again",
     "not_made": "could not do this job, or was stopped. Its own log says why"
   },
   "files": {
-    "picture_needed": "works from a picture with the model `{model}`. Give it one",
-    "picture_unused": "takes no picture for the model `{model}`. Leave the picture out, or name a model that the list shows with `from-a-picture`",
+    "input_needed": "works from a file of this kind with the model `{model}`: {kind}. Give it one",
+    "input_unused": "takes no file of this kind for the model `{model}`: {kind}. Leave it out, or name a model that the list shows with `{needs}`",
     "prompt_needed": "needs a prompt for the model `{model}`. Give it one",
     "prompt_unused": "takes no prompt for the model `{model}`. Leave the prompt out",
     "no_room": "no file can be written to the folder `{path}`: {reason}. Choose another one with `--output`, or make room there",

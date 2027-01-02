@@ -1,19 +1,21 @@
-"""Where a template takes its prompt, its size, its seed and its input picture.
+"""Where a template takes its prompt, its size, its seed and the files that it works from.
 
 Every template has its own nodes, so they are found by what the nodes do: the prompt is the text behind the
 `positive` side of the sampler, the size is the one that the sampler begins from, every seed is a field of
-that name, and the picture is the one that is loaded. What cannot be found for certain is not guessed.
+that name, and the files are those that are loaded. What cannot be found for certain is not guessed.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from octoductai.contract.prompts import PICTURE, SOUND, VIDEO
 from octoductai.providers.comfyui.graph import Field, Graph, Node, is_link, links
 
-LOADS_IMAGE = "LoadImage"
+# The node that loads each kind of file, and its input for the name of the file.
+LOADS = {PICTURE: ("LoadImage", "image"), VIDEO: ("LoadVideo", "file"), SOUND: ("LoadAudio", "audio")}
 # What loads a file that no command takes yet.
-LOADS_OTHERS = {"Load3D", "Load3DAdvanced", "LoadAudio", "LoadVideo"}
+LOADS_OTHERS = {"Load3D", "Load3DAdvanced"}
 # Where the prompt's side of a sampler, or of what guides it, begins.
 GUIDED = ("positive", "cond1")
 # The same where there is no other side to tell it from.
@@ -39,8 +41,8 @@ class Fields:
     size: tuple[str, ...]
     """The nodes that have the size, as `width` and `height`."""
     seeds: tuple[Field, ...]
-    pictures: tuple[str, ...]
-    """The nodes that load a picture, the main one first."""
+    inputs: Mapping[str, tuple[str, ...]]
+    """The nodes that load each kind of file, the main one first."""
 
 
 def behind(graph: Graph, number: str, seen: set[str]) -> Iterator[str]:
@@ -102,15 +104,16 @@ def find_fields(graph: Graph, known: Sequence[str] = ()) -> Fields:
         if name.rpartition(".")[2] in SEEDS and isinstance(value, int)
     )
     # By the names of the inputs they go to, such as `image_1` and `image_2`; one may go to several.
-    going = sorted(
-        ((name, source) for node in graph.values() for name, source, _ in links(node)), reverse=True
-    )
-    goes_to = {source: name for name, source in going}
-    loading = [number for number, node in graph.items() if node["class_type"] == LOADS_IMAGE]
-    pictures = tuple(sorted(loading, key=lambda number: goes_to.get(number, "")))
+    goes_to: dict[str, list[str]] = {number: [] for number in graph}
+    for name, source in sorted((name, source) for node in graph.values() for name, source, _ in links(node)):
+        goes_to.setdefault(source, []).append(name)
+    inputs = {
+        kind: tuple(sorted((n for n in graph if graph[n]["class_type"] == loads), key=goes_to.__getitem__))
+        for kind, (loads, _) in LOADS.items()
+    }
     told = [(number, name) for number, _, name in (one.partition(".") for one in known)]
     sure = told and all(isinstance(graph.get(at, NOTHING)["inputs"].get(name), str) for at, name in told)
-    return Fields(tuple(told) if sure else prompt_fields(graph), size_nodes(graph), seeds, pictures)
+    return Fields(tuple(told) if sure else prompt_fields(graph), size_nodes(graph), seeds, inputs)
 
 
 def text_encoders(infos: dict[str, Any]) -> set[str]:

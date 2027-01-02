@@ -11,7 +11,8 @@ from stand_in_engine import Engine
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import AUDIO, FROM_PICTURE, IMAGE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
+from octoductai.contract.prompts import PICTURE, SOUND, VIDEO
+from octoductai.contract.provider import AUDIO, FROM, IMAGE, OWN, OWN_PROMPT, WITHOUT_PROMPT
 from octoductai.providers.comfyui.clean import without_words
 from octoductai.providers.comfyui.fields import Fields, find_fields
 from octoductai.providers.comfyui.graph import cut_down
@@ -44,8 +45,12 @@ def test_a_switch_and_the_nodes_that_hand_a_value_on_are_passed_over() -> None:
 
 
 def test_the_prompt_is_the_text_on_the_positive_side() -> None:
-    assert fields(PAINT) == Fields((("2", "text"),), ("4",), (("5", "seed"),), ())
-    assert fields(EDIT) == Fields((("3", "prompt"),), (), (("5", "seed"),), ("1", "2"))
+    assert fields(PAINT) == Fields(
+        (("2", "text"),), ("4",), (("5", "seed"),), {PICTURE: (), VIDEO: (), SOUND: ()}
+    )
+    assert fields(EDIT) == Fields(
+        (("3", "prompt"),), (), (("5", "seed"),), {PICTURE: ("1", "2"), VIDEO: (), SOUND: ()}
+    )
 
 
 def test_every_text_encoder_of_one_node_gets_the_prompt() -> None:
@@ -106,10 +111,10 @@ def test_a_template_is_a_model_when_it_can_run_now(comfyui: Engine) -> None:
     )
     assert models(endpoint("comfyui", comfyui)) == [
         Model("paint", (IMAGE,)),
-        Model("edit", (IMAGE, FROM_PICTURE)),
+        Model("edit", (IMAGE, FROM[PICTURE])),
         Model("unused", (IMAGE,)),
         Model("chosen", (IMAGE,)),
-        Model("upscale", (IMAGE, FROM_PICTURE, WITHOUT_PROMPT)),
+        Model("upscale", (IMAGE, FROM[PICTURE], WITHOUT_PROMPT)),
         Model("off", (IMAGE,)),
     ]
 
@@ -130,8 +135,8 @@ def test_what_the_user_saved_is_a_model_too(painter: ComfyUI) -> None:
     painter.engine.answers[f"/userdata/{quote('workflows/empty.json', safe='')}"] = "no page"
     assert models(endpoint("comfyui", painter.engine))[2:] == [
         Model("workflows/My painter", (IMAGE, OWN_PROMPT)),
-        Model("workflows/lone", (IMAGE, OWN_PICTURE, WITHOUT_PROMPT)),
-        Model("workflows/pictures/edit", (IMAGE, OWN_PICTURE, OWN_PROMPT)),
+        Model("workflows/lone", (IMAGE, OWN[PICTURE], WITHOUT_PROMPT)),
+        Model("workflows/pictures/edit", (IMAGE, OWN[PICTURE], OWN_PROMPT)),
     ]
 
 
@@ -212,15 +217,46 @@ def test_the_style_of_a_song_is_the_prompt_and_its_words_are_not() -> None:
 
 
 @pytest.mark.usefixtures("comfy_cli")
-def test_a_template_that_works_from_a_sound_is_left_out(painter: ComfyUI) -> None:
-    infos = {"LoadAudio": info("AUDIO", audio="COMBO")}
-    infos |= dict.fromkeys(("SaveAudio", "PreviewAudio"), info("AUDIO", audio="AUDIO"))
+def test_a_template_may_work_from_any_kind_of_file(painter: ComfyUI) -> None:
+    loads = {"voice": "LoadAudio", "film": "LoadVideo", "solid": "Load3D"}
+    infos = dict.fromkeys(loads.values(), info("*", file="COMBO"))
+    infos |= dict.fromkeys(("SaveAudio", "PreviewAudio"), info(audio="AUDIO"))
+    infos["Draw"] = info("IMAGE", of="*")
     painter.engine.answers["/object_info"] = INFOS | infos
-    loud = template({"1": node("LoadAudio", audio="voice.mp3"), "2": node("SaveAudio", audio=["1", 0])})
-    painter.engine.answers["/templates/edit.json"] = loud
-    painter.save(louder=loud)
-    found = models(endpoint("comfyui", painter.engine))
-    assert found == [Model("paint", (IMAGE,)), Model("workflows/louder", (AUDIO, WITHOUT_PROMPT))]
+    templates = {
+        name: template(
+            {
+                "1": node(loader, file="example"),
+                "2": node("Draw", of=["1", 0]),
+                "3": node("SaveImage", images=["2", 0]),
+            }
+        )
+        for name, loader in loads.items()
+    }
+    # `audio` takes no files, so a template that works from one is of no use there.
+    heard = template({"1": node("LoadAudio", audio="voice.mp3"), "2": node("SaveAudio", audio=["1", 0])})
+    templates["heard"] = heard
+    painter.engine.answers["/templates/index.json"] = [
+        {"type": "image", "templates": [{"name": name} for name in templates]}
+    ]
+    painter.engine.answers |= {f"/templates/{name}.json": one for name, one in templates.items()}
+    painter.save(heard=heard)
+    assert models(endpoint("comfyui", painter.engine)) == [
+        Model("voice", (IMAGE, FROM[SOUND], WITHOUT_PROMPT)),
+        Model("film", (IMAGE, FROM[VIDEO], WITHOUT_PROMPT)),
+        Model("workflows/heard", (AUDIO, OWN[SOUND], WITHOUT_PROMPT)),
+    ]
+
+
+def test_files_of_one_kind_go_in_the_order_of_their_inputs() -> None:
+    graph = PAINT | {
+        "8": node("LoadAudio", audio="second.mp3"),
+        "9": node("LoadAudio", audio="first.mp3"),
+        "10": node("Encode", audio=["8", 0]),
+        "11": node("Encode", audio=["9", 0]),
+        "12": node("Join", audio1=["9", 0], audio2=["8", 0]),
+    }
+    assert find_fields(graph).inputs == {PICTURE: (), VIDEO: (), SOUND: ("9", "8")}
 
 
 def test_a_paid_node_that_is_switched_off_counts_too(painter: ComfyUI, comfy_cli: object) -> None:

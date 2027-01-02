@@ -1,4 +1,4 @@
-"""A job for ComfyUI: a template filled in with the prompt, the settings and the pictures."""
+"""A job for ComfyUI: a template filled in with the prompt, the settings and the files."""
 
 import json
 import secrets
@@ -120,15 +120,15 @@ def settings(endpoint: Endpoint, model: str, kind: str, stop: Event) -> list[Set
     return opened(Gallery(endpoint), model, kind, stop).settings()
 
 
-def leave_out(infos: dict[str, Any], graph: Graph, number: str) -> None:
-    """Take a picture that was not given out, where the template can do without it."""
+def leave_out(infos: dict[str, Any], graph: Graph, number: str, kind: str) -> None:
+    """Take a file that was not given out, where the template can do without it."""
     for node in graph.values():
         for name, source, _ in [*links(node)]:
             if source != number:
                 continue
             needed = infos[node["class_type"]]["input"].get("required", {})
             if name in needed:
-                raise EngineError(text("comfyui.more_pictures"), Part.PICTURE)
+                raise EngineError(text("comfyui.more_inputs", kind=kind), Part.INPUT)
             del node["inputs"][name]
 
 
@@ -141,12 +141,15 @@ def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Wor
     branch, fields = filled.branch, filled.fields
     if not branch.files or (prompt.text and not fields.prompt):
         raise EngineError(text("comfyui.no_prompt", model=model))
-    if len(prompt.files) > len(fields.pictures):
-        raise EngineError(text("comfyui.fewer_pictures", most=len(fields.pictures)), Part.PICTURE)
-    if model not in gallery.own:
-        # The pictures of a template are examples, which are not on the disk.
-        for number in fields.pictures[len(prompt.files) :]:
-            leave_out(infos, branch.graph, number)
+    files: dict[str, bytes] = {}
+    for kind, given in prompt.by_kind().items():
+        places = fields.inputs[kind]
+        if len(given) > len(places):
+            raise EngineError(text("comfyui.fewer_inputs", kind=kind, most=len(places)), Part.INPUT)
+        files |= zip(places, given, strict=False)
+        # The files of a template are examples, which are not on the disk.
+        for number in () if model in gallery.own else places[len(given) :]:
+            leave_out(infos, branch.graph, number, kind)
     ready = before(branch.graph, branch.ends())
     # The last look is at just what will run, whatever comfy-cli said.
     if any(is_paid(infos[node["class_type"]]) for node in ready.values()):
@@ -156,5 +159,5 @@ def make(endpoint: Endpoint, model: str, prompt: FilePrompt, stop: Event) -> Wor
         raise EngineError(text("comfyui.saves", model=model), Part.SETTING)
     if lacking := gallery.lacking(ready):
         raise EngineError(text("comfyui.lacking", files=", ".join(lacking)), Part.SETTING)
-    job = Running(ready, branch, dict(zip(fields.pictures, prompt.files, strict=False)), seed)
+    job = Running(ready, branch, files, seed)
     return Work(job.start, job.made, job.cancel)

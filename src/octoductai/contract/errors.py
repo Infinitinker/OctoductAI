@@ -19,7 +19,8 @@ class Part(Enum):
     PROVIDER = auto()
     SIZE = auto()
     SEED = auto()
-    PICTURE = auto()
+    INPUT = auto()
+    """A file that the model works from."""
     PROMPT = auto()
     SETTING = auto()
     """Any other setting of the model."""

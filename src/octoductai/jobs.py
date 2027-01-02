@@ -19,8 +19,8 @@ from octoductai.contract.model_settings import Setting, taken
 from octoductai.contract.prompts import FilePrompt, Prompt, check_text
 from octoductai.contract.provider import (
     DECISION,
-    FROM_PICTURE,
-    OWN_PICTURE,
+    FROM,
+    OWN,
     OWN_PROMPT,
     READS_PICTURES,
     TEXT,
@@ -229,10 +229,12 @@ def decide(
 
 def check_given(model: Model, prompt: FilePrompt) -> None:
     """Refuse a job that lacks what the model works from, or has what the model would leave aside."""
-    if FROM_PICTURE in model.can and not prompt.files:
-        raise EngineError(text("files.picture_needed", model=model.name), Part.PICTURE)
-    if prompt.files and not {FROM_PICTURE, OWN_PICTURE} & {*model.can}:
-        raise EngineError(text("files.picture_unused", model=model.name), Part.PICTURE, Part.MODELS)
+    for kind, files in prompt.by_kind().items():
+        if FROM[kind] in model.can and not files:
+            raise EngineError(text("files.input_needed", model=model.name, kind=kind), Part.INPUT)
+        if files and not {FROM[kind], OWN[kind]} & {*model.can}:
+            said = text("files.input_unused", model=model.name, kind=kind, needs=FROM[kind])
+            raise EngineError(said, Part.INPUT, Part.MODELS)
     if prompt.text and WITHOUT_PROMPT in model.can:
         raise EngineError(text("files.prompt_unused", model=model.name), Part.PROMPT)
     if not prompt.text and not {WITHOUT_PROMPT, OWN_PROMPT} & {*model.can}:

@@ -278,7 +278,11 @@ def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
         (["--size", "1000x1024"], "each a multiple of 16"),
         (["--size", "0x1024"], "from 16 to 4096"),
         (["--seed", str(2**32 + 1)], f"`seed`: a whole number, from 0 to {2**32}"),
-        (["--input", "old.png"], "takes no picture"),
+        (
+            ["--model", "comfyui:edit", *("--input", "old.png", "--input", "old.mp4")],
+            "takes no file of this kind for the model `edit`: video",
+        ),
+        (["--input", "old.png"], "takes no file of this kind for the model `paint`: picture"),
         (["--model", "comfyui:edit"], "Give it one (`--input`)"),
         (
             ["--model", "comfyui:edit", "--input", "old.png", "--size", "512x512"],
@@ -289,10 +293,13 @@ def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
         (["--model", "comfyui:slipped"], "paid nodes"),
         (["--model", "comfyui:unread"], "comfy-cli cannot read"),
         (["--model", "comfyui:two"], "does not say for certain"),
-        (["--model", "comfyui:both", "--input", "old.png"], "needs more pictures"),
+        (
+            ["--model", "comfyui:both", "--input", "old.png"],
+            "needs one more file of this kind for the model: picture",
+        ),
         (
             ["--model", "comfyui:edit", *["--input", "old.png"] * 3],
-            "no more pictures than this for the model: 2",
+            "no more files of the kind `picture` than this for the model: 2",
         ),
     ],
 )
@@ -317,6 +324,7 @@ def test_a_job_that_cannot_be_done_never_begins(
     mix = {"input": {"required": {"first": ["IMAGE"], "second": ["IMAGE"]}}, "output": ["IMAGE"]}
     comfyui.answers["/object_info"] = INFOS | {"Mix": mix}
     Path("old.png").write_bytes(PICTURE)
+    Path("old.mp4").write_bytes(b"\0\0\0\x10ftypisom\0\0\0\0")
     assert main(["image", PROMPT, *arguments]) == 1
     said = capsys.readouterr()
     assert said.out == ""

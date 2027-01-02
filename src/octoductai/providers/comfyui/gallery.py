@@ -14,9 +14,9 @@ from octoductai.asking.http import ask
 from octoductai.contract.answers import Model
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.errors import EngineError
-from octoductai.contract.provider import FROM_PICTURE, OWN_PICTURE, OWN_PROMPT, WITHOUT_PROMPT
+from octoductai.contract.provider import FROM, OWN, OWN_PROMPT, WITHOUT_PROMPT
 from octoductai.providers.comfyui.comfy_cli import check_installed
-from octoductai.providers.comfyui.fields import LOADS_IMAGE, LOADS_OTHERS, text_encoders
+from octoductai.providers.comfyui.fields import LOADS, LOADS_OTHERS, text_encoders
 from octoductai.providers.comfyui.graph import Graph, cut_down
 from octoductai.providers.comfyui.page import Page, is_model_file, lay_open
 from octoductai.providers.comfyui.results import RESULTS
@@ -24,7 +24,7 @@ from octoductai.providers.comfyui.values import spec_of
 from octoductai.texts import text
 
 # The folder of the user's workflows in ComfyUI, and how their files end.
-OWN = "workflows"
+WORKFLOWS = "workflows"
 SUFFIX = ".json"
 # Where ComfyUI files the nodes of paid services, and of its own cloud.
 PAID = re.compile(r"partner|comfy\W*cloud|api\W*node", re.IGNORECASE)
@@ -82,12 +82,12 @@ class Gallery:
     def workflows(self) -> list[str]:
         """The names of the workflows that the user saved, each with its folder in front."""
         try:
-            found = ask(self.endpoint, f"/userdata?{urlencode({'dir': OWN, 'recurse': 'true'})}")
+            found = ask(self.endpoint, f"/userdata?{urlencode({'dir': WORKFLOWS, 'recurse': 'true'})}")
         except EngineError:
             # Without a saved workflow there may be no folder for them, which ComfyUI calls an error.
             return []
         names = [name.replace("\\", "/") for name in found if name.endswith(SUFFIX) and name.isprintable()]
-        return sorted(f"{OWN}/{name.removesuffix(SUFFIX)}" for name in names)
+        return sorted(f"{WORKFLOWS}/{name.removesuffix(SUFFIX)}" for name in names)
 
     def template(self, name: str) -> Page:
         path = f"/userdata/{quote(name + SUFFIX, safe='')}" if name in self.own else ""
@@ -124,10 +124,17 @@ class Gallery:
             if part.files
             and all(files[number] <= self.files for number in part.graph)
             and not self.saves(part.graph)
-            # The workflows of the user have the files that they load.
-            and (name in self.own or not LOADS_OTHERS & {node["class_type"] for node in part.graph.values()})
+            and (name in self.own or self.can_be_given(kind, part.graph))
         ]
         return Model(name, (*made, *self.needs(name, parts[made[0]].graph))) if made else None
+
+    @staticmethod
+    def can_be_given(kind: str, graph: Graph) -> bool:
+        """Whether the command of the kind takes every file that a template loads."""
+        types = {node["class_type"] for node in graph.values()}
+        return not types & LOADS_OTHERS and (
+            RESULTS[kind].from_files or not types & dict(LOADS.values()).keys()
+        )
 
     def saves(self, graph: Graph) -> bool:
         """Whether a node of a graph keeps something on its way to the result, such as a latent image."""
@@ -146,9 +153,8 @@ class Gallery:
     def needs(self, name: str, graph: Graph) -> list[str]:
         """What the user has to give, or may. A workflow of the user's has both of its own."""
         types = {node["class_type"] for node in graph.values()}
-        found = []
-        if LOADS_IMAGE in types:
-            found.append(OWN_PICTURE if name in self.own else FROM_PICTURE)
+        files = OWN if name in self.own else FROM
+        found = [files[kind] for kind, (loads, _) in LOADS.items() if loads in types]
         if not types & self.encoders:
             found.append(WITHOUT_PROMPT)
         elif name in self.own:
