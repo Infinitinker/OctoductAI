@@ -1,6 +1,6 @@
 # OctoductAI
 
-A Python command-line tool that runs a job on any AI service the user has: `chat` on a text model, `decide` on a decision model, `image` on ComfyUI. AI agents reach the same jobs through `mcp`, and other programs through the local server of `serve`.
+A Python command-line tool that runs a job on any AI service the user has: `chat` on a text model, `decide` on a decision model, `image` on ComfyUI. AI agents reach the same jobs through `mcp`, and other programs through the local API of `serve`.
 
 The developer docs are `docs/architecture.md` (modules, folders, providers), `docs/development.md` (setup, checks, pins), `docs/terms.md` and `docs/interface-texts.md`. Keep them current when the code changes.
 
@@ -32,7 +32,7 @@ The developer docs are `docs/architecture.md` (modules, folders, providers), `do
 - Any branch beside `main` and `dev` is a short-lived `<scope>-<topic>`, deleted once merged.
 <!-- shared-end -->
 
-Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `settings`
+Commit scopes: `cli`, `mcp`, `api`, `jobs`, `gpu`, `costs`, `providers`, `settings`
 
 ## Rules of a job
 
@@ -40,11 +40,11 @@ Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `set
 - The tool never downloads a model, and never starts a load that would.
 - One heavy job at a time on this computer: only `gpu` takes the lock and unloads models. An engine that runs someone else's work is left alone.
 - It stops only its own job. ComfyUI's `/interrupt` always carries the `prompt_id`, and `/free` is sent only under the lock, with ComfyUI's queue empty.
-- ComfyUI's paid nodes are always refused. comfy-cli is a separate program, never imported: every call names `--where local`, with tracking off, and `comfy generate` is never used.
+- ComfyUI's paid nodes are always refused. comfy-cli is a separate program, never imported: every call names `--where local`, with tracking off, and `comfy generate` is never used. It only converts a template and looks for paid nodes, and never gets a prompt.
 - A paid job shows its price first. One whose price can't be read runs only with `--no-cap`.
 - Never print, log or commit a key, a prompt or an answer, except the answer the command gives. Never open a real `.env`.
 - Tests use stand-in servers. A live job, a paid job and a download each need the owner's word, given in the session or quoted in a brief.
-- What users have keeps working: the commands and options, the keys in `.env`, the folders, the MCP tools and the server's routes.
+- What users have keeps working: the commands and options, the keys in `.env`, the folders, the MCP tools and the local API's routes.
 
 ## Open source
 
@@ -67,12 +67,12 @@ Commit scopes: `cli`, `mcp`, `server`, `jobs`, `gpu`, `costs`, `providers`, `set
 
 ### Modularity
 
-- Imports run only down the layers in `pyproject.toml`. Every way in, `cli`, `mcp` and `server`, runs its jobs through `jobs`, and a provider never imports another. The core asks a provider through `contract/provider.py` and never compares its name; only the list in `providers` imports one.
-- What a new model needs is data, never code: the engines are asked for their models, and a ComfyUI template that needs help gets a line in the table of settings.
+- Imports run only down the layers in `pyproject.toml`. Every way in, `cli`, `mcp` and `api`, runs its jobs through `jobs` and asks about engines and models through `engines`, and a provider never imports another. The core asks a provider through `contract/provider.py` and never compares its name; only the list in `providers` imports one.
+- What a new model needs is data, never code: the engines are asked for their models, and a ComfyUI template that needs help gets a line in `providers/comfyui/prompts.json`.
 
 ### Portability
 
-- Windows x64 and Linux x86_64; macOS is not a target. What differs by system stays in `folders` and `gpu`.
+- Windows x64 and Linux x86_64; macOS is not a target. What differs by system stays in `folders`, `programs`, `cli/signals` and `cli/printing`.
 
 ## Tooling
 
