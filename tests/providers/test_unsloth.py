@@ -8,7 +8,9 @@ from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import Model, State
 from octoductai.contract.errors import EngineError
 from octoductai.contract.provider import DECISION, TEXT
-from octoductai.providers.unsloth import check_loaded, decision_model, file_of, find
+from octoductai.providers.unsloth import find
+from octoductai.providers.unsloth.disk import decision_model, file_of
+from octoductai.providers.unsloth.memory import check_loaded
 
 
 def test_unsloth(unsloth: Engine) -> None:

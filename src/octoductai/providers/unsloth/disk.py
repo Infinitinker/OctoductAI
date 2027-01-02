@@ -1,0 +1,63 @@
+"""The models that Unsloth Desktop has on the disk, whole, so that none has to be downloaded."""
+
+from typing import Any
+from urllib.parse import urlencode
+
+from octoductai.asking.http import ask
+from octoductai.contract.answers import Model
+from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
+from octoductai.contract.provider import DECISION, READS_PICTURES, TEXT
+from octoductai.texts import text
+
+
+def full_name(listed: dict[str, Any]) -> str:
+    """The name of a model in a list of the app, with its quantization where the list tells that."""
+    name: str = listed["id"]
+    quant = f":{listed['quant']}" if listed.get("quant") else ""
+    return name.removesuffix(quant) + quant
+
+
+def text_models(endpoint: Endpoint) -> list[tuple[str, Model]]:
+    """The text models that are whole on the disk, each with its full name.
+
+    One with several quantizations is listed by its plain name and once more for each of them, so two may
+    share a full name. The app's list also names models it has only a part of, whose load would download the
+    rest; connected models of other services, which have no `loaded`; and models for sound, which have no
+    `capabilities`.
+    """
+    listed = ask(endpoint, "/v1/models")["data"]
+    on_disk = ask(endpoint, "/api/models/local")["models"]
+    in_part = {model["id"] for model in on_disk if model["partial"]}
+    kept = [
+        model
+        for model in listed
+        if "loaded" in model and "capabilities" in model and model["id"] not in in_part
+    ]
+    can = [(TEXT, READS_PICTURES) if model["capabilities"].get("vision") else (TEXT,) for model in kept]
+    return [(full_name(model), Model(model["id"], can)) for model, can in zip(kept, can, strict=True)]
+
+
+def decision_model(endpoint: Endpoint, name: str) -> Model | None:
+    """The decision model of this name, if it is whole on the disk: a request for another would download it.
+
+    One of the app's connections to other services is none of these: it would take the work elsewhere.
+    """
+    settings = ask(endpoint, "/api/settings/systemone")
+    if not settings["enabled"]:
+        raise EngineError(text("engine.decisions_off"))
+    if name not in {model["name"] for model in settings["models"]}:
+        return None
+    plan = ask(endpoint, f"/api/settings/systemone/resolve?{urlencode({'model': name})}")
+    return Model(name, (DECISION,)) if plan["cached"] is True else None
+
+
+def file_of(endpoint: Endpoint, name: str) -> str:
+    """The path of the model's file, the only form of a model that is sure to load without a download."""
+    listed, *_ = (one for one in ask(endpoint, "/v1/models")["data"] if name in {one["id"], full_name(one)})
+    quant = listed.get("quant") or ""
+    asked = urlencode({"repo_id": name.removesuffix(f":{quant}"), "variant": quant})
+    path: str = ask(endpoint, f"/api/models/cached-model-path?{asked}")["path"]
+    if not path.lower().endswith(".gguf"):
+        raise EngineError(text("engine.no_file"))
+    return path
