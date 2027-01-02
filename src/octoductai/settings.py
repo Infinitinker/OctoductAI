@@ -14,7 +14,16 @@ from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 
-from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
+from octoductai.contract.endpoint import (
+    HERE,
+    Endpoint,
+    Program,
+    addresses_name,
+    keys_name,
+    libraries_name,
+    models_name,
+    program_name,
+)
 from octoductai.contract.errors import ToldError
 from octoductai.contract.provider import KINDS
 from octoductai.folders import env_file, others_can_read
@@ -82,6 +91,12 @@ def endpoints_of(provider: str, env: dict[str, str]) -> tuple[Endpoint, ...]:
     )
 
 
+def started_by_the_app(provider: str, env: dict[str, str]) -> tuple[Endpoint, ...]:
+    """The one endpoint of an engine that has a program in place of an address."""
+    name, *others = (env[one(provider)].strip() for one in (program_name, libraries_name, models_name))
+    return (Endpoint(provider, 1, HERE, program=Program(name, *others)),) if name else ()
+
+
 def values(content: str) -> dict[str, str]:
     """The names and values in the text of a settings file."""
     found = dotenv_values(stream=io.StringIO(content), interpolate=False)
@@ -131,5 +146,9 @@ def load_settings(chosen: Path | None = None) -> Settings:
     except FileNotFoundError:
         if chosen:
             raise SettingsError(text("settings.missing", path=chosen)) from None
-    endpoints = tuple(endpoint for name in PROVIDERS for endpoint in endpoints_of(name, env))
+    endpoints = tuple(
+        endpoint
+        for name, provider in PROVIDERS.items()
+        for endpoint in (started_by_the_app if provider.started else endpoints_of)(name, env)
+    )
     return Settings(endpoints, {kind: env[name].strip() for kind, name in DEFAULTS.items()})

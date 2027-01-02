@@ -8,7 +8,7 @@ from collections.abc import Callable, Container
 from octoductai.asking.waiting import ask_each
 from octoductai.contract.answers import Model, State
 from octoductai.contract.caller import Caller
-from octoductai.contract.endpoint import Endpoint, addresses_name
+from octoductai.contract.endpoint import Endpoint, addresses_name, program_name
 from octoductai.contract.errors import EngineError, Part, WrongInputError
 from octoductai.contract.provider import Helper
 from octoductai.providers import PROVIDERS, provider_of
@@ -36,7 +36,8 @@ def one_endpoint(settings: Settings, provider: str, number: int) -> Endpoint:
         raise WrongInputError(text("given.no_provider", provider=provider, providers=", ".join(PROVIDERS)))
     endpoints = settings.of(provider)
     if not endpoints:
-        raise SettingsError(text("settings.no_address", name=addresses_name(provider)))
+        name = program_name if PROVIDERS[provider].started else addresses_name
+        raise SettingsError(text("settings.no_address", name=name(provider)))
     count = len(endpoints)
     if not 1 <= number <= count:
         raise WrongInputError(text("given.no_endpoint", number=number, provider=provider, count=count))

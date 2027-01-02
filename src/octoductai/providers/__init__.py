@@ -2,12 +2,18 @@
 
 from octoductai.contract.endpoint import Endpoint
 from octoductai.contract.provider import Provider
-from octoductai.providers import comfyui, ollama, openrouter, unsloth
+from octoductai.providers import comfyui, llamacpp, ollama, openrouter, unsloth
 
 # In the order they are shown.
 PROVIDERS = {
     provider.name: provider
-    for provider in (ollama.PROVIDER, unsloth.PROVIDER, comfyui.PROVIDER, openrouter.PROVIDER)
+    for provider in (
+        ollama.PROVIDER,
+        unsloth.PROVIDER,
+        llamacpp.PROVIDER,
+        comfyui.PROVIDER,
+        openrouter.PROVIDER,
+    )
 }
 
 

@@ -67,5 +67,5 @@ class StoppedError(Exception):
 def told_by(endpoint: Endpoint, error: EngineError) -> JobError:
     """The error with the name of its engine, which ends the job."""
     return JobError(
-        text("status.line", name=endpoint.provider, address=endpoint.address, told=error), *error.parts
+        text("status.line", name=endpoint.provider, address=endpoint.shown, told=error), *error.parts
     )

@@ -69,7 +69,7 @@ def status_lines(answers: Sequence[tuple[Endpoint, State | EngineError | None]])
         else:
             told = str(state) if isinstance(state, EngineError) else described(state)
         name = provider_name(endpoint, endpoints)
-        lines.append(text("status.line", name=name, address=endpoint.address, told=told))
+        lines.append(text("status.line", name=name, address=endpoint.shown, told=told))
     return "\n".join(lines)
 
 
@@ -80,7 +80,7 @@ def status_json(answers: Sequence[tuple[Endpoint, State | EngineError | None]]) 
             {
                 "provider": endpoint.provider,
                 "endpoint": endpoint.number,
-                "address": endpoint.address,
+                "address": endpoint.shown,
                 "answers": None if state is None else isinstance(state, State),
                 **asdict(state if isinstance(state, State) else State()),
                 "problem": str(state) if isinstance(state, EngineError) else None,
@@ -117,14 +117,19 @@ def model_json(found: Sequence[tuple[Endpoint, Model]]) -> str:
     )
 
 
+def in_one_line(written: str) -> str:
+    """A text where it is only named: a long one is cut off."""
+    plain = "".join(one if one.isprintable() else " " for one in written)
+    return shorten(plain, WIDEST, placeholder=" …")
+
+
 def own_value(setting: Setting) -> str:
     """The model's own value as a command takes it, a long text cut off; nothing when it tells none."""
     if setting.own is None:
         return ""
     if isinstance(setting.own, bool):
         return "yes" if setting.own else "no"
-    plain = "".join(one if one.isprintable() else " " for one in str(setting.own))
-    return shorten(plain, WIDEST, placeholder=" …") or text("setting.empty")
+    return in_one_line(str(setting.own)) or text("setting.empty")
 
 
 def setting_lines(found: Sequence[Setting]) -> str:
@@ -213,3 +218,22 @@ def embeddings_json(where: Place, made: Made) -> str:
     return json.dumps(
         {**ran_on(where), "embeddings": made.numbers, "cost": cost_of(made)}, ensure_ascii=False
     )
+
+
+def ranked(made: Made) -> list[tuple[int, float]]:
+    """The place of each text in what was given, from 1, and its score: the best first."""
+    return sorted(enumerate((score for [score] in made.numbers), start=1), key=lambda one: -one[1])
+
+
+def ranking_lines(texts: Sequence[str], made: Made) -> str:
+    """A line for each text: its score, its place in what was given, and how it begins."""
+    lines = [(f"{score:.4f}", str(place), in_one_line(texts[place - 1])) for place, score in ranked(made)]
+    score_width, place_width = (max(len(line[at]) for line in lines) for at in (0, 1))
+    return "\n".join(
+        f"{score:>{score_width}}  {place:>{place_width}}  {said}" for score, place, said in lines
+    )
+
+
+def ranking_json(where: Place, texts: Sequence[str], made: Made) -> str:
+    found = [{"place": place, "score": score, "text": texts[place - 1]} for place, score in ranked(made)]
+    return in_json({**ran_on(where), "ranking": found, "cost": cost_of(made)})

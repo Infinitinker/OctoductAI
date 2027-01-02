@@ -95,7 +95,7 @@ class Made:
     cost: Decimal | None = None
     """In dollars, if that was told."""
     numbers: Sequence[Sequence[float]] = ()
-    """The embedding of each text that the model was given, in the same order."""
+    """For each text that the model was given, in the same order: its embedding, or its one score."""
 
 
 @dataclass(frozen=True)

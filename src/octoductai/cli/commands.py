@@ -25,7 +25,7 @@ from octoductai.cli.inputs import (
 from octoductai.cli.printing import show
 from octoductai.contract.caller import Caller
 from octoductai.contract.errors import EngineError, JobError, StoppedError, WrongInputError
-from octoductai.contract.provider import DECISION, EMBEDDING, FILES, TEXT, TRANSCRIPT, Helper
+from octoductai.contract.provider import DECISION, EMBEDDING, FILES, RANKING, TEXT, TRANSCRIPT, Helper
 from octoductai.logs import log
 from octoductai.settings import Settings, load_settings, make_env
 from octoductai.texts import text
@@ -99,7 +99,7 @@ def show_models(settings: Settings, args: argparse.Namespace) -> int:
     for endpoint, answer in told:
         if isinstance(answer, EngineError):
             name = reports.provider_name(endpoint, asked)
-            log.warning(text("status.line", name=name, address=endpoint.address, told=answer))
+            log.warning(text("status.line", name=name, address=endpoint.shown, told=answer))
         else:
             answered = True
             found += [(endpoint, model) for model in answer]
@@ -192,6 +192,15 @@ def show_embeddings(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def show_ranking(settings: Settings, args: argparse.Namespace) -> int:
+    where = jobs.place(settings, args.model, args.endpoint, RANKING)
+    prompt = work_prompt_of(args)
+    made = jobs.make(where, prompt, limit_of(args), Caller(log.info))
+    texts = prompt.more
+    show(reports.ranking_json(where, texts, made) if args.json else reports.ranking_lines(texts, made))
+    return 0
+
+
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "setup":
         return set_the_app_up(args.env, args.install)
@@ -202,6 +211,7 @@ def run_command(args: argparse.Namespace) -> int:
         "decision": show_decisions,
         "transcript": show_transcript,
         "embedding": show_embeddings,
+        "ranking": show_ranking,
         **dict.fromkeys(FILES, show_files),
     }
     return commands[args.command](load_settings(args.env), args)

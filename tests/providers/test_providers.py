@@ -5,5 +5,5 @@ from octoductai.providers import PROVIDERS
 
 
 def test_the_providers_in_the_order_they_are_shown() -> None:
-    assert list(PROVIDERS) == ["ollama", "unsloth", "comfyui", "openrouter"]
-    assert list(with_models()) == ["ollama", "unsloth", "comfyui", "openrouter"]
+    assert list(PROVIDERS) == ["ollama", "unsloth", "llamacpp", "comfyui", "openrouter"]
+    assert list(with_models()) == ["ollama", "unsloth", "llamacpp", "comfyui", "openrouter"]

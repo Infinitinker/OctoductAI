@@ -49,10 +49,10 @@ How the folders are organized:
 Its module in `providers/` ends with one `Provider`, which names it and says what it can do and how: its status and its models, the functions that do its jobs, how it holds the graphics cards, how it compares two names of a model, and the helper it needs. What it leaves out, it does not have. Beside the module it needs:
 
 - its place in the list in `providers/__init__.py`, which is also the order in which it is shown;
-- its two settings in `.env.example`;
+- its two settings in `.env.example`, or three for an engine that the app starts itself (`started`);
 - a line in the tables below and in [terms.md](terms.md), and in both READMEs.
 
-Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript or embeddings. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any, a default model in `.env.example` and a command in `cli/arguments.py`.
+Three functions do the jobs of every kind: `answer` writes a text, `decide` makes decisions, and `make` makes a result of any other kind: files, a transcript, embeddings or a ranking. `make` gets a `WorkPrompt`, with the kind, the texts, the files to work from and the settings, and gives a `Work`: how the job is ordered, looked at and stopped. What it made is a `Made`, which has room for files, for texts and for numbers. A provider that learns another kind lists it in what its models `can` do, and its `make` sees the kind. A new kind itself is a line in `contract/provider.py`, in `FILES` with the form of its files if it makes any, a default model in `.env.example` and a command in `cli/arguments.py`.
 
 Nothing else changes: the core asks the contract, and never compares the name of a provider. `tests/providers/test_a_new_provider.py` shows it with one that is made up, and that makes a kind of its own.
 
@@ -64,7 +64,7 @@ Nothing else changes: the core asks the contract, and never compares the name of
 - An engine that does not answer is a line in the result of `status`, which ends with 0. `models` says it on standard error, and ends with 1 only when no engine answered.
 - A job that was not done ends with 1, and so does a text whose answer its limit of tokens cut off: the part that came is printed.
 - On Linux, SIGTERM and SIGHUP are made an exit, so the app stops its job in the engine and cleans up as after Ctrl+C, then ends with 128 and the number of the signal. One that it was started to ignore stays ignored, and so does a second one, as from a terminal that closes, which would break the cleaning up off.
-- The app starts no other program but the helpers, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
+- The app starts no other program but the helpers and `llama-server`, and those without a window. `setup` installs a helper only after a yes in the terminal or with `--install <name>`. Without a terminal it never waits for an answer: it says what was left out.
 - A command that makes files prints the path of each on a line of its own, and then the text that came beside them, if the model gives any. It never writes over a file: one that is there before the job is an error, and when one comes meanwhile, the new one takes the next free name. Before the job, a trial file in the folder shows that there is room for it. One that could not be written whole is taken away, and the seed is told all the same, so that it can be made again.
 
 ## Folders
@@ -81,7 +81,7 @@ The folder of the instance holds `.env`, and on Windows the helpers, each in a f
 
 ## Settings
 
-Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
+Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. An engine that the app starts itself has `<PROVIDER>_PROGRAM`, `<PROVIDER>_LIBRARIES` and `<PROVIDER>_MODELS` instead: the program, a folder with libraries that it does not find by itself, and the folder of its models. Its `Endpoint` holds them as a `Program`, and gets its address and a key only for the job. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
 `DEFAULT_<KIND>_MODEL`, such as `DEFAULT_TEXT_MODEL`, names the model of a command that names none. Each kind has one, by the lists in `contract/provider.py`. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
 
@@ -102,7 +102,7 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
 3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
-4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech, a transcript or embeddings. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
+4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech, a transcript, embeddings or a ranking. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
 5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
 A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
@@ -153,6 +153,17 @@ What is left behind: nothing in ComfyUI’s input and output folders. A file to 
 - **Unsloth Desktop** has one model for this in its settings, which the request loads, or fetches when it is missing. So it is listed, and found for a job, only when the app says that it is on the disk. It cuts a long text and does not tell. A loaded GGUF model for embeddings would answer in its place, so the name in the answer is compared.
 - **OpenRouter** has these models in a list of their own. A job is held to the price of that list, as one for a text is.
 
+### A ranking in llama.cpp
+
+`providers/llamacpp` starts `llama-server` for a job and ends it after it. `gguf` reads what a model’s file says of itself, `rankers` finds the models for ranking, and `serving` is the job.
+
+- **What is a model for ranking:** a GGUF file that has the tensor `cls.output.weight` and says `pooling_type` 4, or says nothing of that and has one class. A conversion without the tensor scores everything near zero. A file that ends before its last tensor begins is not whole. Files are found by their names’ end in the folder and all below it, and nothing is asked of a network.
+- **Before the cards are made ready** the program tells which cards it finds (`--list-devices`). One that finds none would run on the processor and not say so, so the job is refused.
+- **The program** listens on 127.0.0.1, on a port that was free a moment before, and takes only a request with the key that the job made for it. It gets the key in its surroundings, where other users cannot read it, and the texts in the request. It is given the path of the model and `--offline`, so it can fetch nothing.
+- **The cards:** all of the model has to fit on them. The length that it reads at once is the longest question and text in bytes, with room for what the model puts around them, up to 8,192 tokens: with Qwen3-Reranker 4B the full length takes twice the memory of a short one.
+- **Its end:** the program ends with the job, whatever ended that. Ctrl+C ends it at once. An app that is killed, or whose terminal closes, takes it along on Windows, where both are in one job object; on Linux a terminal that closes sends a signal, and only `kill -9` leaves it behind.
+- **Nothing is held between two jobs,** so `gpu` has nothing to look at or unload here. Other engines may run a `llama-server` of their own, which this one never touches.
+
 ### Helpers
 
 A helper is a separate program that a provider needs, today only comfy-cli. It is no dependency of the package: its own packages would hold those of the app to their versions, and its license is GPL-3.0 alone. `environments` puts it into a Python environment of its own, from a list that ships in the package (`providers/comfyui/comfy-cli.txt`), with the version and the checksum of everything, and only from built packages, so that no code of theirs runs during the install.
@@ -199,6 +210,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 | `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
+| `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. |
 | `comfyui` | `/system_stats`, `/queue` | `/templates/index.json` and each template of a kind that has a command, `/userdata` for the workflows that the user saved, `/object_info` for the nodes, `/models` and its folders for the files. Needs comfy-cli, without which none of them could run. |
 | `openrouter` | `/v1/key`, which also shows that the key is good | `/v1/models`: those that answer with text. `/v1/embeddings/models` |
 

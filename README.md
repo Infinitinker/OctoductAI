@@ -24,7 +24,7 @@ It is at its beginning: a way in for AI agents comes next.
 ## What it does
 
 - **Shows every engine at once.** `status` tells which engines answer, their versions, and what each has loaded or in its queue.
-- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, or make embeddings. A model that would have to be downloaded first is not listed.
+- **Lists the models that can run now.** `models` names each one and what it can do: write text, read pictures, make decisions, make images, sounds, videos or 3D objects, read a text aloud, write down what is said, make embeddings, or rank texts. A model that would have to be downloaded first is not listed.
 - **Writes text.** `text` has a text model answer your prompt, with pictures if the model reads them, and shows the answer as it arrives.
 - **Makes decisions.** `decision` has a decision model answer a question about a text: yes or no, one of your options, or a score, each with its probability.
 - **Makes images.** `image` has ComfyUI make a picture from your words, or change one you give it. A new image model in ComfyUI works here at once.
@@ -35,6 +35,7 @@ It is at its beginning: a way in for AI agents comes next.
 - **Runs one heavy job at a time.** A job waits until the one before it ends, then unloads the models that other engines keep on the graphics cards. An engine that is at work is left alone.
 - **Writes down what is said.** `transcript` turns a recording into text, with a model of Unsloth Desktop.
 - **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
+- **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model that you have on the disk.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
 - **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
@@ -44,6 +45,7 @@ It is at its beginning: a way in for AI agents comes next.
 |---|---|---|
 | [Ollama](https://ollama.com), on your computer and in its cloud | `ollama` | `text`, `decision`, `embedding` |
 | [Unsloth Desktop](https://unsloth.ai), on your computer | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp), on your computer | `llamacpp` | `ranking` |
 | [ComfyUI](https://www.comfy.org), on your computer | `comfyui` | `image`, `audio`, `video`, `3d` |
 | [OpenRouter](https://openrouter.ai), in the cloud | `openrouter` | `text`, `embedding` |
 
@@ -86,6 +88,7 @@ You need git, and Windows (x64) or Linux (x86_64).
 | `octoductai 3d --input FILE` | Makes a 3D object from the picture, or from a prompt with a model that takes one. |
 | `octoductai transcript FILE` | Writes down what is said in a recording. |
 | `octoductai embedding TEXT` | Turns the text, or each of several, into the numbers that stand for its meaning. |
+| `octoductai ranking QUESTION TEXT` | Puts the texts in the order of how well they fit the question. |
 
 `status` and `models` take these options:
 
@@ -248,6 +251,24 @@ The command prints a line for each text, in the order you gave them, with its nu
 
 Ollama refuses a text that is too long for the model. Unsloth Desktop, which has one model for this, leaves out the end of a long text and does not say so: of an English one what comes after about 450 words, and of a Polish one after about 150.
 
+### Ranking
+
+```text
+octoductai ranking "How do I descale a kettle?" "Kettles come in red." "Boil it with vinegar." --model llamacpp:Qwen3-Reranker-4B.Q8_0
+```
+
+The model reads the question with each text and gives the text a score. Unlike an embedding it weighs the two together, so it tells a text that answers the question from one that only has the same words.
+
+The command prints a line for each text, the best first: its score, its place in what you gave, and how it begins. With `--json` the whole texts are there too, in `ranking`, and the scores are not rounded. What a score means depends on the model: with Qwen3-Reranker it goes from 0 to 1. Compare only scores of the same model and the same question. `-` in place of the question or of a text reads it from standard input.
+
+To set it up:
+
+1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp), so that `llama-server` starts in a terminal. Any other `llama-server` will do if you write its path into the settings, as `LLAMACPP_PROGRAM`. OctoductAI starts it for the job, for this computer alone, and ends it afterwards, so nothing stays in memory and each job loads the model anew.
+2. Get a model for ranking as a GGUF file, such as [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp). It is found in the usual folder of Hugging Face, or in the one that you name in `LLAMACPP_MODELS`. Its name here is that of its file. Some conversions lack the part that gives the score, and those are not listed.
+3. If OctoductAI says that `llama-server` finds no graphics card, it lacks the libraries of the cards: name their folder in `LLAMACPP_LIBRARIES`. The `llama-server` that comes with Unsloth Desktop needs that, and the folder is `torch\lib` among the files of the app.
+
+The question and one text can have about 8,000 tokens together, which is some 5,000 English words or 2,500 Polish ones, or fewer with a model that reads less. A longer text is refused, never cut.
+
 ### Settings of a model
 
 A model has more that can be set for a job, such as how many steps an image takes. `models` with the name of a model lists it, with what each takes and what it is now:
@@ -276,10 +297,10 @@ Separate them with a semicolon. A key belongs to the address at the same place, 
 OLLAMA_BASE_URLS=http://127.0.0.1:11434;https://ollama.com
 OLLAMA_API_KEYS=;your key
 ```
-Leave the addresses of a service empty if you do not use it.
+Leave the addresses of a service empty if you do not use it, and for llama.cpp `LLAMACPP_PROGRAM`.
 
 **An engine “does not answer”.**
-It is not running, or its address in the settings is not the right one. That is not an error: the other engines are shown all the same.
+It is not running, or its address in the settings is not the right one. llama.cpp is “not found” instead while there is no `llama-server`. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
 The list has only models for which there is a command here, so none that only takes a sound apart, for example. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.

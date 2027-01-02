@@ -28,6 +28,9 @@
     "recording": "the file of the recording: FLAC, WAV, MP3, M4A or Ogg; `-` reads it from standard input",
     "embedding_command": "Have an embedding model turn each text into the numbers that stand for its meaning.",
     "embedding_texts": "a text, one or several, each in quotes; `-` reads one from standard input",
+    "ranking_command": "Have a ranking model put texts in the order of how well they fit a question.",
+    "ranking_question": "the question, or what the texts should be about; `-` reads it from standard input",
+    "ranking_texts": "a text to rank; give as many as there are, and `-` reads one from standard input",
     "3d_command": "Have a 3D model make a 3D object from a picture, or from a prompt.",
     "3d_prompt": "what to make, for a model that takes words; `-` reads it from standard input",
     "3d_input": "the picture of the object, for a model that works from a picture: PNG, JPEG or WebP; repeat it for a model that takes more; `-` reads it from standard input",
@@ -124,7 +127,7 @@
     "bad_address": "`{name}` has an address that cannot be used: each begins with `http://` or `https://` and has no user name, no `?`, no `#` and no `/v1` at the end. Separate several with `;`",
     "bad_key": "`{name}` has a key with a space or another character that no key has: copy the key again. Separate several with `;`",
     "more_keys": "`{name}` has more keys than `{addresses}` has addresses: a key belongs to the address at the same place",
-    "no_address": "there is no address to ask: set `{name}` in the settings file",
+    "no_address": "the settings do not say where to ask: set `{name}` in the settings file",
     "no_addresses": "the settings name no address to ask: run `octoductai setup` to see where they are, and fill one in",
     "folder": "the settings file `{path}` is a folder: name a file",
     "open_to_others": "other users can open the settings file `{path}`, which holds keys: run `chmod 600` on it",
@@ -183,6 +186,14 @@
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model",
     "nothing_said": "nothing that is said was found in the recording"
+  },
+  "llamacpp": {
+    "missing": "needs `llama-server`, the program of llama.cpp, which was not found. Install llama.cpp, or name the program in `{setting}`",
+    "broken": "has a `llama-server` that does not start. Check the program in `{setting}`",
+    "no_folder": "has no folder `{path}`. Correct `{setting}`",
+    "no_card": "has a `llama-server` that finds no graphics card, so the job would run slowly on the processor, and was not started. Name the folder with the libraries of the cards in `{libraries}`, or another program in `{program}`",
+    "gone": "no longer has the model `{model}` whole on the disk. Name another one",
+    "not_loaded": "could not load the model `{model}`. It may be too large for the graphics cards, or newer than this `llama-server`"
   },
   "comfyui": {
     "elsewhere": "is not on this computer, where its jobs run. Name the ComfyUI of this computer first in `COMFYUI_BASE_URLS`",

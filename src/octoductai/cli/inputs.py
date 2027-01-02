@@ -95,6 +95,7 @@ def work_prompt_of(args: argparse.Namespace) -> WorkPrompt:
     chosen: list[tuple[str, str]] = getattr(args, "set", [])
     prompt: str | list[str] | None = getattr(args, "prompt", None)
     prompts = prompt if isinstance(prompt, list) else [] if prompt is None else [prompt]
+    prompts = [*prompts, *getattr(args, "texts", [])]
     once(*prompts, *given, *(value for _, value in chosen))
     # A file ends with a line break, which would make another result from the same words and seed.
     said, *more = [text_of(one).rstrip("\r\n") for one in prompts] or [""]

@@ -24,7 +24,7 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 ## Co robi
 
 - **Pokazuje wszystkie silniki naraz.** `status` mówi, które silniki odpowiadają, w jakiej są wersji i co każdy ma wczytane lub w kolejce.
-- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D, czytać tekst na głos, spisywać, co ktoś mówi, albo tworzyć embeddingi. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
+- **Wymienia modele, które można uruchomić od razu.** `models` podaje nazwę każdego i to, co potrafi: pisać tekst, czytać obrazy, podejmować decyzje, tworzyć obrazy, dźwięki, filmy lub obiekty 3D, czytać tekst na głos, spisywać, co ktoś mówi, tworzyć embeddingi albo układać teksty w ranking. Modelu, który trzeba by najpierw pobrać, nie ma na liście.
 - **Pisze tekst.** `text` daje modelowi tekstowemu Twój prompt, czyli to, o co go prosisz, razem z obrazami, jeśli model je czyta, i pokazuje odpowiedź na bieżąco.
 - **Podejmuje decyzje.** `decision` daje modelowi decyzyjnemu pytanie o tekst: tak lub nie, jedna z Twoich opcji albo ocena, każda ze swoim prawdopodobieństwem.
 - **Tworzy obrazy.** `image` zleca ComfyUI obraz według Twojego opisu albo zmianę obrazu, który podasz. Nowy model obrazów w ComfyUI działa tu od razu.
@@ -35,6 +35,7 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 - **Uruchamia jedno ciężkie zadanie naraz.** Zadanie czeka, aż skończy się poprzednie, a potem zwalnia pamięć kart graficznych z modeli, które trzymają w niej inne silniki. Silnika, który pracuje, nie rusza.
 - **Spisuje, co ktoś mówi.** `transcript` zamienia nagranie w tekst, modelem z Unsloth Desktop.
 - **Porównuje znaczenia.** `embedding` zleca modelowi zamianę tekstów na liczby, które są sobie bliskie, gdy teksty znaczą coś podobnego: to podstawa wyszukiwania według znaczenia.
+- **Układa ranking tekstów.** `ranking` ustawia teksty w kolejności od najlepiej pasującego do pytania, każdy z oceną, modelem, który masz na dysku.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
 - **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
@@ -44,6 +45,7 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 |---|---|---|
 | [Ollama](https://ollama.com), na Twoim komputerze i w swojej chmurze | `ollama` | `text`, `decision`, `embedding` |
 | [Unsloth Desktop](https://unsloth.ai), na Twoim komputerze | `unsloth` | `text`, `decision`, `speech`, `transcript`, `embedding` |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp), na Twoim komputerze | `llamacpp` | `ranking` |
 | [ComfyUI](https://www.comfy.org), na Twoim komputerze | `comfyui` | `image`, `audio`, `video`, `3d` |
 | [OpenRouter](https://openrouter.ai), w chmurze | `openrouter` | `text`, `embedding` |
 
@@ -86,6 +88,7 @@ Potrzebujesz programu git i 64-bitowego systemu Windows (x64) lub Linux (x86_64)
 | `octoductai 3d --input PLIK` | Tworzy obiekt 3D na podstawie obrazu albo według promptu, jeśli model go przyjmuje. |
 | `octoductai transcript PLIK` | Spisuje, co ktoś mówi w nagraniu. |
 | `octoductai embedding TEKST` | Zamienia tekst, lub każdy z kilku, na liczby, które oddają jego znaczenie. |
+| `octoductai ranking PYTANIE TEKST` | Ustawia teksty w kolejności od najlepiej pasującego do pytania. |
 
 `status` i `models` przyjmują te opcje:
 
@@ -248,6 +251,24 @@ Polecenie wypisuje wiersz na każdy tekst, w podanej kolejności, z liczbami odd
 
 Ollama odrzuca tekst zbyt długi dla modelu. Unsloth Desktop, który ma do tego jeden model, pomija koniec długiego tekstu i nie mówi o tym: w polskim to, co jest dalej niż mniej więcej pierwsze 150 słów, a w angielskim 450.
 
+### Ranking
+
+```text
+octoductai ranking "Jak odkamienić czajnik?" "Czajniki bywają czerwone." "Zagotuj w nim wodę z octem." --model llamacpp:Qwen3-Reranker-4B.Q8_0
+```
+
+Model czyta pytanie razem z każdym tekstem i daje tekstowi ocenę. Inaczej niż embedding waży jedno i drugie naraz, więc odróżnia tekst, który odpowiada na pytanie, od takiego, który tylko ma te same słowa.
+
+Polecenie wypisuje wiersz na każdy tekst, od najlepszego: jego ocenę, jego miejsce wśród podanych i początek. Z `--json` są tam też całe teksty, w `ranking`, a oceny nie są zaokrąglone. Co znaczy ocena, zależy od modelu: w Qwen3-Reranker jest od 0 do 1. Porównuj tylko oceny z tego samego modelu i dla tego samego pytania. `-` w miejscu pytania lub tekstu czyta je ze standardowego wejścia.
+
+Jak to przygotować:
+
+1. Zainstaluj [llama.cpp](https://github.com/ggml-org/llama.cpp), tak aby `llama-server` uruchamiał się w terminalu. Każdy inny `llama-server` też się nada, jeśli wpiszesz jego ścieżkę w ustawieniach jako `LLAMACPP_PROGRAM`. OctoductAI uruchamia go na czas zadania, tylko dla tego komputera, a potem kończy, więc nic nie zostaje w pamięci, a każde zadanie wczytuje model od nowa.
+2. Pobierz model do rankingu w pliku GGUF, na przykład [Qwen3-Reranker 4B](https://huggingface.co/Voodisss/Qwen3-Reranker-4B-GGUF-llama_cpp). Program znajdzie go w zwykłym folderze Hugging Face albo w tym, który podasz w `LLAMACPP_MODELS`. Nazywa się tu tak jak jego plik. Niektórym przeróbkom brakuje części, która daje ocenę, i tych nie ma na liście.
+3. Jeśli OctoductAI mówi, że `llama-server` nie znajduje karty graficznej, brakuje mu bibliotek kart: podaj ich folder w `LLAMACPP_LIBRARIES`. Potrzebuje tego `llama-server`, który przychodzi z Unsloth Desktop, a ten folder to `torch\lib` wśród plików tej aplikacji.
+
+Pytanie i jeden tekst mogą mieć razem około 8000 tokenów, czyli jakieś 5000 słów angielskich lub 2500 polskich, albo mniej, gdy model czyta mniej. Dłuższy tekst jest odrzucany, nigdy ucinany.
+
 ### Ustawienia modelu
 
 W modelu można na jedno zadanie zmienić więcej, na przykład liczbę kroków, w których powstaje obraz. `models` z nazwą modelu pokazuje, co da się ustawić, jakie wartości są przyjmowane i jaka jest teraz:
@@ -278,10 +299,10 @@ Rozdziel je średnikiem. Klucz należy do adresu na tym samym miejscu, więc tut
 OLLAMA_BASE_URLS=http://127.0.0.1:11434;https://ollama.com
 OLLAMA_API_KEYS=;twój klucz
 ```
-Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste.
+Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste, a dla llama.cpp `LLAMACPP_PROGRAM`.
 
 **Silnik „does not answer” (nie odpowiada).**
-Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. To nie błąd: pozostałe silniki i tak są pokazane.
+Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. O llama.cpp program mówi „not found” (nie znaleziono), dopóki nie ma `llama-server`. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
 Na liście są tylko modele, dla których jest tu polecenie, więc nie ma na przykład takich, które tylko rozdzielają dźwięk na części. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.

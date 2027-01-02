@@ -100,7 +100,7 @@ class WorkPrompt:
     settings: Mapping[str, str] = field(default_factory=dict)
     """The values of the model's settings, as the user writes them: `model_settings` reads them."""
     more: Sequence[str] = ()
-    """Further texts, for a kind that gives a result for each."""
+    """Further texts, for a kind that gives a result for each. For a ranking, all but the question."""
 
     def __post_init__(self) -> None:
         """Hold it to what a model can read."""

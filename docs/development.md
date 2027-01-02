@@ -75,7 +75,9 @@ A placeholder is a name, never a position, since another language may need anoth
 
 ## Tests
 
-No test asks a real engine. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a text, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
+No test asks a real engine or starts one. `tests/stand_in_engine.py` is a small HTTP server on this computer that answers as each engine does, says what it was asked and sent, streams a text, loads and unloads, and can also break in the ways an engine can. For an address elsewhere it plays the system’s proxy, so the request for `cloud.example` comes to it too. `tests/stand_in_comfyui.py` adds the gallery and the queue of ComfyUI, and a stand-in for comfy-cli, which is never downloaded for a test.
+
+`tests/stand_in_llama.py` is a program in place of `llama-server`, and writes the file of a model for it.
 
 `tests/conftest.py` gives each test a settings file of its own, which names no address until the test sets one. The app is then OctoductAI E2E, whose folder is a temporary one, with a lock of its own, so tests can run at the same time and never wait for a real job. `tests/guard/` lets a test, and the programs that it starts, ask only the ports of its stand-ins: any other address fails the test. It also gives them a memory with room for every job, so a large model that runs beside them changes nothing.
 

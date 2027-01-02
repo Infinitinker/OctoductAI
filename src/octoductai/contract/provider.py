@@ -29,10 +29,12 @@ TRANSCRIPT = "transcript"
 """What is said in a recording."""
 EMBEDDING = "embedding"
 """The numbers that stand for the meaning of a text."""
+RANKING = "ranking"
+"""Texts by how well each fits a question."""
 # The kinds that are files, and the form that every provider gives each in. A video may also be what one is
 # made from, so its name is in `prompts`.
 FILES = {IMAGE: ".png", AUDIO: ".flac", SPEECH: ".wav", VIDEO: ".mp4", SHAPE: ".glb"}
-KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT, EMBEDDING)
+KINDS = (TEXT, DECISION, *FILES, TRANSCRIPT, EMBEDDING, RANKING)
 # What a model that answers with text can do besides.
 READS_PICTURES = "reads-pictures"
 # What a model works from besides the prompt, or in its place: a file of this kind.
@@ -134,8 +136,10 @@ class Provider:
     limits: Callable[[Price], Options] = lambda _: {}
     """What keeps an answer to the price that the user was told."""
     cards: OnCards | None = None
-    """None when its work is done on no card of this computer."""
+    """None when it holds no card of this computer between two jobs."""
     check_loaded: Callable[[Endpoint, str, str], None] | None = None
     """Refuses a job whose model is not the loaded one, for an engine that would answer with another."""
     same_model: Callable[[str, str], bool] = same_model
     helper: Helper | None = None
+    started: bool = False
+    """Whether the app starts the engine itself, so that the settings name its program and no address."""

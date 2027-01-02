@@ -25,7 +25,7 @@ def problem(provider: str, engine: Engine) -> str:
     return str(said)
 
 
-@pytest.mark.parametrize("provider", list(PROVIDERS))
+@pytest.mark.parametrize("provider", [name for name, one in PROVIDERS.items() if not one.started])
 def test_no_error_shows_the_key_an_engine_quotes(ollama: Engine, provider: str) -> None:
     quoted = LOCAL_KEY.encode()
     first_asked = ("/api/version", "/api/health", "/system_stats", "/v1/key")

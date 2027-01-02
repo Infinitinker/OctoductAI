@@ -43,10 +43,10 @@ The concepts of this project alone. A shared term means something else here only
 
 | Term | Meaning | Not |
 |---|---|---|
-| provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
-| endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
+| provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `llamacpp`, `comfyui`, `openrouter`. | backend, vendor |
+| endpoint | One address of a provider, with its key, or the program of an engine that the app starts itself. Its number is its place in the settings, from 1. | server, host, instance |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
-| kind | What a job gives: a text, a decision, an image, audio, speech, a video, a 3D object, a transcript or an embedding. Each has a command of its name: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`. | service, task, capability |
+| kind | What a job gives: a text, a decision, an image, audio, speech, a video, a 3D object, a transcript, an embedding or a ranking. Each has a command of its name: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`, `ranking`. | service, task, capability |
 | service | What a company or an app offers as a whole, as in “AI service”. Only in the texts for users; otherwise it is a provider. | |
 | job | One piece of work that a model does, which gives a result of one kind. | task, request, run |
 | caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
@@ -57,7 +57,7 @@ The concepts of this project alone. A shared term means something else here only
 | graph | A template in the form that ComfyUI runs: its nodes, each with its inputs. | API format, prompt (as ComfyUI calls it) |
 | node | One step of a graph. | |
 | helper | A separate program that a provider needs and `setup` installs, such as comfy-cli. | plugin, dependency, tool |
-| prompt | What the user asks a model for, in words. In Polish “prompt” too, since “polecenie” is a command. | query, instruction |
+| prompt | What the user asks a model for, in words. In a ranking it is the question. In Polish “prompt” too, since “polecenie” is a command. | query, instruction |
 | picture, image | An image is what a model makes; a picture is what it is given. In running text, “picture” may stand for either. | photo, graphic |
 | audio, sound | Audio is the kind: music, a song or any other sound, in one file. In running text it is “a sound”. | track, clip |
 | recording | A sound in which someone speaks: what a transcript is made from. | |
@@ -67,6 +67,8 @@ The concepts of this project alone. A shared term means something else here only
 | 3D object | A shape with its textures, in one file, a GLB. In the code `SHAPE`, since no name there begins with a number. | 3D model (a model is what makes it), mesh, asset |
 | transcript | What is said in a recording, as text. | transcription, subtitles, captions |
 | embedding | The numbers that stand for the meaning of a text. | vector, representation |
+| ranking | Texts in the order of how well they fit a question, each with its score. | reranking, search, sorting |
+| score | In a ranking, the number that says how well a text fits the question; what it means depends on the model. In a decision, one of the kinds of question. | relevance, similarity |
 | file to work from | A picture, a video or a sound that a model is given beside the prompt or in its place. | input, source, reference |
 | lyrics | The words of a song: a setting of its model, apart from the prompt, which is the style. | text |
 | setting of a model | What a model lets the user set for one job, such as `size` or `seed`, listed by its provider. “Settings” alone are the app’s own, in `.env`. | parameter, option (which is the command line’s) |

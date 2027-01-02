@@ -11,7 +11,7 @@ from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
 
-from octoductai.contract.endpoint import Endpoint, addresses_name, keys_name
+from octoductai.contract.endpoint import Endpoint, keys_name
 from octoductai.contract.errors import EngineError, NotRunningError
 from octoductai.texts import text
 
@@ -33,20 +33,20 @@ def http_problem(endpoint: Endpoint, code: int) -> str:
         # Something else began after the last look.
         return text("engine.working")
     if code == HTTPStatus.BAD_REQUEST:
-        return text("engine.bad_request", addresses=addresses_name(endpoint.provider))
+        return text("engine.bad_request", addresses=endpoint.setting)
     if code not in UNAUTHORIZED:
-        return text("engine.http_error", code=code, addresses=addresses_name(endpoint.provider))
+        return text("engine.http_error", code=code, addresses=endpoint.setting)
     if endpoint.key:
         return text("engine.key_refused", keys=keys_name(endpoint.provider))
     return text("engine.key_needed", keys=keys_name(endpoint.provider))
 
 
 def not_running(endpoint: Endpoint) -> NotRunningError:
-    return NotRunningError(text("engine.not_running", addresses=addresses_name(endpoint.provider)))
+    return NotRunningError(text("engine.not_running", addresses=endpoint.setting))
 
 
 def unknown_answer(endpoint: Endpoint) -> EngineError:
-    return EngineError(text("engine.unknown_answer", addresses=addresses_name(endpoint.provider)))
+    return EngineError(text("engine.unknown_answer", addresses=endpoint.setting))
 
 
 def fetch(

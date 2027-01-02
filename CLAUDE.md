@@ -1,6 +1,6 @@
 # OctoductAI
 
-A Python command-line tool that runs a job on any AI service the user has. A command names what the user gets: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`. AI agents reach the same jobs through `mcp`, and other programs through the local API of `api`.
+A Python command-line tool that runs a job on any AI service the user has. A command names what the user gets: `text`, `decision`, `image`, `audio`, `speech`, `video`, `3d`, `transcript`, `embedding`, `ranking`. AI agents reach the same jobs through `mcp`, and other programs through the local API of `api`.
 
 The developer docs are `docs/architecture.md` (modules, folders, providers), `docs/development.md` (setup, checks, pins), `docs/terms.md` and `docs/interface-texts.md`. Keep them current when the code changes.
 

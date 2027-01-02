@@ -180,6 +180,13 @@ def add_embedding(command: argparse.ArgumentParser) -> None:
     add_job(command)
 
 
+def add_ranking(command: argparse.ArgumentParser) -> None:
+    command.add_argument("prompt", metavar="question", help=text("help.ranking_question"))
+    command.add_argument("texts", nargs="+", metavar="text", help=text("help.ranking_texts"))
+    add_cost(command)
+    add_job(command)
+
+
 def add_decision(command: argparse.ArgumentParser) -> None:
     command.add_argument("about", help=text("help.about"))
     question = command.add_mutually_exclusive_group(required=True)
@@ -223,6 +230,7 @@ def parser() -> Parser:
         ("3d", text("help.3d_command"), add_shape),
         ("transcript", text("help.transcript_command"), add_transcript),
         ("embedding", text("help.embedding_command"), add_embedding),
+        ("ranking", text("help.ranking_command"), add_ranking),
     ):
         add(commands.add_parser(name, help=about, description=about))
     return main

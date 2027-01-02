@@ -1,18 +1,47 @@
-"""Where a provider answers: one address with its key, and the names of the settings that hold them."""
+"""Where a provider answers: an address with its key, or a program to start, and the settings for them."""
 
 from dataclasses import dataclass, field
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
+# This computer, without the port, which an engine that the app starts gets for each job.
+HERE = "http://127.0.0.1"
+
+
+@dataclass(frozen=True)
+class Program:
+    """An engine that the app starts itself for each job."""
+
+    name: str
+    """What the system finds it by, or its whole path."""
+    libraries: str = ""
+    """A folder with libraries that it does not find by itself, such as those of the graphics cards."""
+    models: str = ""
+    """The folder of its models; the provider knows the usual one."""
+
 
 @dataclass(frozen=True)
 class Endpoint:
-    """One address of a provider, with its key; `number` is its place in the settings, from 1."""
+    """One address of a provider, with its key; `number` is its place in the settings, from 1.
+
+    An engine that the app starts itself has a program in place of both.
+    """
 
     provider: str
     number: int
     address: str
     key: str = field(default="", repr=False)
+    program: Program | None = None
+
+    @property
+    def shown(self) -> str:
+        """Where it is, for the user."""
+        return self.program.name if self.program else self.address
+
+    @property
+    def setting(self) -> str:
+        """The name of the setting that says where it is."""
+        return program_name(self.provider) if self.program else addresses_name(self.provider)
 
     @property
     def host(self) -> str:
@@ -33,3 +62,15 @@ def addresses_name(provider: str) -> str:
 
 def keys_name(provider: str) -> str:
     return f"{provider.upper()}_API_KEYS"
+
+
+def program_name(provider: str) -> str:
+    return f"{provider.upper()}_PROGRAM"
+
+
+def libraries_name(provider: str) -> str:
+    return f"{provider.upper()}_LIBRARIES"
+
+
+def models_name(provider: str) -> str:
+    return f"{provider.upper()}_MODELS"
