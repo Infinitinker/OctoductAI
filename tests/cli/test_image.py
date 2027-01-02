@@ -288,7 +288,7 @@ def test_an_image_that_cannot_be_written_leaves_no_part_and_tells_its_seed(
             ["--model", "comfyui:edit", "--input", "old.png", "--size", "512x512"],
             "It takes: `seed` (`--size`)",
         ),
-        (["--model", "comfyui:film"], "film"),
+        (["--model", "comfyui:chat"], "has no model `chat`"),
         (["--model", "comfyui:credits"], "paid nodes"),
         (["--model", "comfyui:slipped"], "paid nodes"),
         (["--model", "comfyui:unread"], "comfy-cli cannot read"),

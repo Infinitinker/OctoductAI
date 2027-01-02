@@ -139,7 +139,7 @@ class ComfyUI:
         engine.answers |= {
             "/templates/index.json": [
                 {"type": "image", "templates": [{"name": name} for name in self.templates]},
-                {"type": "video", "templates": [{"name": "film"}]},
+                {"type": "llm", "templates": [{"name": "chat"}]},
             ],
             **{f"/templates/{name}.json": content for name, content in self.templates.items()},
             "/object_info": INFOS,
@@ -184,6 +184,7 @@ class ComfyUI:
         told = {
             "PreviewImage": {"images": [file]},
             "PreviewAudio": {"audio": [file | {"filename": "made.flac"}]},
+            "VideoTrim": {"images": [file | {"filename": "made.mp4"}], "animated": [True]},
             "PreviewAny": {"text": self.said},
         }
         types = {number: one["class_type"] for number, one in graph.items()}

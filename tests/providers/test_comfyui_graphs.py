@@ -99,7 +99,7 @@ def test_a_template_is_a_model_when_it_can_run_now(comfyui: Engine) -> None:
         cloud=template(PAINT | {"8": node("Cloud")}),
         upscale=template(upscale),
         off=template(PAINT | {"8": EDIT["1"], "4": node("EmptyLatent", width=["8", 0], height=8)}, n8=2),
-        film=template(PAINT | {"7": node("SaveVideo", video=["6", 0])}),
+        clip=template(PAINT | {"7": node("SaveVideo", video=["6", 0])}),
         broken={"nodes": [{}]},
     )
     others = ("ComfySwitchNode", "Upscale", "SaveVideo")
@@ -144,7 +144,7 @@ def test_what_saves_wins_over_what_shows() -> None:
     assert cut_down(PAINT | shown, INFOS, IMAGE).files == ["7"]
     graph = {**PAINT, "7": shown["8"]}
     assert cut_down(graph, INFOS, IMAGE).files == ["7"]
-    # A film is the result here, and the picture only a look at the work.
+    # A video is the result here, and the picture only a look at the work.
     assert cut_down(graph | {"9": node("SaveVideo", video=["6", 0])}, INFOS, IMAGE).files == []
 
 
@@ -186,7 +186,7 @@ def test_the_style_of_a_song_is_the_prompt_and_its_words_are_not() -> None:
 
 @pytest.mark.usefixtures("comfy_cli")
 def test_a_template_may_work_from_any_kind_of_file(painter: ComfyUI) -> None:
-    loads = {"voice": "LoadAudio", "film": "LoadVideo", "solid": "Load3D"}
+    loads = {"voice": "LoadAudio", "moving": "LoadVideo", "solid": "Load3D"}
     infos = dict.fromkeys(loads.values(), info("*", file="COMBO"))
     infos |= dict.fromkeys(("SaveAudio", "PreviewAudio"), info(audio="AUDIO"))
     infos["Draw"] = info("IMAGE", of="*")
@@ -211,7 +211,7 @@ def test_a_template_may_work_from_any_kind_of_file(painter: ComfyUI) -> None:
     painter.save(heard=heard)
     assert models(endpoint("comfyui", painter.engine)) == [
         Model("voice", (IMAGE, FROM[SOUND], WITHOUT_PROMPT)),
-        Model("film", (IMAGE, FROM[VIDEO], WITHOUT_PROMPT)),
+        Model("moving", (IMAGE, FROM[VIDEO], WITHOUT_PROMPT)),
         Model("workflows/heard", (AUDIO, OWN[SOUND], WITHOUT_PROMPT)),
     ]
 
@@ -225,6 +225,37 @@ def test_files_of_one_kind_go_in_the_order_of_their_inputs() -> None:
         "12": node("Join", audio1=["9", 0], audio2=["8", 0]),
     }
     assert find_fields(graph).inputs == {PICTURE: (), VIDEO: (), SOUND: ("9", "8")}
+    # A video begins with the first picture, and goes on from each to the next.
+    frames = {
+        "8": node("LoadImage", image="frame 4.png"),
+        "9": node("LoadImage", image="frame 3.png"),
+        "10": node("LoadImage", image="frame 2.png"),
+        "11": node("LoadImage", image="frame 1.png"),
+        "12": node("Between", end_image=["8", 0], start_image=["9", 0]),
+        "13": node("Between", end_image=["9", 0], start_image=["10", 0]),
+        "14": node("Between", end_image=["10", 0], start_image=["11", 0]),
+    }
+    assert find_fields(frames).inputs[PICTURE] == ("11", "10", "9", "8")
+    # Each may go through a node of its own first, which has the same name for both.
+    ends = {
+        "8": node("LoadImage", image="a.png"),
+        "9": node("LoadImage", image="b.png"),
+        "10": node("Resize", image=["8", 0]),
+        "11": node("Resize", image=["9", 0]),
+        "12": node("Between", end_image=["10", 0], start_image=["11", 0]),
+    }
+    assert find_fields(ends).inputs[PICTURE] == ("9", "8")
+
+
+def test_a_video_is_shown_by_the_node_that_could_cut_it() -> None:
+    cut = {"8": node("VideoTrim", video=["6", 0], trim={"trim": {"duration": 2}}, strict_duration=True)}
+    graph = PAINT | cut | {"7": node("SaveVideo", video=["8", 0], format="auto")}
+    branch = cut_down(graph, INFOS, VIDEO)
+    assert branch.files == ["7"]
+    assert branch.graph["7"] == node("VideoTrim", video=["8", 0], trim={}, strict_duration=False)
+    # One that the template has for cutting stays, and is no result by itself.
+    assert branch.graph["8"] == cut["8"]
+    assert cut_down(PAINT | cut, INFOS, VIDEO).files == []
 
 
 def test_a_paid_node_that_is_switched_off_counts_too(painter: ComfyUI, comfy_cli: object) -> None:

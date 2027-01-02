@@ -115,14 +115,7 @@ def add_cost(command: argparse.ArgumentParser) -> None:
 def add_text(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", help=text("help.prompt"))
     command.add_argument("--system", default="", help=text("help.system"))
-    command.add_argument(
-        "--input",
-        type=given_path,
-        action="append",
-        default=[],
-        metavar=text("help.file"),
-        help=text("help.input"),
-    )
+    add_input(command, text("help.input"))
     command.add_argument("--max-tokens", type=tokens, help=text("help.max_tokens"))
     add_settings(command)
     add_cost(command)
@@ -139,12 +132,21 @@ def add_files(command: argparse.ArgumentParser) -> None:
     add_job(command)
 
 
+def add_input(command: argparse.ArgumentParser, about: str) -> None:
+    file = text("help.file")
+    command.add_argument("--input", type=given_path, action="append", default=[], metavar=file, help=about)
+
+
 def add_image(command: argparse.ArgumentParser) -> None:
     command.add_argument("prompt", nargs="?", help=text("help.image_prompt"))
-    given = text("help.image_input")
-    command.add_argument(
-        "--input", type=given_path, action="append", default=[], metavar=text("help.file"), help=given
-    )
+    add_input(command, text("help.image_input"))
+    command.add_argument("--size", type=size, metavar=text("help.size_form"), help=text("help.size"))
+    add_files(command)
+
+
+def add_video(command: argparse.ArgumentParser) -> None:
+    command.add_argument("prompt", nargs="?", help=text("help.video_prompt"))
+    add_input(command, text("help.video_input"))
     command.add_argument("--size", type=size, metavar=text("help.size_form"), help=text("help.size"))
     add_files(command)
 
@@ -192,6 +194,7 @@ def parser() -> Parser:
         ("decision", text("help.decision_command"), add_decision),
         ("image", text("help.image_command"), add_image),
         ("audio", text("help.audio_command"), add_audio),
+        ("video", text("help.video_command"), add_video),
     ):
         add(commands.add_parser(name, help=about, description=about))
     return main

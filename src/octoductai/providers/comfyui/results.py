@@ -5,8 +5,9 @@ shown in a folder that it clears when it starts and ends.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from octoductai.contract.prompts import VIDEO
 from octoductai.contract.provider import AUDIO, IMAGE
 
 
@@ -14,30 +15,52 @@ from octoductai.contract.provider import AUDIO, IMAGE
 class Result:
     """How ComfyUI gives a kind of file."""
 
-    saves: frozenset[str]
-    """The nodes that save it."""
+    saves: Mapping[str, str]
+    """The nodes that save it, each with the input that takes it."""
     shows: str
     """The node that shows it without keeping it."""
     takes: str
-    """The input of all of them that takes it, and the name of the files in what ComfyUI tells."""
+    """The input of that node that takes it."""
+    told: str
+    """The name of the files in what ComfyUI tells of a job."""
+    others: Mapping[str, object] = field(default_factory=dict)
+    """What else the node that shows it has to be given."""
+    only_shows: bool = True
+    """Whether that node does nothing else, so that a template which ends in it makes this kind too."""
+    with_words: bool = True
+    """Whether that node writes the job into the file."""
     from_files: bool = True
     """Whether its command takes files to work from."""
 
 
 RESULTS = {
     IMAGE: Result(
-        frozenset({"SaveImage", "SaveImageAdvanced", "SaveImageWebsocket"}), "PreviewImage", "images"
+        dict.fromkeys(("SaveImage", "SaveImageAdvanced", "SaveImageWebsocket"), "images"),
+        "PreviewImage",
+        "images",
+        "images",
     ),
     AUDIO: Result(
-        frozenset({"SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced"}),
+        dict.fromkeys(("SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced"), "audio"),
         "PreviewAudio",
         "audio",
+        "audio",
         from_files=False,
+    ),
+    # No node is for showing a video alone. This one shows what it cut, and without a cut that is all of it.
+    VIDEO: Result(
+        {"SaveVideo": "video"},
+        "VideoTrim",
+        "video",
+        "images",
+        {"trim": {}, "strict_duration": False},
+        only_shows=False,
+        with_words=False,
     ),
 }
 # What saves a file of a kind that has no command yet.
 SAVES_OTHERS = {
-    *("SaveVideo", "SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveSVGNode", "SaveGLB"),
+    *("SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "SaveSVGNode", "SaveGLB"),
     *("Save3DAdvanced", "SaveGaussianSplat", "SavePointCloud"),
 }
 SHOWS_TEXT = "PreviewAny"
@@ -45,7 +68,8 @@ SHOWS_TEXT = "PreviewAny"
 TEXTS = {SHOWS_TEXT: "source", "SaveText": "text"}
 # The nodes that save or show what they get and then hand it on, by the input that takes it.
 HANDS_ON: Mapping[str, str] = {
-    **{name: result.takes for result in RESULTS.values() for name in (*result.saves, result.shows)},
+    **{name: takes for result in RESULTS.values() for name, takes in result.saves.items()},
+    **{result.shows: result.takes for result in RESULTS.values() if result.only_shows},
     "SaveText": "text",
     "MaskPreview": "mask",
 }
@@ -60,6 +84,6 @@ def file_ends(types: Mapping[str, str]) -> dict[str, list[str]]:
     if any(saving.values()) or SAVES_OTHERS & {*types.values()}:
         return saving
     return {
-        kind: [number for number, name in types.items() if name == result.shows]
+        kind: [number for number, name in types.items() if result.only_shows and name == result.shows]
         for kind, result in RESULTS.items()
     }

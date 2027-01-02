@@ -103,7 +103,7 @@ class Running:
         return Made(files, texts, self.seed)
 
     def take_all(self, endpoint: Endpoint, past: dict[str, Any]) -> list[bytes]:
-        outputs, name = past.get("outputs", {}), self.branch.takes
+        outputs, name = past.get("outputs", {}), self.branch.result.told
         files = [file for end in self.branch.files for file in outputs.get(end, {}).get(name, ())]
         taken, failed = [], None
         for file in files:
@@ -116,12 +116,11 @@ class Running:
             raise failed
         return taken
 
-    @staticmethod
-    def take(endpoint: Endpoint, file: dict[str, str]) -> bytes:
+    def take(self, endpoint: Endpoint, file: dict[str, str]) -> bytes:
         """The file, without its words, which ComfyUI's own copy does not keep either."""
         place = {key: file[key] for key in ("filename", "subfolder", "type")}
         content = without_words(download(endpoint, f"/view?{urlencode(place)}"))
-        if file["type"] == TEMPORARY:
+        if self.branch.result.with_words and file["type"] == TEMPORARY:
             fields = {"type": TEMPORARY, "subfolder": file["subfolder"], "overwrite": "true"}
             upload(endpoint, file["filename"], content, fields)
         return content

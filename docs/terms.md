@@ -46,7 +46,7 @@ The concepts of this project alone. A shared term means something else here only
 | provider | A service that OctoductAI can ask, by the name the commands take: `ollama`, `unsloth`, `comfyui`, `openrouter`. | backend, vendor |
 | endpoint | One address of a provider, with its key. Its number is its place in the settings, from 1. | server, host, instance |
 | engine | The program that answers at an endpoint and runs the models, such as Ollama or ComfyUI. | backend, server |
-| kind | What a job gives: a text, a decision, an image or audio. Each has a command of its name: `text`, `decision`, `image`, `audio`. | service, task, capability |
+| kind | What a job gives: a text, a decision, an image, audio or a video. Each has a command of its name: `text`, `decision`, `image`, `audio`, `video`. | service, task, capability |
 | service | What a company or an app offers as a whole, as in “AI service”. Only in the texts for users; otherwise it is a provider. | |
 | job | One piece of work that a model does, which gives a result of one kind. | task, request, run |
 | caller | Who has a job done: a person at the command line or a program. In the code, `Caller` holds where its notices go and its sign to stop. | client, user (for a program) |
@@ -60,6 +60,8 @@ The concepts of this project alone. A shared term means something else here only
 | prompt | What the user asks a model for, in words. In Polish “prompt” too, since “polecenie” is a command. | query, instruction |
 | picture, image | An image is what a model makes; a picture is what it is given. In running text, “picture” may stand for either. | photo, graphic |
 | audio, sound | Audio is the kind: music, a song or any other sound, in one file. In running text it is “a sound”. | track, clip, recording |
+| video | Moving pictures, with or without sound, in one file: what a model makes, and what one may be given. | film, clip, movie |
+| file to work from | A picture, a video or a sound that a model is given beside the prompt or in its place. | input, source, reference |
 | lyrics | The words of a song: a setting of its model, apart from the prompt, which is the style. | text |
 | setting of a model | What a model lets the user set for one job, such as `size` or `seed`, listed by its provider. “Settings” alone are the app’s own, in `.env`. | parameter, option (which is the command line’s) |
 | seed | The number that the chance in a job begins from: the same one gives the same result. | noise |

@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, TypeGuard
 
-from octoductai.providers.comfyui.results import HANDS_ON, RESULTS, SHOWS_TEXT, TEXTS, file_ends
+from octoductai.providers.comfyui.results import HANDS_ON, RESULTS, SHOWS_TEXT, TEXTS, Result, file_ends
 
 type Node = dict[str, Any]
 type Graph = dict[str, Node]
@@ -102,8 +102,8 @@ class Branch:
     files: list[str]
     """The nodes that give the files."""
     texts: list[str]
-    takes: str
-    """The name of the files in what ComfyUI tells."""
+    result: Result
+    """How ComfyUI gives the kind."""
 
     def ends(self) -> list[str]:
         return [*self.files, *self.texts]
@@ -124,9 +124,11 @@ def cut_down(graph: Graph, infos: dict[str, Any], kind: str) -> Branch:
     texts = text_ends(direct, infos) if files else []
     for number in (*files, *texts):
         source = direct[number]["inputs"][input_of(direct[number])]
-        shows, takes = (result.shows, result.takes) if number in files else (SHOWS_TEXT, TEXTS[SHOWS_TEXT])
-        direct[number] = {"class_type": shows, "inputs": {takes: source}}
-    return Branch(before(direct, [*files, *texts]), files, texts, result.takes)
+        if number in files:
+            direct[number] = {"class_type": result.shows, "inputs": {result.takes: source, **result.others}}
+        else:
+            direct[number] = {"class_type": SHOWS_TEXT, "inputs": {TEXTS[SHOWS_TEXT]: source}}
+    return Branch(before(direct, [*files, *texts]), files, texts, result)
 
 
 def input_of(node: Node) -> str:
