@@ -71,7 +71,7 @@ def connect(endpoint: Endpoint, lines: list[socket.socket]) -> "OpenAI":
         http_client=DefaultHttpxClient(
             follow_redirects=False,
             trust_env=not endpoint.local,
-            timeout=Timeout(None if endpoint.local else SILENT_SECONDS, connect=CONNECT_SECONDS),
+            timeout=Timeout(None if endpoint.here else SILENT_SECONDS, connect=CONNECT_SECONDS),
             event_hooks={"request": [only_ours]},
         ),
     )
@@ -133,7 +133,7 @@ def problem(endpoint: Endpoint, error: "APIError") -> EngineError:
             said = text("job.failed")
         case known:
             said = http_problem(endpoint, int(known)) if known.isdecimal() else text("job.failed")
-    return EngineError(said)
+    return EngineError(said, code=error.status_code if isinstance(error, APIStatusError) else None)
 
 
 def answer(  # noqa: PLR0913 - what the contract gives, and how the provider compares names
@@ -168,7 +168,7 @@ def answer(  # noqa: PLR0913 - what the contract gives, and how the provider com
                     with suppress(ArithmeticError, ValueError):
                         cost = dollars(told)
                 for choice in chunk.choices or ():
-                    if endpoint.local and not same(model, chunk.model):
+                    if endpoint.here and not same(model, chunk.model):
                         raise EngineError(text("engine.not_loaded", model=model))
                     if choice.delta and choice.delta.content:
                         yield choice.delta.content
@@ -226,6 +226,6 @@ def decide(  # noqa: PLR0913 - as in `answer`
         "questions": {question.name: as_sent(question) for question in questions},
     }
     told = post(endpoint, "/v1/systemone", stop, body)
-    if endpoint.local and not same(model, told["model"]):
+    if endpoint.here and not same(model, told["model"]):
         raise EngineError(text("engine.not_loaded", model=model))
     return [verdict(question, told["answers"][question.name]) for question in questions]

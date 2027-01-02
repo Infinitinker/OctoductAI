@@ -166,6 +166,7 @@
   },
   "models": {
     "endpoint": "endpoint {number}",
+    "elsewhere": "in the cloud, at {host}",
     "none_asked": "no engine on this computer is in the settings. To ask one elsewhere, add `--provider`",
     "none": "no model can run now: the engines that answered have none on the disk",
     "no_settings": "this model has nothing to set for a job"
@@ -186,6 +187,11 @@
     "limited": "the answer is cut off at its limit of tokens. For a longer one, raise `--max-tokens`",
     "empty": "gave an answer without any text. Try again, or name another model",
     "nothing_said": "nothing that is said was found in the recording"
+  },
+  "ollama": {
+    "signed_out": "is not signed in to its cloud, where this model runs. Sign in in the app, or run `ollama signin`, then try again",
+    "cloud_refused": "may not use its cloud, where this model runs. Turn the cloud on in the app, if it is off there, or look at your account at ollama.com",
+    "cloud_limit": "has used up what your account may use of its cloud now, or the cloud is too busy. Your account at ollama.com shows which. Try again later, or name a model on this computer"
   },
   "llamacpp": {
     "missing": "needs `llama-server`, the program of llama.cpp, which was not found. Install llama.cpp, or name its program in `{setting}`",

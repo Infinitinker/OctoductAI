@@ -37,7 +37,7 @@ To dopiero początek: następny w planach jest dostęp dla agentów AI.
 - **Porównuje znaczenia.** `embedding` zleca modelowi zamianę tekstów na liczby, które są sobie bliskie, gdy teksty znaczą coś podobnego: to podstawa wyszukiwania według znaczenia.
 - **Układa ranking tekstów.** `ranking` ustawia teksty w kolejności od najlepiej pasującego do pytania, każdy z oceną, modelem, który masz na dysku.
 - **Najpierw podaje cenę.** Przy płatnym modelu mówi, ile zadanie może najwyżej kosztować, a takiego, które przekracza Twój limit, nie uruchamia. Limit to 0,10 dolara, jeśli nie podasz innego.
-- **Zostaje na Twoim komputerze.** Usługę, która jest gdzie indziej, pyta tylko wtedy, gdy podasz jej nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
+- **Zostaje na Twoim komputerze.** Usługi, która jest gdzie indziej, albo modelu, który tam działa, używa tylko wtedy, gdy podasz nazwę, i mówi wtedy, że pytanie lub praca opuszcza Twój komputer.
 - **Nie zdradza Twoich kluczy.** Są w jednym pliku na Twoim dysku, trafiają tylko pod adres, do którego je podasz, i nigdy nie pojawiają się w wyniku ani w błędzie.
 - **Nie pobiera modeli.** `status` i `models` tylko czytają, a zadanie działa tylko na modelu, który już masz. Jeden program pomocniczy, do modeli ComfyUI, pobiera `setup`, jeśli się zgodzisz.
 
@@ -304,11 +304,22 @@ OLLAMA_API_KEYS=;twój klucz
 ```
 Jeśli nie używasz jakiejś usługi, zostaw jej adresy puste, a dla llama.cpp `LLAMACPP_PROGRAM`.
 
+**Jak używać modeli z chmury Ollamy?**
+Są dwa sposoby i oba wymagają konta na ollama.com:
+- Przez aplikację Ollama na Twoim komputerze, bez klucza. Zaloguj się w aplikacji albo poleceniem `ollama signin`, a potem dodaj model poleceniem `ollama pull` z jego nazwą. Pobiera się tylko jego opis. `models` pokazuje go wtedy jako „in the cloud, at ollama.com” (w chmurze).
+- Bez aplikacji, z kluczem: adres `https://ollama.com` w ustawieniach, tak jak wyżej.
+
+W obu przypadkach praca opuszcza Twój komputer i OctoductAI o tym mówi. Zadanie działa tylko wtedy, gdy podasz nazwę modelu w poleceniu, i tylko z `--no-cap`, bo Ollama nie podaje ceny z góry:
+
+```text
+octoductai text "Opisz port o świcie." --model ollama:gpt-oss:120b-cloud --no-cap
+```
+
 **Silnik „does not answer” (nie odpowiada).**
 Nie jest uruchomiony albo jego adres w ustawieniach jest niewłaściwy. O llama.cpp program mówi „not found” (nie znaleziono), dopóki nie ma `llama-server`. To nie błąd: pozostałe silniki i tak są pokazane.
 
 **Na liście brakuje modelu, który mam.**
-Na liście są tylko modele, dla których jest tu polecenie, więc nie ma na przykład takich, które tylko rozdzielają dźwięk na części. Lista pomija modele, które są na dysku tylko w części, i modele, które Ollama przekazałaby do swojej chmury. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
+Na liście są tylko modele, dla których jest tu polecenie, więc nie ma na przykład takich, które tylko rozdzielają dźwięk na części. Lista pomija modele, które są na dysku tylko w części. W Unsloth Desktop model decyzyjny jest na liście tylko wtedy, gdy jest wczytany, bo aplikacja nie mówi, które z pozostałych są na dysku. `decision` i tak uruchomi taki, który jest na dysku w całości, jeśli podasz jego nazwę.
 
 **Model z listy się nie wczytuje.**
 Lista opiera się na tym, co silnik mówi, że ma. Czy umie go uruchomić, okazuje się dopiero przy wczytywaniu.
@@ -341,7 +352,7 @@ Unsloth Desktop przegląda dysk, żeby zrobić pierwszą listę, co może trwać
 W Unsloth Desktop i OpenRouter tak. Chmura Ollamy odpowiada na `status` i `models` bez klucza, więc błędny się tam nie ujawni.
 
 **Czy program wysyła coś o mnie?**
-Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień, a z pypi.org wtedy, gdy pozwolisz `setup` zainstalować comfy-cli. Raporty o użyciu, które wysyła comfy-cli, są wyłączone. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`. Wtedy dostaje pytanie lub zadanie, z Twoim promptem i plikami, i klucz, który masz dla tego adresu.
+Nie. OctoductAI łączy się tylko z adresami z Twoich ustawień, a z pypi.org wtedy, gdy pozwolisz `setup` zainstalować comfy-cli. Raporty o użyciu, które wysyła comfy-cli, są wyłączone. Dostawca, który jest gdzie indziej, nie dostaje niczego, dopóki nie podasz jego nazwy w `--provider` lub `--model`, a chmura Ollamy, dopóki nie podasz nazwy jednego z jej modeli. Wtedy dostaje pytanie lub zadanie, z Twoim promptem i plikami, i klucz, który masz dla tego adresu.
 
 **Jak zaktualizować lub usunąć program?**
 `uv tool upgrade octoductai` instaluje najnowszą wersję, a `uv tool uninstall octoductai` usuwa program. W obu przypadkach ustawienia i comfy-cli zostają. Żeby usunąć także je, skasuj te foldery:

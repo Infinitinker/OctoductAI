@@ -66,6 +66,7 @@ def test_from_setup_to_the_list_of_models(ollama: Engine) -> None:
         "ollama:small:latest    text, reads-pictures",
         "ollama:judge:latest    decision",
         "ollama:vectors:latest  embedding",
+        "ollama:large:cloud     text  in the cloud, at ollama.com",
     ]
 
 

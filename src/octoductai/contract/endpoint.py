@@ -30,6 +30,8 @@ class Endpoint:
     address: str
     key: str = field(default="", repr=False)
     program: Program | None = None
+    elsewhere: str = ""
+    """In a job, the host to which the engine passes the work of its model on, if it does."""
 
     @property
     def shown(self) -> str:
@@ -52,6 +54,11 @@ class Endpoint:
             return ip_address(self.host).is_loopback
         except ValueError:
             return self.host == "localhost"
+
+    @property
+    def here(self) -> bool:
+        """Whether the work of the job stays on this computer."""
+        return self.local and not self.elsewhere
 
 
 def addresses_name(provider: str) -> str:

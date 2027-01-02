@@ -111,7 +111,7 @@ def test_a_default_elsewhere_is_used_only_when_the_command_names_it(
     [
         ("ollama:missing", "has no model `missing` for `text` that can run now"),
         ("ollama:judge", "has no model `judge` for `text`"),
-        ("ollama:large:cloud", "has no model `large:cloud`"),
+        ("ollama:larger:cloud", "has no model `larger:cloud`"),
     ],
 )
 def test_a_model_that_cannot_run_here_is_never_asked_for(

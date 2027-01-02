@@ -43,6 +43,11 @@ class ToldError(Exception):
 class EngineError(ToldError):
     """The engine gave no answer to use; the message says why, and what to do."""
 
+    def __init__(self, message: str, *parts: Part, code: int | None = None) -> None:
+        super().__init__(message, *parts)
+        self.code = code
+        """The HTTP code it came with, for a provider that knows more of what that means."""
+
 
 class NotRunningError(EngineError):
     """Nothing answers at the address."""

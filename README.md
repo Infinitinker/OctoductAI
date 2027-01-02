@@ -37,7 +37,7 @@ It is at its beginning: a way in for AI agents comes next.
 - **Compares meanings.** `embedding` has an embedding model turn texts into numbers that are near each other when the texts mean something alike: the groundwork for a search by meaning.
 - **Ranks texts.** `ranking` puts texts in the order of how well they fit a question, each with a score, with a model that you have on the disk.
 - **Tells the price first.** A paid model says what the job can cost at most, and one over your limit does not run. The limit is $0.10 unless you give another.
-- **Stays on your computer.** A service somewhere else is asked only when you name it, and OctoductAI then says that the question or the work leaves your computer.
+- **Stays on your computer.** A service somewhere else, or a model that runs there, is used only when you name it, and OctoductAI then says that the question or the work leaves your computer.
 - **Keeps your keys to itself.** They are in one file on your disk, go only to the address you gave them for, and never appear in a result or an error.
 - **Downloads no model.** `status` and `models` only read, and a job runs only on a model that is there. One helper program, for the models of ComfyUI, is downloaded by `setup` if you agree.
 
@@ -302,11 +302,22 @@ OLLAMA_API_KEYS=;your key
 ```
 Leave the addresses of a service empty if you do not use it, and for llama.cpp `LLAMACPP_PROGRAM`.
 
+**How do I use the models of Ollama’s cloud?**
+There are two ways, and both need an account at ollama.com:
+- Through the Ollama app on your computer, without a key. Sign in in the app or with `ollama signin`, then get the model with `ollama pull` and its name there. Only its description is fetched. `models` then lists it as “in the cloud, at ollama.com”.
+- Without the app, with a key: the address `https://ollama.com` in the settings, as shown above.
+
+Either way the work leaves your computer, and OctoductAI says so. It runs only when you name the model in the command, and only with `--no-cap`, since Ollama tells no price beforehand:
+
+```text
+octoductai text "Describe a harbor at dawn." --model ollama:gpt-oss:120b-cloud --no-cap
+```
+
 **An engine “does not answer”.**
 It is not running, or its address in the settings is not the right one. llama.cpp is “not found” instead while there is no `llama-server`. That is not an error: the other engines are shown all the same.
 
 **A model I have is not on the list.**
-The list has only models for which there is a command here, so none that only takes a sound apart, for example. It leaves out models that are on the disk only in part and models that Ollama would pass on to its cloud. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
+The list has only models for which there is a command here, so none that only takes a sound apart, for example. It leaves out models that are on the disk only in part. In Unsloth Desktop a decision model is listed only while it is loaded, since the app does not say which of the others are on the disk. `decision` runs one that is whole on the disk all the same, if you name it.
 
 **A model on the list does not load.**
 The list goes by what the engine says it has. Whether the engine knows how to run it shows only when it loads.
@@ -339,7 +350,7 @@ Unsloth Desktop looks through the disk for its first list, which can take 10 sec
 For Unsloth Desktop and OpenRouter, yes. The cloud of Ollama answers `status` and `models` without a key, so a wrong one does not show there.
 
 **Is anything sent about me?**
-No. OctoductAI talks only to the addresses in your settings, and to pypi.org when you let `setup` install comfy-cli, whose own reports on its use are off. A provider elsewhere gets nothing until you name it with `--provider` or `--model`. Then it gets the question or the job, with your prompt and files, and the key you have for that address.
+No. OctoductAI talks only to the addresses in your settings, and to pypi.org when you let `setup` install comfy-cli, whose own reports on its use are off. A provider elsewhere gets nothing until you name it with `--provider` or `--model`, and the cloud of Ollama nothing until you name one of its models. Then it gets the question or the job, with your prompt and files, and the key you have for that address.
 
 **How do I update or remove it?**
 `uv tool upgrade octoductai` installs the newest version, and `uv tool uninstall octoductai` removes the app. Your settings and comfy-cli stay both times. To remove them too, delete these folders:

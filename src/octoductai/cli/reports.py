@@ -99,6 +99,8 @@ def model_lines(found: Sequence[tuple[Endpoint, Model]], endpoints: Sequence[End
         line = f"{name:<{width}}  {', '.join(model.can)}"
         if provider_name(endpoint, endpoints) != endpoint.provider:
             line += "  " + text("models.endpoint", number=endpoint.number)
+        if model.elsewhere:
+            line += "  " + text("models.elsewhere", host=model.elsewhere)
         lines.append(line)
     return "\n".join(lines)
 
@@ -111,6 +113,8 @@ def model_json(found: Sequence[tuple[Endpoint, Model]]) -> str:
                 "can": model.can,
                 "provider": endpoint.provider,
                 "endpoint": endpoint.number,
+                # Where its work goes, null for a model that runs on this computer.
+                "elsewhere": model.elsewhere or (None if endpoint.local else endpoint.host),
             }
             for endpoint, model in found
         ]

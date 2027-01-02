@@ -37,7 +37,7 @@ Commit scopes: `cli`, `mcp`, `api`, `jobs`, `gpu`, `costs`, `providers`, `settin
 ## Rules of a job
 
 - A command names the kind of result, as a noun, and never a provider or what only one provider has. A new provider of a known kind changes no command.
-- A job runs on this computer unless the command names a provider or an endpoint elsewhere; the tool then says that the work leaves the computer.
+- A job runs on this computer unless the command names a provider, an endpoint or a model elsewhere; the tool then says that the work leaves the computer.
 - The tool never downloads a model, and never starts a load that would.
 - One heavy job at a time on this computer: only `gpu` takes the lock and unloads models. An engine that runs someone else's work is left alone.
 - It stops only its own job. ComfyUI's `/interrupt` always carries the `prompt_id`, and `/free` is sent only under the lock, with ComfyUI's queue empty.

@@ -38,7 +38,7 @@ def embeddings(  # noqa: PLR0913 - how the provider gives them
 
     def measure(endpoint: Endpoint, stop: Event) -> Made:
         told = client.post(endpoint, path, stop, body)
-        if endpoint.local and not same(model, told["model"]):
+        if endpoint.here and not same(model, told["model"]):
             raise EngineError(text("engine.not_loaded", model=model))
         numbers = [[float(number) for number in one] for one in found(told)]
         whole = len(numbers) == len(prompt.texts) and len({len(one) for one in numbers}) == 1

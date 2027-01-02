@@ -4,7 +4,7 @@ import json
 import time
 from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import closing, contextmanager, nullcontext, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from octoductai import costs, gpu
@@ -47,6 +47,8 @@ class Place:
     model: str
     engines: tuple[Endpoint, ...] = ()
     """Every endpoint of the settings: those on this computer share its graphics cards."""
+    default: str = ""
+    """The setting that names the model, when the caller named none."""
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,7 @@ def place(settings: Settings, named: str | None, number: int | None, kind: str) 
     endpoint = one_endpoint(settings, provider, 1 if number is None else number)
     if not (named or endpoint.local):
         raise SettingsError(text("settings.model_elsewhere", name=setting), Part.MODEL)
-    return Place(endpoint, model, settings.endpoints)
+    return Place(endpoint, model, settings.endpoints, "" if named else setting)
 
 
 @contextmanager
@@ -89,10 +91,11 @@ def listed(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     return next((model for model in models if model.name == name and kind in model.can), None)
 
 
-def find(where: Place, kind: str | None, caller: Caller) -> Model:
-    """The model as its engine names it, for this kind, or for any.
+def find(where: Place, kind: str | None, caller: Caller) -> tuple[Place, Model]:
+    """The model as its engine names it, for this kind, or for any, and where its job runs.
 
-    One that is not there is refused, since asking might download it.
+    One that is not there is refused, since asking might download it, and so is a default one whose work
+    the engine would pass on to a service elsewhere.
     """
     endpoint = where.endpoint
     if not endpoint.local:
@@ -104,7 +107,12 @@ def find(where: Place, kind: str | None, caller: Caller) -> Model:
         return next(filter(None, found), None)
 
     if model := ask_one(endpoint, first, caller.stop, MODELS_SECONDS):
-        return model
+        if model.elsewhere:
+            if where.default:
+                raise SettingsError(text("settings.model_elsewhere", name=where.default), Part.MODEL)
+            if kind:
+                caller.tell(text("job.leaves", host=model.elsewhere))
+        return replace(where, endpoint=replace(endpoint, elsewhere=model.elsewhere)), model
     said = (
         text("job.no_model", model=where.model, kind=kind, provider=endpoint.provider)
         if kind
@@ -117,7 +125,7 @@ def settings_of(where: Place, caller: Caller) -> list[Setting]:
     """What the model lets the user set, for any kind that it gives."""
     endpoint = where.endpoint
     with errors_of(endpoint):
-        model = find(where, None, caller)
+        _, model = find(where, None, caller)
         ask = provider_of(endpoint).settings
         kinds = [kind for kind in DEFAULTS if kind in model.can]
 
@@ -130,18 +138,18 @@ def settings_of(where: Place, caller: Caller) -> list[Setting]:
 
 @contextmanager
 def ready(where: Place, model: str, kind: str, caller: Caller) -> Iterator[None]:
-    """The endpoint with the model loaded; on this computer, with the graphics cards to itself."""
+    """The endpoint with the model loaded; for work on this computer, with the graphics cards to itself."""
     endpoint = where.endpoint
     check = provider_of(endpoint).check_loaded
-    with gpu.lock(caller) if endpoint.local else nullcontext():
+    with gpu.lock(caller) if endpoint.here else nullcontext():
         try:
-            if endpoint.local:
+            if endpoint.here:
                 gpu.prepare(endpoint, model, where.engines, kind, caller)
             if check:
                 ask_one(endpoint, lambda one: check(one, model, kind), caller.stop, MODELS_SECONDS)
             yield
         except StoppedError:
-            if endpoint.local:
+            if endpoint.here:
                 gpu.settle(endpoint)
             raise
 
@@ -154,9 +162,9 @@ def answer(
     caller: Caller,
 ) -> End:
     """Have the model answer the prompt, and show each piece of the answer as it arrives."""
-    endpoint = where.endpoint
-    with errors_of(endpoint):
-        model = find(where, TEXT, caller)
+    with errors_of(where.endpoint):
+        where, model = find(where, TEXT, caller)
+        endpoint = where.endpoint
         if prompt.images and READS_PICTURES not in model.can:
             raise EngineError(text("job.no_images", model=model.name), Part.MODELS)
         provider = provider_of(endpoint)
@@ -216,9 +224,9 @@ def decide(
     check_text(about)
     if not questions or len({question.name for question in questions}) < len(questions):
         raise WrongInputError(text("given.no_questions"))
-    endpoint = where.endpoint
-    with errors_of(endpoint):
-        model = find(where, DECISION, caller)
+    with errors_of(where.endpoint):
+        where, model = find(where, DECISION, caller)
+        endpoint = where.endpoint
         costs.allow(model.price, about.encode(), limit, caller, bounded=True)
         with ready(where, model.name, DECISION, caller):
             ask = provider_of(endpoint).decide
@@ -245,9 +253,9 @@ def check_given(model: Model, prompt: WorkPrompt) -> None:
 
 def make(where: Place, prompt: WorkPrompt, limit: costs.Limit, caller: Caller) -> Made:
     """Have the model make a result of any kind but a text or a decision."""
-    endpoint = where.endpoint
-    with errors_of(endpoint):
-        model = find(where, prompt.kind, caller)
+    with errors_of(where.endpoint):
+        where, model = find(where, prompt.kind, caller)
+        endpoint = where.endpoint
         check_given(model, prompt)
         sent = json.dumps(prompt.texts, ensure_ascii=False).encode()
         costs.allow(model.price, sent, limit, caller, bounded=not prompt.files)

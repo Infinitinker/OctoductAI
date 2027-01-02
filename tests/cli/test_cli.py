@@ -84,6 +84,7 @@ def test_a_provider_elsewhere_is_asked_only_by_its_name(
         "ollama:small:latest    text, reads-pictures",
         "ollama:judge:latest    decision",
         "ollama:vectors:latest  embedding",
+        "ollama:large:cloud     text  in the cloud, at ollama.com",
     ]
     assert (said.err, openrouter.asked) == ("", [])
     assert main(["models", "--provider", "openrouter"]) == 0
@@ -113,6 +114,7 @@ def test_each_address_of_a_provider_is_shown_and_one_can_be_picked(
         "can": ["decision"],
         "provider": "ollama",
         "endpoint": 2,
+        "elsewhere": None,
     }
     assert len(unsloth.asked) == asked
     assert main(["status"]) == 0

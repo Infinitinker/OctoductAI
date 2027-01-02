@@ -83,7 +83,7 @@ The folder of the instance holds `.env`, and on Windows the helpers, each in a f
 
 Each provider has `<PROVIDER>_BASE_URLS` and `<PROVIDER>_API_KEYS`, lists separated by `;` with a key at the place of its address. An engine that the app starts itself has `<PROVIDER>_PROGRAM` and `<PROVIDER>_MODELS` instead: the program, and the folder of its models. Its `Endpoint` holds them as a `Program`, and gets its address and a key only for the job. `src/octoductai/.env.example` ships in the package and has two jobs: `setup` copies it, and it gives the value of a setting that the user’s file does not name, so the usual addresses are written down once.
 
-`DEFAULT_<KIND>_MODEL`, such as `DEFAULT_TEXT_MODEL`, names the model of a command that names none. Each kind has one, by the lists in `contract/provider.py`. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too: only the command itself sends work out of the computer.
+`DEFAULT_<KIND>_MODEL`, such as `DEFAULT_TEXT_MODEL`, names the model of a command that names none. Each kind has one, by the lists in `contract/provider.py`. Without it the job is refused, never given a model that the user did not choose. A default that is elsewhere is refused too, at an address elsewhere or passed on by an engine here: only the command itself sends work out of the computer.
 
 A value that cannot be used gives an error that names the setting, never the value. A key is held to printable ASCII without spaces, since a request could not carry another and its error would quote it. On Linux a settings file that others can read or change is refused, and a new one is open to its owner alone from the moment it exists.
 
@@ -92,6 +92,7 @@ A value that cannot be used gives an error that names the setting, never the val
 A question changes nothing: neither `status` nor `models` loads, unloads or downloads a model.
 
 - **Where:** an endpoint on this computer is one at a loopback address or `localhost`; a name such as `engine.localhost` may lead elsewhere, so it does not count. Any other is asked only when `--provider` names its provider, and the app then says that the question leaves the computer.
+- **Passed on:** an engine at a local address may send the work of some of its models to a service elsewhere, as Ollama does with those of its cloud. The provider says so of the model, with the host (`Model.elsewhere`), and a job on it is then one elsewhere: it says that the work leaves, runs only when the command names the model, and takes no lock and no graphics card. In the job its `Endpoint` carries that host, and `Endpoint.here` tells whether the work stays. `local` is about the address alone, such as for the proxy.
 - **At the same time:** all endpoints are asked at once, each in a thread of its own, so an engine that does not run costs the others nothing. One limit holds for all of them, 10 s for `status` and 30 s for `models`: what has not answered in full by then is said to be late, and the others are shown. Ctrl+C ends the wait at once.
 - **With the standard library:** `urllib` is enough for a read, and the `openai` package takes 1.7 s to import, longer than the answers. Only `asking/client.py` imports it, when a job begins.
 - **Without detours:** a request to this computer never goes through the system’s proxy, and no redirect is followed, since either would take the key to another address.
@@ -101,11 +102,11 @@ A question changes nothing: neither `status` nor `models` loads, unloads or down
 
 1. **The model** comes from the command or the settings, and must be on the engine’s list of what can run now. One that is not is never asked for, since the request itself could download it. A text model of Unsloth Desktop may be named with its quantization, as `status` shows it, when that is the one on the list.
 2. **The cost** of a paid job is told, or the job refused ([below](#prices)).
-3. **The graphics cards** are made ready, for an engine on this computer ([below](#the-graphics-cards)).
+3. **The graphics cards** are made ready, for work that stays on this computer ([below](#the-graphics-cards)).
 4. **The request** for a text or a decision goes out once, through the `openai` package for text and decisions alike. So does one for speech, a transcript, embeddings or a ranking. The package is held to the settings: no redirect, no second try, no proxy for this computer, and of its headers only those that a request needs, since it would read others, and keys, from `OPENAI_*` variables.
-5. **The answer** is shown as it arrives. On this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
+5. **The answer** is shown as it arrives. For work on this computer its first piece must come from the model that was asked for. One that does not end as finished, or at its limit of tokens, has been cut off, which is an error, and so is one without any text. What a model writes cannot steer the terminal: control characters are left out there, though not in a pipe or a file.
 
-A request to an engine on this computer has no limit of time, since the model may still load; one elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
+A request for work on this computer has no limit of time, since the model may still load; one for work elsewhere ends after 5 minutes of silence. Each wait is in a thread of its own, so Ctrl+C ends it at once, also on Windows. An error there that is no engine’s is a fault of the app, and comes out as what it is.
 
 ### The caller
 
@@ -199,7 +200,7 @@ OpenRouter lists what its models cost, and the app takes the highest price of ea
 
 - A job that could cost more than `--max-cost`, $0.10 unless given, is refused.
 - The request tells OpenRouter the highest prices, so a dearer host is never used, and a free model never runs on one that takes money.
-- A price nobody knows beforehand runs only with `--no-cap`: that of a router, of ollama.com, of a picture for a paid model, and one of a kind the app does not know, such as for pictures that a model makes.
+- A price nobody knows beforehand runs only with `--no-cap`: that of a router, of a model in Ollama’s cloud by either way, of a picture for a paid model, and one of a kind the app does not know, such as for pictures that a model makes.
 - The cost told after the job is the one in the answer. An answer that broke off may have cost something too, and the app says so.
 
 What the bound does not hold: a model that searches the web by itself takes a price for each search.
@@ -208,7 +209,7 @@ What the bound does not hold: a model that searches the web by itself takes a pr
 
 | Provider | `status` | `models` |
 |---|---|---|
-| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, and `vision` as pictures read. One with `remote_model` or `remote_host` runs in Ollama’s cloud and is left out. |
+| `ollama` | `/api/version`, `/api/ps` | `/api/tags`: the models with the capability `completion` (text), `decision` or `embedding`, and `vision` as pictures read. One with the tag `cloud`, or a tag that ends in `-cloud`, runs in Ollama’s cloud, since the app goes by the name, and so does one with `remote_host` or `remote_model`. |
 | `ollama`, at ollama.com | `/api/version` alone, whose number, 0.0.0, is not shown | the same |
 | `unsloth` | `/api/health`, `/api/inference/loaded-models`, `/api/settings/systemone`, `/api/settings/embedding-model`, and `/api/inference/images/status`, `video/status` and `audio/stt/status`, all at once | `/v1/models` for text, less those that `/api/models/local` calls partial, whose load would download the rest. Of the same list those for sound that `speak`, or `transcribe` and are on the disk by `audio/stt/status`. The loaded decision model, and the one for embeddings if it is on the disk. |
 | `llamacpp` | `llama-server --version` | The GGUF files in the folder of the settings, or in the one of Hugging Face: `HF_HUB_CACHE`, `hub` in `HF_HOME`, or `~/.cache/huggingface/hub`. |

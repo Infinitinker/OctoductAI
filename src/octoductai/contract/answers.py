@@ -78,10 +78,12 @@ class Model:
     can: tuple[str, ...]
     price: Price | None = FREE
     """None when it costs money and nobody can tell how much beforehand."""
+    elsewhere: str = ""
+    """The host to which its engine passes the work on; empty for one that the engine runs itself."""
 
     def __post_init__(self) -> None:
         """Hold what will be shown to one line of text."""
-        check_names(self.name)
+        check_names(self.name, self.elsewhere)
 
 
 @dataclass(frozen=True)

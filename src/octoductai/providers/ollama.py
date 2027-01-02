@@ -1,25 +1,32 @@
-"""Ollama: the app on a computer, and its cloud at ollama.com."""
+"""Ollama: the app on a computer, which can pass work on to its cloud, and that cloud at ollama.com itself."""
 
-from functools import partial
+from collections.abc import Generator, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import replace
 from threading import Event
 from typing import Any
+from urllib.parse import urlsplit
 
 from octoductai.asking import client
 from octoductai.asking.embeddings import embeddings
 from octoductai.asking.http import ask, order
-from octoductai.contract.answers import FREE, Cards, Model, State
+from octoductai.contract.answers import FREE, Cards, End, Model, State
+from octoductai.contract.decisions import Question, Verdict
 from octoductai.contract.endpoint import Endpoint
+from octoductai.contract.errors import EngineError
 from octoductai.contract.prompts import WorkPrompt
 from octoductai.contract.provider import (
     DECISION,
     EMBEDDING,
     READS_PICTURES,
     TEXT,
+    Messages,
     OnCards,
     Options,
     Provider,
     Work,
 )
+from octoductai.texts import text
 
 CLOUD = "ollama.com"
 KINDS = {TEXT: "completion", DECISION: "decision", EMBEDDING: "embedding"}
@@ -37,23 +44,33 @@ def status(endpoint: Endpoint) -> State:
 
 def abilities(model: dict[str, Any]) -> tuple[str, ...]:
     """What the model can do here. For an embedding it gets no picture."""
-    said = model["capabilities"]
+    said = model.get("capabilities") or ()
     kinds = [kind for kind, word in KINDS.items() if word in said]
     return (*kinds, READS_PICTURES) if "vision" in said and kinds != [EMBEDDING] else tuple(kinds)
 
 
-def models(endpoint: Endpoint) -> list[Model]:
-    """The models on the disk, without the ones that the app would pass on to the cloud.
+def passed_to(model: dict[str, Any]) -> str:
+    """The host to which the app passes the work of the model on, nothing for one that it runs itself.
 
-    The cloud does not say what its own cost.
+    The app goes by the name first: with the tag `cloud`, or one that ends so, the work goes to its cloud.
     """
-    listed = ask(endpoint, "/api/tags")["models"]
-    price = None if endpoint.host == CLOUD else FREE
-    return [
-        Model(model["name"], can, price)
-        for model in listed
-        if not (model.get("remote_model") or model.get("remote_host")) and (can := abilities(model))
-    ]
+    tag = model["name"].rpartition(":")[2].lower()
+    if tag == "cloud" or tag.endswith("-cloud"):
+        return CLOUD
+    if host := model.get("remote_host"):
+        return urlsplit(host).hostname or str(host)
+    return CLOUD if model.get("remote_model") else ""
+
+
+def models(endpoint: Endpoint) -> list[Model]:
+    """The models on the disk, and those of the cloud that the app knows; the cloud tells no price."""
+    found = []
+    for model in ask(endpoint, "/api/tags")["models"]:
+        if can := abilities(model):
+            elsewhere = "" if endpoint.host == CLOUD else passed_to(model)
+            price = None if elsewhere or endpoint.host == CLOUD else FREE
+            found.append(Model(model["name"], can, price, elsewhere))
+    return found
 
 
 def cards(endpoint: Endpoint) -> Cards:
@@ -77,12 +94,50 @@ def find(endpoint: Endpoint, name: str, kind: str) -> Model | None:
     return next((one for one in models(endpoint) if one.name in names and kind in one.can), None)
 
 
+@contextmanager
+def passing_on(endpoint: Endpoint) -> Iterator[None]:
+    """Say what an error means when it is the cloud's, or the app's own on the way there."""
+    try:
+        yield
+    except EngineError as error:
+        match error.code if endpoint.elsewhere else None:
+            case 401:
+                said = text("ollama.signed_out")
+            case 403:
+                said = text("ollama.cloud_refused")
+            case 429:
+                said = text("ollama.cloud_limit")
+            case _:
+                raise
+        raise EngineError(said) from None
+
+
+def answer(
+    endpoint: Endpoint, model: str, messages: Messages, options: Options, stop: Event
+) -> Generator[str | End]:
+    with passing_on(endpoint):
+        yield from client.answer(endpoint, model, messages, options, stop, same=same_model)
+
+
+def decide(
+    endpoint: Endpoint, model: str, about: str, questions: Sequence[Question], stop: Event
+) -> list[Verdict]:
+    with passing_on(endpoint):
+        return client.decide(endpoint, model, about, questions, stop, same=same_model)
+
+
 def make(_: Endpoint, model: str, prompt: WorkPrompt, _stop: Event) -> Work:
     """By Ollama's own route, which refuses a text that is too long where the other one cuts it."""
     whole: Options = {"truncate": False}
-    return embeddings(
+    work = embeddings(
         model, prompt, whole, path="/api/embed", found=lambda told: told["embeddings"], same=same_model
     )
+
+    def start(endpoint: Endpoint) -> None:
+        with passing_on(endpoint):
+            work.start(endpoint)
+
+    return replace(work, start=start)
 
 
 PROVIDER = Provider(
@@ -90,8 +145,8 @@ PROVIDER = Provider(
     status,
     models,
     find,
-    answer=partial(client.answer, same=same_model),
-    decide=partial(client.decide, same=same_model),
+    answer=answer,
+    decide=decide,
     make=make,
     settings=client.settings,
     cards=OnCards(cards, unload),

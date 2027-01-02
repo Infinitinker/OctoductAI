@@ -77,4 +77,4 @@ The concepts of this project alone. A shared term means something else here only
 | lock | What keeps heavy jobs on this computer apart: the file that one job at a time holds. | mutex, semaphore |
 | load, unload | Bringing a model into the memory of an engine, and freeing that memory. | start, stop, eject |
 | cost, price | A price is what a provider takes for a token or a request; a cost is what one job comes to. | fee |
-| elsewhere | Not on this computer: any address but the loopback’s, even one in the same room. | remote, external, cloud (which is only for services on the internet) |
+| elsewhere | Not on this computer: any address but the loopback’s, even one in the same room, and a model whose work its engine passes on to such a one. | remote, external, cloud (which is only for services on the internet) |

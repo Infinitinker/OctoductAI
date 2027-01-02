@@ -59,6 +59,7 @@ class MadeUp:
             Model("tiny", (TEXT,), FREE),
             Model("brush", (IMAGE,), price),
             Model("nose", (SCENT, FROM[A_PICTURE], WITHOUT_PROMPT)),
+            Model("far", (IMAGE,), elsewhere="far.example"),
         ]
 
     def look(self, _: Endpoint) -> Cards:
@@ -90,9 +91,10 @@ class MadeUp:
         values = taken(settings, prompt.settings)
         job = f"{prompt.kind} by {model} of {prompt.text or len(prompt.files)}, {values}".encode()
 
-        def start(_: Endpoint) -> None:
-            with pytest.raises(Timeout):
-                FileLock(lock_file()).acquire(timeout=0)
+        def start(endpoint: Endpoint) -> None:
+            if endpoint.here:
+                with pytest.raises(Timeout):
+                    FileLock(lock_file()).acquire(timeout=0)
             self.jobs.append(job)
 
         def made(_: Endpoint) -> Made | None:
@@ -153,6 +155,17 @@ def test_it_makes_files_through_the_command_of_their_kind(
     assert "can cost $0.04 at most" in said.err
     assert "the job cost $0.03" in said.err
     assert Path("boat.png").read_bytes() == b"image by brush of a boat, {'seed': 7}"
+
+
+def test_it_passes_work_on_to_a_service_elsewhere(
+    made_up: MadeUp, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with gpu.lock(CALLER):
+        assert main(["image", "a boat", "--model", "made-up:far"]) == 0
+    assert "the work goes to far.example: it leaves this computer" in capsys.readouterr().err
+    assert len(made_up.jobs) == 1
+    assert made_up.held == ("old",)
 
 
 def test_it_makes_a_kind_of_its_own(made_up: MadeUp, ollama: Engine) -> None:
